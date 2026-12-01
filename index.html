@@ -73,7 +73,7 @@
 
         <div class="filter-actions">
           <label class="checkbox-inline" title="Isenta a penalidade de veículo parado ligado (indicado para frota 3/4 refrigerada de farmácia)">
-            <input type="checkbox" id="chkIgnorarParado" />
+            <input type="checkbox" id="chkIgnorarParado" checked />
             <span>Isentar "Parado e Ligado" (Operação Refrigerada / Farmácia)</span>
           </label>
           <div class="btn-group">
@@ -123,8 +123,11 @@
             <h2>Classificação Geral de Condução (Motoristas Identificados)</h2>
             <p class="section-desc">Avaliação pura de comportamento ao volante. Clique em qualquer motorista para abrir o Raio-X detalhado e emitir o feedback em PDF.</p>
           </div>
-          <div class="search-box">
-            <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista na lista..." />
+          <div class="table-tools-right">
+            <button type="button" class="btn btn-outline btn-sm" id="btnAbrirMetodologia">Regras de Avaliação</button>
+            <div class="search-box">
+              <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista na lista..." />
+            </div>
           </div>
         </div>
 
@@ -147,12 +150,7 @@
                     <button type="button" class="tip-icon" aria-label="Regra da Nota">i</button>
                     <div class="tip-card" id="tipCardNota">
                       <strong>Nota de Condução (0 a 100)</strong>
-                      <p>Composta por Faixa Econômica, Extra Econômica, Embalo, Faixa Amarela e Parado Ligado, já descontando infrações de risco.</p>
-                      <ul class="tip-legend">
-                        <li><span class="dot-leg green"></span> <b>Verde:</b> Meta consolidada</li>
-                        <li><span class="dot-leg amber"></span> <b>Amarelo:</b> Zona de corte (Atenção)</li>
-                        <li><span class="dot-leg red"></span> <b>Vermelho:</b> Abaixo da nota mínima</li>
-                      </ul>
+                      <p>Composta pelos 6 pilares de condução, já descontando infrações de risco.</p>
                     </div>
                   </span>
                 </th>
@@ -163,7 +161,6 @@
                     <div class="tip-card" id="tipCardPontos">
                       <strong>Pontuação de Premiação</strong>
                       <p>Proporcional à nota final: <code>(Nota ÷ 100) × Máx. Pontos</code>.</p>
-                      <p class="tip-note">Zera automaticamente se o motorista não atingir o KM mínimo ou ficar abaixo da nota de corte.</p>
                     </div>
                   </span>
                 </th>
@@ -173,11 +170,6 @@
                     <button type="button" class="tip-icon" aria-label="Regra de Status">i</button>
                     <div class="tip-card" id="tipCardStatus">
                       <strong>Situação na Rodagem</strong>
-                      <ul class="tip-legend">
-                        <li><span class="dot-leg green"></span> <b>Elegível:</b> Bateu KM mínimo e nota de corte.</li>
-                        <li><span class="dot-leg red"></span> <b>Abaixo Meta:</b> Bateu KM mínimo, mas reprovou na nota.</li>
-                        <li><span class="dot-leg gray"></span> <b>&lt; KM Mínimo:</b> Ainda não atingiu a rodagem mínima do período.</li>
-                      </ul>
                     </div>
                   </span>
                 </th>
@@ -195,7 +187,7 @@
         <div class="section-header">
           <div>
             <h3>Auditoria Operacional: Operação Sem Motorista &amp; Integridade de Sensores</h3>
-            <p class="section-desc">Registros sem motorista identificado (login de teclado pendente) e veículos com pulso de odômetro/CAN fora do padrão físico (&gt; 110 km/h). Clique na placa para auditar.</p>
+            <p class="section-desc">Registros sem motorista identificado (login de teclado pendente) e veículos com falha estrutural de odômetro/CAN (≥ 5 km anômalos). Clique na placa para auditar.</p>
           </div>
           <span class="badge-warn" id="badgeTotalSemMot">--</span>
         </div>
@@ -239,7 +231,7 @@
 
         <div class="filter-actions">
           <label class="checkbox-inline">
-            <input type="checkbox" id="raioxIgnorarParado" />
+            <input type="checkbox" id="raioxIgnorarParado" checked />
             <span>Isentar "Parado e Ligado"</span>
           </label>
           <div class="btn-group">
@@ -273,7 +265,7 @@
         </div>
 
         <div class="rx-kpis">
-          <div class="rx-mini"><span>KM Auditado (Sascar)</span><strong id="rxKm">--</strong></div>
+          <div class="rx-mini"><span>KM Válido Auditado</span><strong id="rxKm">--</strong></div>
           <div class="rx-mini"><span>Veículos Utilizados</span><strong id="rxPlacasQtd">--</strong></div>
           <div class="rx-mini"><span>Nota Base (Metas)</span><strong id="rxNotaBase">--</strong></div>
           <div class="rx-mini"><span>Descontos de Risco</span><strong id="rxDescontos">--</strong></div>
@@ -467,7 +459,7 @@
           </div>
 
           <div class="param-group">
-            <h3>2. Metas de Condução e Pesos (Soma dos Pesos = 100 pts)</h3>
+            <h3>2. Metas de Condução e Pesos — 6 Pilares (Soma dos Pesos = 100 pts)</h3>
             <div class="param-table-grid">
               <div class="param-row">
                 <span>Faixa Econômica Total (Meta ≥ %)</span>
@@ -488,10 +480,16 @@
                 <input type="number" id="paramPesoExtraEcon" class="peso-input" step="0.5" required />
               </div>
               <div class="param-row">
-                <span>Faixa Amarela Máxima (Limite ≤ %)</span>
-                <input type="number" id="paramMetaAmarela" step="0.5" required />
+                <span>Faixa Amarela c/ Aceleração - Giro Alto (Limite ≤ %)</span>
+                <input type="number" id="paramMetaAmarelaComAcel" step="0.5" required />
                 <span>Peso (pts)</span>
-                <input type="number" id="paramPesoAmarela" class="peso-input" step="0.5" required />
+                <input type="number" id="paramPesoAmarelaComAcel" class="peso-input" step="0.5" required />
+              </div>
+              <div class="param-row">
+                <span>Faixa Amarela s/ Aceleração - Freio Motor (Limite ≤ %)</span>
+                <input type="number" id="paramMetaAmarelaSemAcel" step="0.5" required />
+                <span>Peso (pts)</span>
+                <input type="number" id="paramPesoAmarelaSemAcel" class="peso-input" step="0.5" required />
               </div>
               <div class="param-row">
                 <span>Veículo Parado e Ligado (Limite ≤ %)</span>
@@ -556,6 +554,23 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL DE METODOLOGIA & REGRAS DE AVALIAÇÃO -->
+  <div id="modalMetodologia" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalMetodologiaTitulo">
+      <div class="modal-header">
+        <div>
+          <span class="doc-tag">TRANSPARÊNCIA &amp; CRITÉRIOS TÉCNICOS</span>
+          <h3 id="modalMetodologiaTitulo">Metodologia de Avaliação e Premiação</h3>
+        </div>
+        <button type="button" class="modal-close" id="btnFecharMetodologia" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body" id="modalMetodologiaCorpo"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnEntendiMetodologia">Entendi</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 
