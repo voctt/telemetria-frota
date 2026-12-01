@@ -1,12 +1,25 @@
 // ============================================================================
-// CORE.JS — NÚCLEO DE CONEXÃO, CACHE LEVE, FORMATAÇÃO E NAVEGAÇÃO
+// CORE.JS — INFRAESTRUTURA COMPARTILHADA, CACHE DE SESSÃO E NAVEGAÇÃO
 // ============================================================================
 
 const API_BASE = 'https://api-telemetria-sascar.klapowsko.workers.dev';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de cache na sessão do navegador
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de cache na sessão para navegação instantânea
+
+function obterDatasMesAtual() {
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return {
+    inicio: `${ano}-${mes}-01`,
+    fim: `${ano}-${mes}-${dia}`,
+    competencia: `${ano}-${mes}`
+  };
+}
 
 function fmtNum(valor, casas = 1) {
-  return Number(valor || 0).toLocaleString('pt-BR', {
+  const n = Number(valor || 0);
+  return n.toLocaleString('pt-BR', {
     minimumFractionDigits: casas,
     maximumFractionDigits: casas
   });
@@ -21,43 +34,46 @@ function mostrarToast(msg) {
   if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 3600);
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
 }
 
-function obterDatasMesAtual() {
-  const agora = new Date();
-  const ano = agora.getFullYear();
-  const mes = String(agora.getMonth() + 1).padStart(2, '0');
-  const dia = String(agora.getDate()).padStart(2, '0');
-  return {
-    inicio: `${ano}-${mes}-01`,
-    fim: `${ano}-${mes}-${dia}`,
-    competencia: `${ano}-${mes}`
-  };
-}
-
-function classeNota(nota) {
+// Semáforo dinâmico baseado na nota mínima de corte da régua vigente
+function classeNota(nota, notaMinima = 50) {
   const n = Number(nota || 0);
-  if (n >= 70) return 'nota-alta';
-  if (n >= 50) return 'nota-media';
-  return 'nota-baixa';
+  const corte = Number(notaMinima || 50);
+  if (n >= corte + 15) return 'nota-alta';  // Verde: meta consolidada (>= 65 com corte 50)
+  if (n >= corte) return 'nota-media';      // Amarelo: zona de corte / atenção (50 a 64,9)
+  return 'nota-baixa';                      // Vermelho: abaixo da nota mínima (< 50)
 }
 
-// Consulta GET com suporte a cache em sessionStorage para evitar tráfego repetido
-async function apiGet(paramsObj, usarCache = false, forcarAtualizacao = false) {
-  const url = new URL(API_BASE);
-  Object.entries(paramsObj).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && v !== '') {
-      url.searchParams.set(k, String(v));
+function limparCacheApi() {
+  try {
+    const chaves = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith('sascar_cache_')) chaves.push(k);
+    }
+    chaves.forEach((k) => sessionStorage.removeItem(k));
+  } catch (_) {}
+}
+
+async function apiGet(params, usarCache = true, forcarAtualizacao = false) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      qs.set(k, String(v).trim());
     }
   });
 
-  const chaveCache = `cache_tel_${url.search}`;
+  const url = `${API_BASE}/?${qs.toString()}`;
+  const cacheKey = `sascar_cache_${qs.toString()}`;
+
   if (usarCache && !forcarAtualizacao) {
     try {
-      const salvo = sessionStorage.getItem(chaveCache);
-      if (salvo) {
-        const parsed = JSON.parse(salvo);
+      const raw = sessionStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
         if (Date.now() - parsed.ts < CACHE_TTL_MS) {
           return parsed.data;
         }
@@ -65,7 +81,7 @@ async function apiGet(paramsObj, usarCache = false, forcarAtualizacao = false) {
     } catch (_) {}
   }
 
-  const resp = await fetch(url.toString());
+  const resp = await fetch(url);
   const json = await resp.json();
   if (!resp.ok || json.sucesso === false) {
     throw new Error(json.erro || `Erro HTTP ${resp.status}`);
@@ -73,30 +89,24 @@ async function apiGet(paramsObj, usarCache = false, forcarAtualizacao = false) {
 
   if (usarCache) {
     try {
-      sessionStorage.setItem(chaveCache, JSON.stringify({ ts: Date.now(), data: json }));
+      sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: json }));
     } catch (_) {}
   }
 
   return json;
 }
 
-async function apiPost(acao, payload) {
-  const url = `${API_BASE}/?acao=${encodeURIComponent(acao)}`;
-  const resp = await fetch(url, {
+async function apiPost(acao, bodyObj) {
+  const resp = await fetch(`${API_BASE}/?acao=${encodeURIComponent(acao)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(bodyObj)
   });
   const json = await resp.json();
   if (!resp.ok || json.sucesso === false) {
     throw new Error(json.erro || `Erro HTTP ${resp.status}`);
   }
-  // Limpa cache de leitura após alteração de parâmetros/dados
-  try {
-    Object.keys(sessionStorage)
-      .filter((k) => k.startsWith('cache_tel_'))
-      .forEach((k) => sessionStorage.removeItem(k));
-  } catch (_) {}
+  limparCacheApi();
   return json;
 }
 
@@ -109,68 +119,65 @@ function ativarAba(tabId) {
   });
 }
 
-function configurarAbas() {
+function configurarNavegacaoAbas() {
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
       ativarAba(target);
-      if (target === 'tab-fechamento' && typeof carregarListaFechamentos === 'function') {
-        carregarListaFechamentos();
+      if (target === 'tab-fechamento' && typeof carregarCompetenciasFechadas === 'function') {
+        carregarCompetenciasFechadas();
       }
-      if (target === 'tab-parametros' && typeof carregarRegras === 'function') {
-        carregarRegras();
+      if (target === 'tab-parametros' && typeof carregarParametros === 'function') {
+        carregarParametros();
       }
     });
   });
 }
 
-async function carregarStatusECadastros() {
+async function carregarBaseInicial() {
+  const datas = obterDatasMesAtual();
+  document.getElementById('filtroInicio').value = datas.inicio;
+  document.getElementById('filtroFim').value = datas.fim;
+  document.getElementById('raioxInicio').value = datas.inicio;
+  document.getElementById('raioxFim').value = datas.fim;
+  document.getElementById('fechamentoMes').value = datas.competencia;
+  document.getElementById('paramVigencia').value = datas.fim;
+
   try {
-    const [statusData, baseData] = await Promise.all([
-      apiGet({ acao: 'status' }, true),
-      apiGet({ acao: 'filtros_base' }, true)
+    const [statusData, filtrosData] = await Promise.all([
+      apiGet({ acao: 'status' }, true, false),
+      apiGet({ acao: 'filtros_base' }, true, false)
     ]);
 
-    const deltasTot = statusData?.resumo_armazenamento?.deltas_armazenados?.total || 0;
-    const veicTot = statusData?.resumo_armazenamento?.veiculos_frota_telemetria || 0;
-    document.getElementById('statusTexto').textContent =
-      `D1 Online • ${veicTot} veículos • ${fmtInt(deltasTot)} trechos`;
+    const frotaTotal = statusData?.resumo_armazenamento?.veiculos_frota_telemetria || 0;
+    document.getElementById('statusTexto').textContent = `Base Online • ${frotaTotal} veículos ativos`;
 
-    const selPlacaRanking = document.getElementById('filtroPlaca');
-    const selPlacaRaiox = document.getElementById('raioxPlaca');
-    (baseData.veiculos || []).forEach((v) => {
-      const label = v.descricao_equipamento ? `${v.placa} — ${v.descricao_equipamento}` : v.placa;
-      selPlacaRanking.add(new Option(label, v.placa));
-      selPlacaRaiox.add(new Option(label, v.placa));
+    const selPlaca = document.getElementById('filtroPlaca');
+    const selRxPlaca = document.getElementById('raioxPlaca');
+    (filtrosData.veiculos || []).forEach((v) => {
+      const opt1 = new Option(`${v.placa} — ${v.descricao_equipamento || 'Frota'}`, v.placa);
+      const opt2 = new Option(`${v.placa} — ${v.descricao_equipamento || 'Frota'}`, v.placa);
+      selPlaca.add(opt1);
+      selRxPlaca.add(opt2);
     });
 
-    const selMotRaiox = document.getElementById('raioxMotorista');
-    (baseData.motoristas || []).forEach((m) => {
-      selMotRaiox.add(new Option(m.nome, m.id_motorista));
+    const selRxMot = document.getElementById('raioxMotorista');
+    (filtrosData.motoristas || []).forEach((m) => {
+      selRxMot.add(new Option(m.nome, m.id_motorista));
     });
   } catch (err) {
-    document.getElementById('statusTexto').textContent = 'Falha ao conectar API';
-    mostrarToast(`Erro de conexão: ${err.message}`);
+    document.getElementById('statusTexto').textContent = 'Erro de conexão com Worker';
+    mostrarToast(`Falha ao conectar: ${err.message}`);
   }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  configurarAbas();
-
-  const datas = obterDatasMesAtual();
-  document.getElementById('filtroInicio').value = '2026-11-30';
-  document.getElementById('filtroFim').value = datas.fim;
-  document.getElementById('raioxInicio').value = '2026-11-30';
-  document.getElementById('raioxFim').value = datas.fim;
-  document.getElementById('fechCompetencia').value = datas.competencia;
-
+  configurarNavegacaoAbas();
   if (typeof inicializarRanking === 'function') inicializarRanking();
   if (typeof inicializarRaioX === 'function') inicializarRaioX();
   if (typeof inicializarFechamento === 'function') inicializarFechamento();
   if (typeof inicializarParametros === 'function') inicializarParametros();
 
-  await carregarStatusECadastros();
-  if (typeof carregarRanking === 'function') {
-    await carregarRanking(false);
-  }
+  await carregarBaseInicial();
+  if (typeof carregarRanking === 'function') await carregarRanking(false);
 });
