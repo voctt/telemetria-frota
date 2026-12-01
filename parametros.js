@@ -1,11 +1,18 @@
 // ============================================================================
-// PARAMETROS.JS — ABA 4: PARAMETRIZAÇÃO E VERSIONAMENTO DA RÉGUA
+// PARAMETROS.JS — ABA 4: PARAMETRIZAÇÃO E VERSIONAMENTO DA RÉGUA (6 PILARES)
 // ============================================================================
 
 let regraAtualAtiva = null;
 
 function inicializarParametros() {
-  ['paramPesoFxEcon', 'paramPesoEmbalo', 'paramPesoExtraEcon', 'paramPesoAmarela', 'paramPesoParado'].forEach((id) => {
+  [
+    'paramPesoFxEcon',
+    'paramPesoEmbalo',
+    'paramPesoExtraEcon',
+    'paramPesoAmarelaComAcel',
+    'paramPesoAmarelaSemAcel',
+    'paramPesoParado'
+  ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', atualizarSomaPesos);
   });
@@ -39,8 +46,16 @@ async function carregarRegras(forcarAtualizacao = false) {
       document.getElementById('paramPesoEmbalo').value = regraAtualAtiva.peso_embalo;
       document.getElementById('paramMetaExtraEcon').value = regraAtualAtiva.meta_extra_economica_pct;
       document.getElementById('paramPesoExtraEcon').value = regraAtualAtiva.peso_extra_economica;
-      document.getElementById('paramMetaAmarela').value = regraAtualAtiva.meta_faixa_amarela_max_pct;
-      document.getElementById('paramPesoAmarela').value = regraAtualAtiva.peso_faixa_amarela;
+
+      document.getElementById('paramMetaAmarelaComAcel').value =
+        regraAtualAtiva.meta_faixa_amarela_com_acel_max_pct ?? 1;
+      document.getElementById('paramPesoAmarelaComAcel').value =
+        regraAtualAtiva.peso_faixa_amarela_com_acel ?? 10;
+      document.getElementById('paramMetaAmarelaSemAcel').value =
+        regraAtualAtiva.meta_faixa_amarela_sem_acel_max_pct ?? 3;
+      document.getElementById('paramPesoAmarelaSemAcel').value =
+        regraAtualAtiva.peso_faixa_amarela_sem_acel ?? 5;
+
       document.getElementById('paramMetaParado').value = regraAtualAtiva.meta_parado_ligado_max_pct;
       document.getElementById('paramPesoParado').value = regraAtualAtiva.peso_parado_ligado;
 
@@ -79,7 +94,8 @@ function atualizarSomaPesos() {
     Number(document.getElementById('paramPesoFxEcon').value || 0) +
     Number(document.getElementById('paramPesoEmbalo').value || 0) +
     Number(document.getElementById('paramPesoExtraEcon').value || 0) +
-    Number(document.getElementById('paramPesoAmarela').value || 0) +
+    Number(document.getElementById('paramPesoAmarelaComAcel').value || 0) +
+    Number(document.getElementById('paramPesoAmarelaSemAcel').value || 0) +
     Number(document.getElementById('paramPesoParado').value || 0);
 
   document.getElementById('somaPesosLabel').textContent = fmtNum(soma, 0);
@@ -87,6 +103,11 @@ function atualizarSomaPesos() {
 
 async function salvarNovaRegra(e) {
   e.preventDefault();
+
+  const metaAmarelaComAcel = Number(document.getElementById('paramMetaAmarelaComAcel').value);
+  const pesoAmarelaComAcel = Number(document.getElementById('paramPesoAmarelaComAcel').value);
+  const metaAmarelaSemAcel = Number(document.getElementById('paramMetaAmarelaSemAcel').value);
+  const pesoAmarelaSemAcel = Number(document.getElementById('paramPesoAmarelaSemAcel').value);
 
   const payload = {
     nome_regra: document.getElementById('paramNome').value,
@@ -100,8 +121,12 @@ async function salvarNovaRegra(e) {
     peso_embalo: Number(document.getElementById('paramPesoEmbalo').value),
     meta_extra_economica_pct: Number(document.getElementById('paramMetaExtraEcon').value),
     peso_extra_economica: Number(document.getElementById('paramPesoExtraEcon').value),
-    meta_faixa_amarela_max_pct: Number(document.getElementById('paramMetaAmarela').value),
-    peso_faixa_amarela: Number(document.getElementById('paramPesoAmarela').value),
+    meta_faixa_amarela_max_pct: metaAmarelaComAcel + metaAmarelaSemAcel,
+    peso_faixa_amarela: pesoAmarelaComAcel + pesoAmarelaSemAcel,
+    meta_faixa_amarela_com_acel_max_pct: metaAmarelaComAcel,
+    peso_faixa_amarela_com_acel: pesoAmarelaComAcel,
+    meta_faixa_amarela_sem_acel_max_pct: metaAmarelaSemAcel,
+    peso_faixa_amarela_sem_acel: pesoAmarelaSemAcel,
     meta_parado_ligado_max_pct: Number(document.getElementById('paramMetaParado').value),
     peso_parado_ligado: Number(document.getElementById('paramPesoParado').value),
     limite_excesso_velocidade: Number(document.getElementById('paramLimVel').value),
