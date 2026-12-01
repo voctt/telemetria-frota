@@ -3,20 +3,29 @@
 // ============================================================================
 
 function inicializarFechamento() {
-  document.getElementById('btnConsolidarMes').addEventListener('click', consolidarFechamentoMes);
-  document.getElementById('btnRecarregarFechamentos').addEventListener('click', () => {
-    carregarListaFechamentos(true);
-  });
+  const btnConsolidar = document.getElementById('btnConsolidarMes');
+  if (btnConsolidar) {
+    btnConsolidar.addEventListener('click', consolidarFechamentoMes);
+  }
+
+  const btnRecarregar = document.getElementById('btnRecarregarFechamentos');
+  if (btnRecarregar) {
+    btnRecarregar.addEventListener('click', () => {
+      carregarCompetenciasFechadas(true);
+    });
+  }
 }
 
 async function consolidarFechamentoMes() {
-  const competencia = document.getElementById('fechCompetencia').value;
+  const inputMes = document.getElementById('fechamentoMes') || document.getElementById('fechCompetencia');
+  const competencia = inputMes ? inputMes.value : '';
   if (!competencia) {
     mostrarToast('Escolha a competência (Mês/Ano) para consolidar.');
     return;
   }
 
-  const ignorarParado = document.getElementById('fechIgnorarParado').checked ? '1' : '0';
+  const chkParado = document.getElementById('fechIgnorarParado') || document.getElementById('chkIgnorarParado');
+  const ignorarParado = chkParado && chkParado.checked ? '1' : '0';
 
   try {
     const res = await apiGet(
@@ -29,23 +38,20 @@ async function consolidarFechamentoMes() {
       true
     );
 
-    // Limpa cache de sessão para refletir o novo fechamento imediatamente
-    try {
-      Object.keys(sessionStorage)
-        .filter((k) => k.startsWith('cache_tel_'))
-        .forEach((k) => sessionStorage.removeItem(k));
-    } catch (_) {}
+    limparCacheApi();
 
     mostrarToast(`Fechamento ${competencia} consolidado (${res.motoristas_consolidados} motoristas)!`);
-    await carregarListaFechamentos(true);
+    await carregarCompetenciasFechadas(true);
     await abrirDetalheFechamento(competencia);
   } catch (err) {
     mostrarToast(`Erro ao consolidar mês: ${err.message}`);
   }
 }
 
-async function carregarListaFechamentos(forcarAtualizacao = false) {
+async function carregarCompetenciasFechadas(forcarAtualizacao = false) {
   const tbody = document.getElementById('tbodyCompetencias');
+  if (!tbody) return;
+
   try {
     const data = await apiGet({ acao: 'fechamentos' }, true, forcarAtualizacao);
     const lista = data.competencias_fechadas || [];
@@ -64,7 +70,7 @@ async function carregarListaFechamentos(forcarAtualizacao = false) {
           <td class="num">${fmtInt(c.total_elegiveis)}</td>
           <td class="num">${fmtNum(c.nota_media, 1)}</td>
           <td>${c.consolidado_em}</td>
-          <td><button class="btn btn-secondary" onclick="abrirDetalheFechamento('${c.competencia}')">Ver Ranking Congelado</button></td>
+          <td><button type="button" class="btn btn-secondary" onclick="abrirDetalheFechamento('${c.competencia}')">Ver Ranking Congelado</button></td>
         </tr>
       `
       )
@@ -74,12 +80,15 @@ async function carregarListaFechamentos(forcarAtualizacao = false) {
   }
 }
 
+// Alias de compatibilidade
+const carregarListaFechamentos = carregarCompetenciasFechadas;
+
 window.abrirDetalheFechamento = async function (competencia) {
   const card = document.getElementById('cardDetalheFechamento');
   const tbody = document.getElementById('tbodyDetalheFechamento');
   card.style.display = 'block';
   document.getElementById('tituloDetalheFechamento').textContent = `Ranking Oficial Congelado — Competência ${competencia}`;
-  tbody.innerHTML = '<tr><td colspan="11" class="empty-cell">Carregando fechamento...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Carregando fechamento...</td></tr>';
 
   try {
     const data = await apiGet({ acao: 'fechamentos', competencia }, true);
@@ -95,16 +104,17 @@ window.abrirDetalheFechamento = async function (competencia) {
           <td class="num">${fmtNum(r.pct_faixa_economica, 1)}%</td>
           <td class="num">${fmtNum(r.pct_extra_economica, 1)}%</td>
           <td class="num">${fmtNum(r.pct_embalo, 1)}%</td>
+          <td class="num">${fmtNum(r.pct_faixa_amarela || 0, 1)}%</td>
           <td class="num">${fmtNum(r.pct_parado_ligado, 1)}%</td>
-          <td class="num">${r.descontos_aplicados > 0 ? `-${fmtNum(r.descontos_aplicados, 0)}` : '0'}</td>
+          <td class="num">${r.descontos_aplicados > 0 ? `-${fmtNum(r.descontos_aplicados, 1)}` : '0'}</td>
           <td class="num"><span class="nota-badge ${classeNota(r.nota_final)}">${fmtNum(r.nota_final, 1)}</span></td>
           <td class="num"><strong>${fmtInt(r.pontos_premiacao)}</strong></td>
-          <td>${r.elegivel ? '<span class="pill pill-ok">Elegível</span>' : '<span class="pill pill-neutral">Não Elegível</span>'}</td>
+          <td>${r.elegivel ? '<span class="pill pill-ok">Elegível</span>' : '<span class="pill pill-danger">Abaixo Meta</span>'}</td>
         </tr>
       `
       )
       .join('');
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="11" class="empty-cell">Erro: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="12" class="empty-cell">Erro: ${err.message}</td></tr>`;
   }
 };
