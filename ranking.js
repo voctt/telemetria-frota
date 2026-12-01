@@ -16,12 +16,36 @@ function inicializarRanking() {
     document.getElementById('filtroFim').value = d.fim;
     document.getElementById('filtroPlaca').value = '';
     document.getElementById('filtroModoRegra').value = '0';
-    document.getElementById('chkIgnorarParado').checked = false;
+    document.getElementById('chkIgnorarParado').checked = true;
     carregarRanking(false);
   });
 
   document.getElementById('buscaMotoristaTabela').addEventListener('input', () => {
     renderizarTabelaRanking(listaMotoristasIdentificados);
+  });
+
+  // Controles do Modal de Metodologia
+  const modal = document.getElementById('modalMetodologia');
+  const abrirModal = () => {
+    renderizarConteudoModalMetodologia(regraAtualRanking);
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden', 'false');
+  };
+  const fecharModal = () => {
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  document.getElementById('btnAbrirMetodologia')?.addEventListener('click', abrirModal);
+  document.getElementById('btnFecharMetodologia')?.addEventListener('click', fecharModal);
+  document.getElementById('btnEntendiMetodologia')?.addEventListener('click', fecharModal);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) fecharModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.style.display === 'flex') {
+      fecharModal();
+    }
   });
 }
 
@@ -92,7 +116,7 @@ async function carregarRanking(forcarAtualizacao = false) {
         : '100% da frota com condutor identificado';
 
     document.getElementById('badgeRegraRanking').textContent =
-      `${regra.nome_regra} • Corte: ${regra.distancia_minima_km} km / Nota ≥ ${regra.nota_minima}`;
+      `${regra.nome_regra} • Corte: ${fmtInt(regra.distancia_minima_km)} km / Nota ≥ ${fmtNum(regra.nota_minima, 1)}`;
 
     renderizarPodio(listaMotoristasIdentificados);
     renderizarTabelaRanking(listaMotoristasIdentificados);
@@ -106,12 +130,13 @@ function atualizarTooltipsRegra(regra) {
   const corteNota = Number(regra.nota_minima || 50);
   const notaVerde = corteNota + 15;
   const distMin = fmtInt(regra.distancia_minima_km || 500);
+  const ptsMax = fmtInt(regra.pontos_premiacao_max || 1000);
 
   const tipNota = document.getElementById('tipCardNota');
   if (tipNota) {
     tipNota.innerHTML = `
       <strong>Nota de Condução (0 a 100)</strong>
-      <p>Composta por Faixa Econômica, Extra Econômica, Embalo, Faixa Amarela e Parado Ligado, já descontando infrações de risco.</p>
+      <p>Composta pelos 6 pilares de condução (incluindo Faixa Amarela c/ e s/ aceleração), já descontando infrações de risco.</p>
       <ul class="tip-legend">
         <li><span class="dot-leg green"></span> <b>Verde (≥ ${fmtNum(notaVerde, 1)}):</b> Meta consolidada</li>
         <li><span class="dot-leg amber"></span> <b>Amarelo (${fmtNum(corteNota, 1)} a ${fmtNum(notaVerde - 0.1, 1)}):</b> Zona de corte / Atenção</li>
@@ -123,8 +148,8 @@ function atualizarTooltipsRegra(regra) {
   const tipPontos = document.getElementById('tipCardPontos');
   if (tipPontos) {
     tipPontos.innerHTML = `
-      <strong>Pontuação de Premiação</strong>
-      <p>Proporcional à nota final: <code>(Nota ÷ 100) × Máx. Pontos</code>.</p>
+      <strong>Pontuação de Premiação (até ${ptsMax} pts)</strong>
+      <p>Proporcional à nota final: <code>(Nota ÷ 100) × ${ptsMax} pts</code>.</p>
       <p class="tip-note">Zera automaticamente se o motorista rodar menos de <b>${distMin} km</b> ou ficar com nota abaixo de <b>${fmtNum(corteNota, 1)}</b>.</p>
     `;
   }
@@ -140,6 +165,90 @@ function atualizarTooltipsRegra(regra) {
       </ul>
     `;
   }
+}
+
+function renderizarConteudoModalMetodologia(regra) {
+  const corpo = document.getElementById('modalMetodologiaCorpo');
+  if (!corpo) return;
+
+  const distMin = fmtInt(regra.distancia_minima_km || 500);
+  const notaMin = fmtNum(regra.nota_minima || 50, 1);
+  const ptsMax = fmtInt(regra.pontos_premiacao_max || 1000);
+  const ignorarParadoAtivo = document.getElementById('chkIgnorarParado')?.checked;
+
+  const metaAmarelaCom = fmtNum(regra.meta_faixa_amarela_com_acel_max_pct ?? 1, 1);
+  const pesoAmarelaCom = fmtNum(regra.peso_faixa_amarela_com_acel ?? 10, 1);
+  const metaAmarelaSem = fmtNum(regra.meta_faixa_amarela_sem_acel_max_pct ?? 3, 1);
+  const pesoAmarelaSem = fmtNum(regra.peso_faixa_amarela_sem_acel ?? 5, 1);
+
+  corpo.innerHTML = `
+    <div class="meth-grid">
+      <div class="meth-card">
+        <h4>1. Nota Técnica (0 a 100) vs. Pontos de Premiação (0 a ${ptsMax})</h4>
+        <p>A <strong>Nota Técnica</strong> avalia exclusivamente a qualidade da condução ao volante nos 6 pilares abaixo, subtraindo eventuais penalidades por eventos de risco.</p>
+        <p>Os <strong>Pontos de Premiação</strong> funcionam como saldo de campanha: se o motorista atingir <strong>≥ ${distMin} km</strong> válidos no período e <strong>Nota ≥ ${notaMin}</strong>, sua nota é convertida pela fórmula <code>(Nota ÷ 100) × ${ptsMax} pts</code>. Caso não atinja o KM mínimo (ex.: operação urbana de praça) ou a nota de corte, os pontos zeram, mantendo a nota visível para acompanhamento.</p>
+      </div>
+
+      <div class="meth-card">
+        <h4>2. Composição da Nota Base (6 Pilares • Total = 100 pts)</h4>
+        <table class="data-table meth-table">
+          <thead>
+            <tr>
+              <th>Indicador de Condução</th>
+              <th>Critério / Meta</th>
+              <th class="num">Peso Máx.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Faixa Econômica Total</strong> (RPM verde)</td>
+              <td>Quanto maior melhor (Meta ≥ ${fmtNum(regra.meta_faixa_economica_pct, 1)}%)</td>
+              <td class="num"><strong>${fmtNum(regra.peso_faixa_economica, 1)} pts</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Aproveitamento de Embalo</strong> (Inércia)</td>
+              <td>Quanto maior melhor (Meta ≥ ${fmtNum(regra.meta_embalo_pct, 1)}%)</td>
+              <td class="num"><strong>${fmtNum(regra.peso_embalo, 1)} pts</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Faixa Extra Econômica</strong> (1º Terço Verde)</td>
+              <td>Quanto maior melhor (Meta ≥ ${fmtNum(regra.meta_extra_economica_pct, 1)}%)</td>
+              <td class="num"><strong>${fmtNum(regra.peso_extra_economica, 1)} pts</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Faixa Amarela c/ Aceleração</strong> (Giro alto acelerando)</td>
+              <td>Quanto menor melhor (Limite ≤ ${metaAmarelaCom}%)</td>
+              <td class="num"><strong>${pesoAmarelaCom} pts</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Faixa Amarela s/ Aceleração</strong> (Freio motor)</td>
+              <td>Quanto menor melhor (Limite ≤ ${metaAmarelaSem}%)</td>
+              <td class="num"><strong>${pesoAmarelaSem} pts</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Veículo Parado e Ligado</strong> ${ignorarParadoAtivo ? '<span class="pill pill-ok">Isento no Filtro</span>' : ''}</td>
+              <td>Quanto menor melhor (Limite ≤ ${fmtNum(regra.meta_parado_ligado_max_pct, 1)}%)</td>
+              <td class="num"><strong>${fmtNum(regra.peso_parado_ligado, 1)} pts</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="meth-card">
+        <h4>3. Descontos por Eventos de Risco (Prevenção de Acidentes)</h4>
+        <ul class="meth-list">
+          <li><strong>Excesso de Velocidade:</strong> Tolerância até <strong>${fmtInt(regra.limite_excesso_velocidade)}</strong> ocorrências. Acima disso, desconta <strong>-${fmtNum(regra.desconto_excesso_velocidade, 1)} pts</strong> na nota final.</li>
+          <li><strong>Freada Brusca:</strong> Tolerância até <strong>${fmtInt(regra.limite_freada_brusca)}</strong> ocorrências. Acima disso, desconta <strong>-${fmtNum(regra.desconto_freada_brusca, 1)} pts</strong> na nota final.</li>
+          <li><strong>Aceleração Brusca / Força G:</strong> Tolerância até <strong>${fmtInt(regra.limite_aceleracao_brusca)}</strong> ocorrências. Acima disso, desconta <strong>-${fmtNum(regra.desconto_aceleracao_brusca, 1)} pts</strong> na nota final.</li>
+        </ul>
+      </div>
+
+      <div class="meth-card">
+        <h4>4. Blindagem Contra Falhas de Rastreador (Auditoria de KM)</h4>
+        <p>Trechos com salto de hodômetro/rede CAN ou velocidade fisicamente impossível (&gt; 110 km/h) são isolados automaticamente do <strong>KM Válido</strong> para não distorcer a elegibilidade. Micro-oscilações inferiores a 5 km são descartadas silenciosamente e falhas estruturais (≥ 5 km) ficam registradas para manutenção técnica, <strong>sem penalizar a nota nem bloquear o pódio do motorista</strong>.</p>
+      </div>
+    </div>
+  `;
 }
 
 function obterSvgTrofeuMedalha(posicao) {
@@ -191,8 +300,9 @@ function obterSvgTrofeuMedalha(posicao) {
 function renderizarPodio(lista) {
   const container = document.getElementById('podioContainer');
   const grid = document.getElementById('podioGrid');
+  // Sem bloqueio injusto por falha de hardware do rastreador: o KM válido já foi saneado no backend
   const top3 = lista
-    .filter((m) => m.pontuacao?.elegivel_premiacao && !m.km_anormal)
+    .filter((m) => m.pontuacao?.elegivel_premiacao)
     .slice(0, 3);
 
   if (top3.length === 0) {
@@ -267,19 +377,26 @@ function renderizarTabelaRanking(lista) {
           : '<span class="pill pill-danger">Abaixo Meta</span>';
       }
 
-      // Micro-tag discreta ANTES do valor de KM para manter alinhamento vertical perfeito
+      // Micro-tag discreta ANTES do valor de KM válido para manter alinhamento vertical perfeito
       const placasBugadas = (m.placas_km_anormal || []).join(', ');
       const kmErrado = Number(m.km_anormal_descartado || 0);
+      const detalheCausa =
+        m.tipo_anomalia_km === 'VELOCIDADE_IMPOSSIVEL'
+          ? `pulso de velocidade impossível (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h)`
+          : 'salto de hodômetro / falha de leitura na rede CAN';
+
       const tooltipKm = m.km_anormal
-        ? `Desse total de ${fmtNum(m.km_rodado, 1)} km, ${fmtNum(kmErrado, 1)} km vieram de trechos com pulso de odômetro/CAN anormal (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h na placa ${placasBugadas || '--'}). A nota do motorista não foi penalizada.`
+        ? `Auditoria de sensor: ${fmtNum(kmErrado, 1)} km anômalos por ${detalheCausa} na placa ${placasBugadas || '--'} foram isolados do KM válido (${fmtNum(m.km_rodado, 1)} km). A nota do motorista não foi penalizada.`
         : '';
 
       const kmHtml = m.km_anormal
         ? `<div class="km-cell-wrap" title="${tooltipKm}">
-             <span class="badge-km-anormal-mini">${fmtNum(kmErrado, 0)} km anormal</span>
+             <span class="badge-km-anormal-mini">${fmtNum(kmErrado, 0)} km isolado</span>
              <span class="km-val-num">${fmtNum(m.km_rodado, 1)}</span>
            </div>`
         : `<span class="km-val-num">${fmtNum(m.km_rodado, 1)}</span>`;
+
+      const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(ind.faixa_amarela_pct, 1)}% (c/ Aceleração: ${fmtNum(ind.faixa_amarela_com_acel_pct ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(ind.faixa_amarela_sem_acel_pct ?? 0, 1)}%)`;
 
       return `
         <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
@@ -289,7 +406,7 @@ function renderizarTabelaRanking(lista) {
           <td class="num">${fmtNum(ind.faixa_economica_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.extra_economica_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.embalo_pct, 1)}%</td>
-          <td class="num">${fmtNum(ind.faixa_amarela_pct, 1)}%</td>
+          <td class="num" title="${tooltipAmarela}">${fmtNum(ind.faixa_amarela_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.parado_ligado_pct, 1)}%</td>
           <td class="num">${totalInf > 0 ? `<strong>${totalInf}</strong>` : '0'}</td>
           <td class="num"><span class="nota-badge ${classeNota(pt.nota_final, notaMinima)}">${fmtNum(pt.nota_final, 1)}</span></td>
@@ -305,7 +422,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
   const card = document.getElementById('cardAuditoriaSemMotorista');
   const temSemMot = semMot && Number(semMot.km_rodado || 0) > 0;
 
-  // Coleta também todas as placas com KM anormal da frota inteira no período
+  // Coleta apenas placas com falha estrutural relevante (>= 5 km, já filtrada pelo Worker)
   const placasAnormaisSet = new Set();
   let kmAnormalTotal = 0;
 
@@ -345,7 +462,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
       <strong>${placas.length} placa(s)</strong>
     </div>
     <div class="audit-stat">
-      <span>KM com Pulso Anormal (&gt;110 km/h)</span>
+      <span>KM Isolado (Falha CAN / Sensor)</span>
       <strong style="color: var(--danger);">${fmtNum(kmAnormalTotal, 1)} km</strong>
     </div>
     <div class="audit-stat">
@@ -367,7 +484,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
     chipsHtml += placasAnormaisLista
       .map(
         (placa) =>
-          `<button type="button" class="plate-chip danger" title="Pulso de odômetro/CAN descalibrado — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa} • KM ANORMAL</button>`
+          `<button type="button" class="plate-chip danger" title="Falha estrutural de odômetro/CAN (≥ 5 km) — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa} • KM ANORMAL</button>`
       )
       .join('');
   }
