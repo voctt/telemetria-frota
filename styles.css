@@ -571,37 +571,176 @@ input:focus, select:focus {
   font-size: 12px;
 }
 
-/* TAG DE KM ANORMAL NA TABELA E RAIO-X */
+/* TOOLTIPS / POPOVERS NOS CABEÇALHOS DA TABELA */
+.th-has-tip {
+  position: relative;
+}
+
+.th-tip-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+}
+
+.tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid #94A3B8;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  line-height: 1;
+  cursor: help;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.th-tip-wrap:hover .tip-icon,
+.tip-icon:focus {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #FFFFFF;
+  outline: none;
+}
+
+.tip-card {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 270px;
+  background: #0F172A;
+  color: #F8FAFC;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+  z-index: 60;
+  pointer-events: none;
+}
+
+.tip-card::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  background: #0F172A;
+  transform: rotate(45deg);
+}
+
+.th-tip-wrap:hover .tip-card,
+.tip-icon:focus + .tip-card {
+  display: block;
+}
+
+.tip-card strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-bottom: 5px;
+}
+
+.tip-card p {
+  color: #CBD5E1;
+  margin-bottom: 6px;
+}
+
+.tip-card p:last-child {
+  margin-bottom: 0;
+}
+
+.tip-card code {
+  background: rgba(255, 255, 255, 0.12);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #FDE68A;
+}
+
+.tip-note {
+  font-size: 11px;
+  color: #94A3B8 !important;
+}
+
+.tip-legend {
+  list-style: none;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tip-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #E2E8F0;
+  font-size: 11px;
+}
+
+.dot-leg {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-leg.green { background: #22C55E; }
+.dot-leg.amber { background: #F59E0B; }
+.dot-leg.red { background: #EF4444; }
+.dot-leg.gray { background: #94A3B8; }
+
+/* TAG DISCRETA DE KM ANORMAL (ANTES DO NÚMERO PARA MANTER ALINHAMENTO VERTICAL) */
 .km-cell-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: nowrap;
+  gap: 7px;
+  width: 100%;
 }
 
-.badge-km-anormal {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--danger-bg);
-  color: var(--danger);
-  border: 1px solid #FCA5A5;
-  border-radius: 5px;
-  padding: 2px 6px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+.km-val-num {
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.badge-km-anormal::before {
+.badge-km-anormal-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #FFF7ED;
+  color: #C2410C;
+  border: 1px solid #FDBA74;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.badge-km-anormal-mini::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: #DC2626;
+  background: #EA580C;
 }
 
 .rx-anomaly-banner {
@@ -623,11 +762,6 @@ input:focus, select:focus {
 .audit-card {
   border-left: 4px solid #D97706;
   background: #FFFDF9;
-}
-
-.audit-sensor-card {
-  border-left: 4px solid #DC2626;
-  background: #FFFBFB;
 }
 
 .audit-metrics-grid {
@@ -697,7 +831,7 @@ input:focus, select:focus {
   background: var(--danger-bg);
 }
 
-/* TABELAS */
+/* TABELAS & SEMÁFORO DE PERFORMANCE */
 .search-box {
   min-width: 260px;
 }
@@ -753,7 +887,7 @@ input:focus, select:focus {
 
 .pill {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -762,11 +896,12 @@ input:focus, select:focus {
 
 .pill-ok { background: var(--success-bg); color: var(--success); }
 .pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-danger { background: var(--danger-bg); color: var(--danger); }
 .pill-neutral { background: #E2E8F0; color: #334155; }
 
 .nota-badge {
   display: inline-block;
-  min-width: 44px;
+  min-width: 46px;
   text-align: center;
   padding: 3px 8px;
   border-radius: 6px;
@@ -775,7 +910,7 @@ input:focus, select:focus {
 
 .nota-alta { background: var(--success-bg); color: var(--success); }
 .nota-media { background: var(--warn-bg); color: var(--warn); }
-.nota-baixa { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }
+.nota-baixa { background: var(--danger-bg); color: var(--danger); }
 
 /* RAIO-X INDIVIDUAL */
 .empty-state {
