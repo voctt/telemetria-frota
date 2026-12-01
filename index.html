@@ -3,33 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cargosoft | Inteligência de Telemetria & Condução</title>
+  <title>Cargosoft | Auditoria de Telemetria &amp; Condução</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- CABEÇALHO CORPORATIVO -->
+  <!-- CABEÇALHO CORPORATIVO COM LOGOS CARGOSOFT & VOCTT -->
   <header class="topbar no-print">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-badge">CS</div>
+        <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="brand-logo-client" onerror="this.style.display='none'; document.getElementById('fallbackBadgeCs').style.display='flex';" />
+        <div class="brand-badge" id="fallbackBadgeCs" style="display:none;">CS</div>
         <div>
-          <h1>Cargosoft &bull; Telemetria &amp; Condução</h1>
-          <span class="brand-sub">Monitoramento de Eficiência, Segurança e Ranking de Motoristas</span>
+          <h1>Cargosoft &bull; Auditoria de Telemetria &amp; Condução</h1>
+          <span class="brand-sub">Monitoramento de Eficiência, Direção Defensiva e Rastreabilidade de Frota</span>
         </div>
       </div>
 
-      <div class="status-pill" id="statusColetor">
-        <span class="dot"></span>
-        <span id="statusTexto">Conectando ao D1...</span>
+      <div class="header-right">
+        <div class="status-pill" id="statusColetor">
+          <span class="dot"></span>
+          <span id="statusTexto">Conectando ao D1...</span>
+        </div>
+        <div class="brand-consultancy" title="Inteligência Logística VOCTT">
+          <img src="logo_voctt_grandee.png" alt="VOCTT" class="brand-logo-voctt" onerror="this.style.display='none';" />
+        </div>
       </div>
     </div>
 
     <nav class="tabs-bar">
       <div class="tabs-inner">
-        <button class="tab-btn active" data-tab="tab-ranking">1. Ranking &amp; Competição</button>
+        <button class="tab-btn active" data-tab="tab-ranking">1. Ranking &amp; Auditoria</button>
         <button class="tab-btn" data-tab="tab-raiox">2. Raio-X Individual &amp; PDF</button>
         <button class="tab-btn" data-tab="tab-fechamento">3. Fechamento Mensal</button>
         <button class="tab-btn" data-tab="tab-parametros">4. Parâmetros &amp; Régua</button>
@@ -39,7 +45,7 @@
 
   <main class="container">
     <!-- =================================================================== -->
-    <!-- ABA 1: RANKING & COMPETIÇÃO                                         -->
+    <!-- ABA 1: RANKING & AUDITORIA DE FROTA (ranking.js)                    -->
     <!-- =================================================================== -->
     <section id="tab-ranking" class="tab-panel active">
       <div class="filter-card no-print">
@@ -75,32 +81,32 @@
 
           <div class="btn-group">
             <button class="btn btn-secondary" id="btnLimparFiltros">Mês Atual</button>
-            <button class="btn btn-primary" id="btnAtualizarRanking">Atualizar Ranking</button>
+            <button class="btn btn-primary" id="btnAtualizarRanking">Atualizar Painel</button>
           </div>
         </div>
       </div>
 
-      <!-- KPIs DA FROTA -->
+      <!-- KPIs DA FROTA (FOCO EM CONDUÇÃO & RASTREABILIDADE) -->
       <div class="kpi-grid" id="kpisFrota">
         <div class="kpi-card">
-          <span class="kpi-label">Motoristas Avaliados</span>
+          <span class="kpi-label">Motoristas Identificados</span>
           <strong class="kpi-value" id="kpiTotalMot">--</strong>
           <span class="kpi-foot" id="kpiElegiveis">0 elegíveis (&ge; 500 km)</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Quilometragem Monitorada</span>
-          <strong class="kpi-value" id="kpiKmTotal">--</strong>
-          <span class="kpi-foot" id="kpiLitrosTotal">-- litros consumidos</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Média Telemetria Frota</span>
-          <strong class="kpi-value" id="kpiMediaGeral">--</strong>
-          <span class="kpi-foot">Consumo consolidado CAN</span>
+          <span class="kpi-label">KM com Motorista Identificado</span>
+          <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
+          <span class="kpi-foot" id="kpiPctIdentificado">--% da quilometragem auditada</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">Nota Média Elegíveis</span>
           <strong class="kpi-value" id="kpiNotaMedia">--</strong>
           <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">KM Sem Identificação (Auditoria)</span>
+          <strong class="kpi-value kpi-warn" id="kpiKmSemMotorista">--</strong>
+          <span class="kpi-foot" id="kpiPlacasSemMot">0 placas sem login no teclado</span>
         </div>
       </div>
 
@@ -113,15 +119,15 @@
         <div class="podium-grid" id="podioGrid"></div>
       </div>
 
-      <!-- TABELA COMPLETA DO RANKING -->
+      <!-- TABELA COMPLETA DO RANKING (APENAS MOTORISTAS IDENTIFICADOS) -->
       <div class="card">
         <div class="section-header">
           <div>
-            <h2>Classificação Geral de Condução</h2>
-            <p class="section-desc">Clique em qualquer motorista para abrir o Raio-X detalhado e gerar o feedback em PDF.</p>
+            <h2>Classificação Geral de Condução (Motoristas Identificados)</h2>
+            <p class="section-desc">Avaliação pura de comportamento ao volante. Clique em qualquer motorista para abrir o Raio-X detalhado e emitir o feedback em PDF.</p>
           </div>
           <div class="search-box">
-            <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista ou placa na lista..." />
+            <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista na lista..." />
           </div>
         </div>
 
@@ -131,9 +137,7 @@
               <tr>
                 <th>Pos.</th>
                 <th>Motorista</th>
-                <th>Placa(s)</th>
                 <th class="num">KM</th>
-                <th class="num">Média</th>
                 <th class="num">Fx. Econ.</th>
                 <th class="num">Extra Econ.</th>
                 <th class="num">Embalo</th>
@@ -146,15 +150,33 @@
               </tr>
             </thead>
             <tbody id="tbodyRanking">
-              <tr><td colspan="14" class="empty-cell">Carregando dados da telemetria...</td></tr>
+              <tr><td colspan="12" class="empty-cell">Carregando dados da telemetria...</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- BLOCO DE AUDITORIA: OPERAÇÃO SEM MOTORISTA IDENTIFICADO -->
+      <div class="card audit-card" id="cardAuditoriaSemMotorista" style="display:none;">
+        <div class="section-header">
+          <div>
+            <h2>Auditoria de Rastreabilidade &bull; Operação Sem Motorista Identificado</h2>
+            <p class="section-desc">Viagens e eventos registrados sem login de condutor no teclado/iButton. Representam perda de visibilidade operacional e impedem atribuição individual de responsabilidade.</p>
+          </div>
+          <span class="badge-warn" id="badgeTotalSemMot">Ponto de Atenção</span>
+        </div>
+
+        <div class="audit-metrics-grid" id="auditSemMotResumo"></div>
+
+        <div class="audit-plates-box">
+          <h4>Placas que rodaram sem identificação de motorista no período (clique na placa para abrir o Raio-X do veículo):</h4>
+          <div class="plates-chips" id="listaPlacasSemMotorista"></div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- ABA 2: RAIO-X INDIVIDUAL & EMISSÃO DE PDF                           -->
+    <!-- ABA 2: RAIO-X INDIVIDUAL & EMISSÃO DE PDF (raiox.js)                -->
     <!-- =================================================================== -->
     <section id="tab-raiox" class="tab-panel">
       <div class="filter-card no-print">
@@ -166,7 +188,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="raioxPlaca">Ou Filtrar por Placa</label>
+            <label for="raioxPlaca">Ou Auditar por Placa</label>
             <select id="raioxPlaca">
               <option value="">Todas as placas</option>
             </select>
@@ -202,8 +224,11 @@
       <!-- ÁREA IMPRIMÍVEL DO DOSSIÊ DO MOTORISTA -->
       <div id="raioxConteudo" class="raiox-sheet" style="display:none;">
         <div class="raiox-header">
-          <div>
-            <span class="doc-tag">CARGOSOFT &bull; RELATÓRIO INDIVIDUAL DE CONDUÇÃO</span>
+          <div class="rx-header-left">
+            <div class="rx-logos-row">
+              <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="rx-logo-img" onerror="this.style.display='none';" />
+              <span class="doc-tag">AUDITORIA INDIVIDUAL DE CONDUÇÃO &amp; DIREÇÃO DEFENSIVA</span>
+            </div>
             <h2 id="rxNomeMotorista">--</h2>
             <p class="rx-meta" id="rxMetaMotorista">--</p>
           </div>
@@ -214,19 +239,14 @@
           </div>
         </div>
 
-        <!-- RESUMO OPERACIONAL -->
         <div class="rx-kpis">
           <div class="rx-mini">
-            <span>KM Rodado</span>
+            <span>KM Auditado</span>
             <strong id="rxKm">--</strong>
           </div>
           <div class="rx-mini">
-            <span>Combustível (CAN)</span>
-            <strong id="rxLitros">--</strong>
-          </div>
-          <div class="rx-mini">
-            <span>Média Eletrônica</span>
-            <strong id="rxMedia">--</strong>
+            <span>Veículo(s) Utilizado(s)</span>
+            <strong id="rxPlacasQtd">--</strong>
           </div>
           <div class="rx-mini">
             <span>Nota Base</span>
@@ -238,13 +258,11 @@
           </div>
         </div>
 
-        <!-- BARRAS DE INDICADORES VS META -->
         <div class="card-inner">
           <h3>Indicadores de Eficiência Energética vs. Meta</h3>
           <div class="bars-grid" id="rxBarrasIndicadores"></div>
         </div>
 
-        <!-- PREVENÇÃO DE ACIDENTES E EVENTOS -->
         <div class="two-cols">
           <div class="card-inner">
             <h3>Indicadores de Prevenção de Acidente &amp; Mecânica</h3>
@@ -265,7 +283,6 @@
           </div>
         </div>
 
-        <!-- TABELA DE INFRAÇÕES CONSOLIDADAS -->
         <div class="card-inner">
           <h3>Histórico de Ocorrências Consolidadas no Período</h3>
           <div class="table-wrap">
@@ -284,7 +301,6 @@
           </div>
         </div>
 
-        <!-- ROTEIRO DA JORNADA -->
         <div class="card-inner">
           <h3>Roteiro Cronológico de Jornada (Tempo de Direção)</h3>
           <div class="table-wrap">
@@ -303,7 +319,6 @@
           </div>
         </div>
 
-        <!-- CAMPO DE ASSINATURA PARA FEEDBACK IMPRESSO -->
         <div class="signatures-box">
           <div class="sig-line">
             <span>Assinatura do Motorista</span>
@@ -318,7 +333,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- ABA 3: FECHAMENTO MENSAL CONGELADO                                  -->
+    <!-- ABA 3: FECHAMENTO MENSAL CONGELADO (fechamento.js)                  -->
     <!-- =================================================================== -->
     <section id="tab-fechamento" class="tab-panel">
       <div class="filter-card">
@@ -383,7 +398,6 @@
                 <th>Pos.</th>
                 <th>Motorista</th>
                 <th class="num">KM</th>
-                <th class="num">Média</th>
                 <th class="num">Fx. Econ.</th>
                 <th class="num">Extra Econ.</th>
                 <th class="num">Embalo</th>
@@ -401,7 +415,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- ABA 4: PARAMETRIZAÇÃO DA RÉGUA                                      -->
+    <!-- ABA 4: PARAMETRIZAÇÃO DA RÉGUA (parametros.js)                      -->
     <!-- =================================================================== -->
     <section id="tab-parametros" class="tab-panel">
       <div class="card">
@@ -535,6 +549,12 @@
   </main>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js"></script>
+
+  <!-- MÓDULOS INDEPENDENTES DA APLICAÇÃO -->
+  <script src="core.js"></script>
+  <script src="ranking.js"></script>
+  <script src="raiox.js"></script>
+  <script src="fechamento.js"></script>
+  <script src="parametros.js"></script>
 </body>
 </html>
