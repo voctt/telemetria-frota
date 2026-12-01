@@ -11,12 +11,12 @@
 
 ## 1. Visão Geral e Premissas de Negócio
 
-O sistema coleta, higieniza e consolida dados de telemetria e jornada da **Sascar (`SasIntegraWSService`)** para mensurar exclusivamente o **comportamento de condução e direção defensiva dos motoristas** (faixa verde, faixa extra econômica, embalo/inércia, faixa amarela, ligado parado e eventos consolidados de risco), além de auditar a rastreabilidade operacional (viagens sem motorista identificado e falhas de pulso de odômetro/CAN).
+O sistema coleta, higieniza e consolida dados de telemetria e jornada da **Sascar (`SasIntegraWSService`)** para mensurar exclusivamente o **comportamento de condução e direção defensiva dos motoristas** (faixa verde, faixa extra econômica, embalo/inércia, faixa amarela c/ aceleração, faixa amarela s/ aceleração - freio motor, ligado parado e eventos consolidados de risco), além de auditar a rastreabilidade operacional (viagens sem motorista identificado e falhas de pulso de odômetro/CAN).
 
 ### Separação de Responsabilidades (Sascar vs. KMM)
 * **Sascar (Sistema Atual):** Fonte oficial para **tempos de condução por faixa de RPM**, **aproveitamento de embalo**, **marcha lenta / ligado parado**, **jornada (Lei do Motorista)** e **eventos consolidados de risco**.
 * **KMM ERP (Próxima Fase de Integração):** Fonte oficial futura para **média real de combustível (km/l)** e **metas parametrizadas por veículo/modelo**, cruzando os lançamentos de abastecimento em bomba e odômetros auditados. *Motivo: dados de odômetro/distância da rede CAN na Sascar sofrem distorções pontuais em alguns rastreadores e, como o motorista troca entre veículos de portes diferentes (toco, truck, 3/4) no mês, médias genéricas da Sascar não devem ser exibidas no ranking.*
-* **Operação Refrigerada (Farmácia 3/4):** Veículos refrigerados precisam permanecer com motor ligado durante paradas de descarga para manter o baú gelado. Por isso, o painel e a API possuem o parâmetro `ignorar_parado=1` para isentar o desconto de "Veículo Parado e Ligado" quando aplicável.
+* **Operação Refrigerada (Farmácia 3/4):** Veículos refrigerados precisam permanecer com motor ligado durante paradas de descarga para manter o baú gelado. Por isso, o painel mantém a opção **"Isentar Parado e Ligado"** (`ignorar_parado=1`) ativada por padrão nas telas de Ranking e Raio-X.
 
 ---
 
@@ -26,13 +26,13 @@ O frontend foi dividido em arquivos pequenos e independentes por responsabilidad
 
 | Arquivo | Responsabilidade / Escopo | Quando enviar para ajuste |
 | :--- | :--- | :--- |
-| **`index.html`** | Casca principal da aplicação, cabeçalho com logos (`logo_cargo_verde- PNG.png` e `logo_voctt_grandee.png`), barra de abas e contêineres HTML das 4 abas. | Quando precisar adicionar/remover colunas de tabela, campos de filtro, botões ou preparar a camada de login (`#telaBloqueioLogin`). |
-| **`styles.css`** | Identidade visual clara corporativa (`#F4F6F9`), estilos de cards, pódio olímpico em degraus (Prata/Ouro/Bronze), tabelas, selo `KM ANORMAL`, bloco de auditoria e regras de impressão A4 (`@media print`). | Quando quiser ajustar cores, tamanhos, espaçamentos, alinhamentos ou layout de impressão PDF. |
+| **`index.html`** | Casca principal da aplicação, cabeçalho com logos (`logo_cargo_verde- PNG.png` e `logo_voctt_grandee.png`), barra de abas, modal de metodologia e contêineres HTML das 4 abas. | Quando precisar adicionar/remover colunas de tabela, campos de filtro, botões ou preparar a camada de login (`#telaBloqueioLogin`). |
+| **`styles.css`** | Identidade visual clara corporativa (`#F4F6F9`), estilos de cards, pódio olímpico em degraus (Prata/Ouro/Bronze), tabelas, selo de KM isolado, modal de metodologia, bloco de auditoria e regras de impressão A4 (`@media print`). | Quando quiser ajustar cores, tamanhos, espaçamentos, alinhamentos ou layout de impressão PDF. |
 | **`core.js`** | URL do Worker (`API_BASE`), funções `apiGet`/`apiPost` com cache em `sessionStorage` (TTL 5 min), formatação de números/datas, troca de abas e carga inicial de placas/motoristas. | Quando precisar mudar regras de cache, conexão com API, troca de abas ou carga inicial de filtros. |
-| **`ranking.js`** | **Aba 1 (Ranking & Auditoria):** KPIs da frota, Pódio Olímpico Top 3 (Prata à esquerda, Ouro maior ao centro, Bronze à direita), tabela limpa de motoristas identificados com selo `KM ANORMAL` e o bloco separado de **Auditoria de Rastreabilidade & Sensores** com placas clicáveis. | Quando quiser ajustar regras de exibição do ranking, pódio, KPIs do topo, busca na tabela ou o bloco de auditoria. |
-| **`raiox.js`** | **Aba 2 (Raio-X Individual & PDF):** Consulta por motorista ou placa, banner de auditoria de sensor (`KM ANORMAL`), barras de indicadores vs. meta, resumo de eventos, diagnóstico automático do instrutor, roteiro de jornada e impressão PDF. | Quando quiser ajustar o relatório individual, frases do diagnóstico do instrutor, tabelas de infrações/jornada ou layout do dossiê. |
+| **`ranking.js`** | **Aba 1 (Ranking & Auditoria):** KPIs da frota, Pódio Olímpico Top 3 (Prata à esquerda, Ouro maior ao centro, Bronze à direita), modal dinâmico de Regras de Avaliação, tabela limpa de motoristas identificados com auditoria de KM e bloco separado de **Auditoria de Rastreabilidade & Sensores**. | Quando quiser ajustar regras de exibição do ranking, pódio, KPIs do topo, modal de metodologia ou o bloco de auditoria. |
+| **`raiox.js`** | **Aba 2 (Raio-X Individual & PDF):** Consulta por motorista ou placa, banner de auditoria de sensor (`SALTO_ODOMETRO_CAN` / `VELOCIDADE_IMPOSSIVEL`), barras dos 6 indicadores vs. meta, resumo de eventos, diagnóstico automático do instrutor, roteiro de jornada e impressão PDF. | Quando quiser ajustar o relatório individual, frases do diagnóstico do instrutor, tabelas de infrações/jornada ou layout do dossiê. |
 | **`fechamento.js`** | **Aba 3 (Fechamento Mensal):** Consolidação congelada por competência (`YYYY-MM`), listagem de meses fechados e exibição do ranking histórico congelado. | Quando quiser ajustar o fechamento mensal ou colunas da tabela de competências fechadas. |
-| **`parametros.js`** | **Aba 4 (Parâmetros & Régua):** Formulário de edição de metas/pesos/descontos, soma dinâmica dos 100 pontos, gravação de nova versão da régua e histórico de vigências. | Quando quiser ajustar o formulário de parâmetros ou a tabela de histórico de réguas. |
+| **`parametros.js`** | **Aba 4 (Parâmetros & Régua):** Formulário de edição de metas/pesos dos 6 pilares + descontos, soma dinâmica dos 100 pontos, gravação de nova versão da régua e histórico de vigências. | Quando quiser ajustar o formulário de parâmetros ou a tabela de histórico de réguas. |
 | **`logo_cargo_verde- PNG.png`** | Logo oficial da Cargosoft (exibida no cabeçalho e no cabeçalho do Raio-X PDF). | Asset visual. |
 | **`logo_voctt_grandee.png`** | Logo oficial da VOCTT Inteligência Logística (exibida no canto direito do cabeçalho). | Asset visual. |
 
@@ -45,22 +45,30 @@ O banco `db-telemetria-sascar` possui **9 tabelas** com índices únicos (`INSER
 1. **`dim_veiculos`**: Armazena exclusivamente os veículos próprios com telemetria ativa (`isTelemetria = true` — atualmente 145 veículos, escalável para 180+ veículos), com cursor rotativo `ultima_coleta_telemetria`.
 2. **`dim_motoristas`**: Motoristas sincronizados (`id_motorista`, `nome`, `cpf_documento`, `login_teclado`, `ativo`).
 3. **`dim_tipos_evento`**: Dicionário oficial com os 33 códigos de evento da Sascar.
-4. **`fato_telemetria_deltas`**: Pacotes consolidados de condução (`obterDeltaTelemetriaIntegracaoInercia`), filtrando apenas `tipoDelta = 254` (eliminando a duplicata `255`) e descartando trechos 100% zerados.
+4. **`fato_telemetria_deltas`**: Pacotes consolidados de condução (`obterDeltaTelemetriaIntegracaoInercia`), filtrando apenas `tipoDelta = 254` (eliminando a duplicata `255`), descartando trechos 100% zerados e gravando separado `tempo_faixa_amarela_com_acel_seg` e `tempo_faixa_amarela_sem_acel_seg`.
 5. **`fato_telemetria_eventos`**: Infrações consolidadas (`obterEventoTelemetriaIntegracao`), já higienizadas contra pré-infrações e ruídos operacionais.
 6. **`fato_tempo_direcao`**: Transições de jornada (`obterEventosTempoDirecao` — Dirigindo, Jornada, Parada, Refeição, Espera), filtradas apenas para os veículos monitorados.
 7. **`log_execucoes_etl`**: Auditoria de todas as execuções do Cron Trigger e sincronizações.
-8. **`dim_regras_pontuacao`**: Tabela de parametrização versionada (SCD Tipo 2 com `vigencia_inicio` e `vigencia_fim`). Alterações futuras na régua criam uma nova versão sem alterar retroativamente períodos passados.
-9. **`fato_fechamento_mensal`**: Tabela de snapshot congelado por competência (`YYYY-MM`) gerado na aba de Fechamento Mensal.
+8. **`dim_regras_pontuacao`**: Tabela de parametrização versionada dos **6 pilares** (SCD Tipo 2 com `vigencia_inicio` e `vigencia_fim`). Alterações futuras na régua criam uma nova versão sem alterar retroativamente períodos passados.
+9. **`fato_fechamento_mensal`**: Tabela de snapshot congelado por competência (`YYYY-MM`) gerado na aba de Fechamento Mensal (incluindo `pct_faixa_amarela_com_acel` e `pct_faixa_amarela_sem_acel`).
 
 ---
 
 ## 4. Descobertas Técnicas & Saneamento de Dados (Calibração Validada)
 
 * **Unidade de Distância (`distanciaPercorrida`):** A Sascar retorna o campo em **hectômetros (múltiplos de 100 metros)**. No SQL do Worker, divide-se por **`10.0`** (e não `1000.0`) para obter quilômetros exatos.
-* **Auditoria de Pulso de Odômetro/CAN (`VELOCIDADE_MAX_FISICA_KMH = 110`):**
-  * Rastreadores com pulso de rede CAN descalibrado (ex.: `SDT0J10` registrando 694 km/h de média) geram KM artificialmente alto em trechos isolados, enquanto os tempos por faixa de RPM (baseados no relógio interno do GPS) permanecem íntegros.
-  * Para não mascarar picos isolados dentro de períodos longos (ex.: 4.000 km bugados em 1 dia diluídos em 30 dias), o Worker audita **linha a linha (trecho a trecho)** na `fato_telemetria_deltas` verificando se `(distancia_km / (tempo_movimento_seg / 3600)) > 110` ou se houve distância `> 0.5 km` com `tempo_movimento_seg = 0`.
-  * **Regra de Não Penalização:** Quando detectada anomalia, o Worker retorna `km_anormal: true`, `km_anormal_descartado`, `vel_max_trecho_kmh` e `placas_km_anormal`. O motorista **não sofre penalidade na nota nem nos pontos** (pois o comportamento de condução é válido), mas recebe a etiqueta visual **`KM ANORMAL`** na tabela/Raio-X, fica retido fora do pódio até auditoria e a placa é destacada no painel de **Auditoria de Sensores** para calibração técnica.
+* **Saneamento Cirúrgico de Pulso de Odômetro/CAN (`VELOCIDADE_MAX_FISICA_KMH = 110` e `KM_ANORMAL_MIN_ALERTA_KM = 5.0`):**
+  * Rastreadores com pulso de rede CAN descalibrado (ex.: `SDT0J10`) geram KM artificialmente alto em trechos isolados, enquanto os tempos por faixa de RPM (baseados no relógio interno do GPS) permanecem íntegros.
+  * O Worker audita **linha a linha (trecho a trecho)** na `fato_telemetria_deltas` identificando duas assinaturas de falha:
+    1. `SALTO_ODOMETRO_CAN`: `tempo_movimento_seg = 0` com distância `> 0.5 km`.
+    2. `VELOCIDADE_IMPOSSIVEL`: `tempo_movimento_seg > 0` com velocidade média no trecho `> 110 km/h`.
+  * **Isolamento no `km_rodado`:** O campo `km_rodado` soma **exclusivamente** os trechos íntegros, garantindo que falhas de sensor não inflem a elegibilidade nem as médias.
+  * **Piso de Alerta (`5,0 km`):** Micro-oscilações de pulso inferiores a **5 km** no período são descartadas silenciosamente sem gerar alerta técnico falso. Falhas estruturais **≥ 5 km** ativam `km_anormal: true`, exibem a tag discreta de KM isolado e listam a placa no bloco de auditoria técnica para manutenção.
+  * **Justiça Operacional:** O motorista **não sofre penalidade na nota, nos pontos nem bloqueio no pódio** por falhas de hardware do rastreador.
+* **Separação da Faixa Amarela:**
+  * `tempoDuracaoFaixaAmarelaComInercia` (`tempo_faixa_amarela_com_acel_seg`): Giro alto com pedal do acelerador acionado (desperdício de diesel).
+  * `tempoDuracaoFaixaAmarerlaSemInercia` (`tempo_faixa_amarela_sem_acel_seg`): Desaceleração / uso de freio motor.
+  * Para pacotes históricos gravados antes da migração das colunas, o Worker aplica fallback proporcional (25% c/ aceleração e 75% s/ aceleração) até os novos dias acumularem.
 * **Faixa Extra Econômica (1º terço inferior da faixa verde):** O campo `tempoDuracaoFaixaAzul` vem zerado nos rastreadores da frota. A métrica real do 1º terço econômico da faixa verde vem no campo **`tempoDuracaoFaixaVerdeEconomicaSemInercia`** (`tempo_faixa_verde_econ_sem_inercia_seg`).
 * **Faixa Econômica Total:** Calculada como `MAX(tempo_faixa_verde_total_seg, tempo_faixa_verde_econ_sem_inercia_seg + tempo_faixa_verde_econ_inercia_seg)` dividido pelo `tempo_movimento_seg`.
 * **Aproveitamento de Embalo:** Calculado por `tempo_faixa_verde_econ_inercia_seg / tempo_movimento_seg`.
@@ -82,15 +90,18 @@ Para evitar que alertas de 1 segundo (pré-infrações) e pacotes internos de se
 
 ---
 
-## 6. Régua de Pontuação Inicial (`id_regra = 1`, vigência `2026-01-01`)
+## 6. Régua de Pontuação Base — 6 Pilares (Campanha Janeiro/2027)
 
-* **Regras Gerais:** Distância mínima `500 km` | Nota mínima de corte `50` | Premiação máxima `1.000 pts`.
+* **Diferença entre Nota e Pontos:**
+  * **Nota (0 a 100):** Avalia exclusivamente o comportamento técnico ao volante nos 6 pilares menos descontos de eventos de risco.
+  * **Pontos (0 a 1.000):** Saldo de campanha calculado por `(Nota ÷ 100) × Pontos Máx.` caso o motorista atinja **KM Mínimo** (filtro natural para excluir operação urbana de praça) e **Nota Mínima**; caso contrário, os pontos zeram, mantendo a nota visível para coaching.
 * **Composição da Nota Base (100 pontos):**
   * Faixa Econômica Total: Meta **&ge; 70%** | Peso **35 pts**
   * Aproveitamento de Embalo: Meta **&ge; 35%** | Peso **20 pts**
-  * Faixa Extra Econômica: Meta **&ge; 40%** | Peso **20 pts**
-  * Faixa Amarela Máxima: Limite **&le; 4%** | Peso **15 pts**
-  * Veículo Parado e Ligado: Limite **&le; 10%** | Peso **10 pts**
+  * Faixa Extra Econômica (1º Terço): Meta **&ge; 40%** | Peso **20 pts**
+  * Faixa Amarela c/ Aceleração (Giro Alto): Limite **&le; 1%** | Peso **10 pts**
+  * Faixa Amarela s/ Aceleração (Freio Motor): Limite **&le; 3%** | Peso **5 pts**
+  * Veículo Parado e Ligado: Limite **&le; 10%** | Peso **10 pts** *(isento por padrão na interface para frota refrigerada)*
 * **Descontos Diretos de Prevenção de Acidente:**
   * Excesso de Velocidade > `10` ocorrências: **-10 pts**
   * Freada Brusca > `5` ocorrências: **-5 pts**
