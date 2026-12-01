@@ -3,6 +3,7 @@
 // ============================================================================
 
 let listaMotoristasIdentificados = [];
+let regraAtualRanking = { distancia_minima_km: 500, nota_minima: 50 };
 
 function inicializarRanking() {
   document.getElementById('btnAtualizarRanking').addEventListener('click', () => {
@@ -50,6 +51,9 @@ async function carregarRanking(forcarAtualizacao = false) {
 
     const brutoRanking = data.ranking || [];
     const regra = data.regra_aplicada || {};
+    regraAtualRanking = regra;
+
+    atualizarTooltipsRegra(regra);
 
     // Separa os registros "Sem Motorista" (id_motorista === 0) dos motoristas identificados
     const registroSemMotorista = brutoRanking.find((m) => Number(m.id_motorista) === 0) || null;
@@ -95,6 +99,46 @@ async function carregarRanking(forcarAtualizacao = false) {
     renderizarBlocoAuditoriaSemMotorista(registroSemMotorista, kmTotalAuditado);
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="12" class="empty-cell">Erro ao carregar ranking: ${err.message}</td></tr>`;
+  }
+}
+
+function atualizarTooltipsRegra(regra) {
+  const corteNota = Number(regra.nota_minima || 50);
+  const notaVerde = corteNota + 15;
+  const distMin = fmtInt(regra.distancia_minima_km || 500);
+
+  const tipNota = document.getElementById('tipCardNota');
+  if (tipNota) {
+    tipNota.innerHTML = `
+      <strong>Nota de Condução (0 a 100)</strong>
+      <p>Composta por Faixa Econômica, Extra Econômica, Embalo, Faixa Amarela e Parado Ligado, já descontando infrações de risco.</p>
+      <ul class="tip-legend">
+        <li><span class="dot-leg green"></span> <b>Verde (≥ ${fmtNum(notaVerde, 1)}):</b> Meta consolidada</li>
+        <li><span class="dot-leg amber"></span> <b>Amarelo (${fmtNum(corteNota, 1)} a ${fmtNum(notaVerde - 0.1, 1)}):</b> Zona de corte / Atenção</li>
+        <li><span class="dot-leg red"></span> <b>Vermelho (&lt; ${fmtNum(corteNota, 1)}):</b> Abaixo da nota mínima</li>
+      </ul>
+    `;
+  }
+
+  const tipPontos = document.getElementById('tipCardPontos');
+  if (tipPontos) {
+    tipPontos.innerHTML = `
+      <strong>Pontuação de Premiação</strong>
+      <p>Proporcional à nota final: <code>(Nota ÷ 100) × Máx. Pontos</code>.</p>
+      <p class="tip-note">Zera automaticamente se o motorista rodar menos de <b>${distMin} km</b> ou ficar com nota abaixo de <b>${fmtNum(corteNota, 1)}</b>.</p>
+    `;
+  }
+
+  const tipStatus = document.getElementById('tipCardStatus');
+  if (tipStatus) {
+    tipStatus.innerHTML = `
+      <strong>Situação na Rodagem</strong>
+      <ul class="tip-legend">
+        <li><span class="dot-leg green"></span> <b>Elegível:</b> Bateu ≥ ${distMin} km e nota ≥ ${fmtNum(corteNota, 1)}.</li>
+        <li><span class="dot-leg red"></span> <b>Abaixo Meta:</b> Bateu ≥ ${distMin} km, mas ficou com nota &lt; ${fmtNum(corteNota, 1)}.</li>
+        <li><span class="dot-leg gray"></span> <b>&lt; KM Mínimo:</b> Ainda não atingiu ${distMin} km auditados no período.</li>
+      </ul>
+    `;
   }
 }
 
@@ -196,6 +240,7 @@ function renderizarPodio(lista) {
 function renderizarTabelaRanking(lista) {
   const tbody = document.getElementById('tbodyRanking');
   const termo = (document.getElementById('buscaMotoristaTabela').value || '').trim().toLowerCase();
+  const notaMinima = Number(regraAtualRanking.nota_minima || 50);
 
   const filtrada = termo
     ? lista.filter((m) => m.nome_motorista.toLowerCase().includes(termo))
@@ -214,24 +259,27 @@ function renderizarTabelaRanking(lista) {
       const pt = m.pontuacao;
       const totalInf = (ev.excesso_velocidade || 0) + (ev.freada_brusca || 0) + (ev.aceleracao_brusca || 0);
 
+      // Semáforo do Status: Verde (Elegível) | Vermelho (Abaixo Meta) | Cinza (< KM Mínimo)
       let statusHtml = '<span class="pill pill-neutral">&lt; KM Mínimo</span>';
       if (pt.atingiu_km_minimo) {
         statusHtml = pt.elegivel_premiacao
           ? '<span class="pill pill-ok">Elegível</span>'
-          : '<span class="pill pill-warn">Abaixo Meta</span>';
+          : '<span class="pill pill-danger">Abaixo Meta</span>';
       }
 
+      // Micro-tag discreta ANTES do valor de KM para manter alinhamento vertical perfeito
       const placasBugadas = (m.placas_km_anormal || []).join(', ');
+      const kmErrado = Number(m.km_anormal_descartado || 0);
       const tooltipKm = m.km_anormal
-        ? `Leitura de odômetro/CAN anômala detectada (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h na placa ${placasBugadas || '--'}). A nota do motorista não foi penalizada.`
+        ? `Desse total de ${fmtNum(m.km_rodado, 1)} km, ${fmtNum(kmErrado, 1)} km vieram de trechos com pulso de odômetro/CAN anormal (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h na placa ${placasBugadas || '--'}). A nota do motorista não foi penalizada.`
         : '';
 
       const kmHtml = m.km_anormal
         ? `<div class="km-cell-wrap" title="${tooltipKm}">
-             <span>${fmtNum(m.km_rodado, 1)}</span>
-             <span class="badge-km-anormal">KM ANORMAL</span>
+             <span class="badge-km-anormal-mini">${fmtNum(kmErrado, 0)} km anormal</span>
+             <span class="km-val-num">${fmtNum(m.km_rodado, 1)}</span>
            </div>`
-        : fmtNum(m.km_rodado, 1);
+        : `<span class="km-val-num">${fmtNum(m.km_rodado, 1)}</span>`;
 
       return `
         <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
@@ -244,7 +292,7 @@ function renderizarTabelaRanking(lista) {
           <td class="num">${fmtNum(ind.faixa_amarela_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.parado_ligado_pct, 1)}%</td>
           <td class="num">${totalInf > 0 ? `<strong>${totalInf}</strong>` : '0'}</td>
-          <td class="num"><span class="nota-badge ${classeNota(pt.nota_final)}">${fmtNum(pt.nota_final, 1)}</span></td>
+          <td class="num"><span class="nota-badge ${classeNota(pt.nota_final, notaMinima)}">${fmtNum(pt.nota_final, 1)}</span></td>
           <td class="num"><strong>${fmtInt(pt.pontos_premiacao)}</strong></td>
           <td>${statusHtml}</td>
         </tr>
@@ -281,7 +329,6 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
 
   card.style.display = 'block';
   const ev = semMot?.eventos_risco || {};
-  const ind = semMot?.indicadores || {};
   const placas = semMot?.placas_utilizadas || [];
   const pctPerdido = kmTotalAuditado > 0 && temSemMot ? (semMot.km_rodado / kmTotalAuditado) * 100 : 0;
 
@@ -298,7 +345,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
       <strong>${placas.length} placa(s)</strong>
     </div>
     <div class="audit-stat">
-      <span>KM com Pulso Anormal (>110 km/h)</span>
+      <span>KM com Pulso Anormal (&gt;110 km/h)</span>
       <strong style="color: var(--danger);">${fmtNum(kmAnormalTotal, 1)} km</strong>
     </div>
     <div class="audit-stat">
