@@ -98,6 +98,52 @@ async function carregarRanking(forcarAtualizacao = false) {
   }
 }
 
+function obterSvgTrofeuMedalha(posicao) {
+  if (posicao === 1) {
+    return `
+      <div class="podium-trophy trophy-gold" title="1º Lugar • Medalha de Ouro">
+        <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
+          <circle cx="32" cy="32" r="30" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5"/>
+          <path d="M22 18H42V27C42 32.5228 37.5228 37 32 37C26.4772 37 22 32.5228 22 27V18Z" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+          <path d="M22 21H17C17 26 19.5 29 22.5 29.5" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M42 21H47C47 26 44.5 29 41.5 29.5" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="29" y="37" width="6" height="7" fill="#D97706"/>
+          <rect x="23" y="44" width="18" height="4" rx="2" fill="#B45309"/>
+          <text x="32" y="29" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="Inter, sans-serif">1º</text>
+        </svg>
+      </div>
+    `;
+  }
+  if (posicao === 2) {
+    return `
+      <div class="podium-trophy trophy-silver" title="2º Lugar • Medalha de Prata">
+        <svg viewBox="0 0 64 64" width="42" height="42" fill="none">
+          <circle cx="32" cy="32" r="29" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2.5"/>
+          <path d="M23 19H41V27C41 31.9706 36.9706 36 32 36C27.0294 36 23 31.9706 23 27V19Z" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
+          <path d="M23 22H18.5C18.5 26.5 20.5 29 23.5 29.5" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M41 22H45.5C45.5 26.5 43.5 29 40.5 29.5" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="29.5" y="36" width="5" height="6.5" fill="#64748B"/>
+          <rect x="24" y="42.5" width="16" height="3.8" rx="1.9" fill="#475569"/>
+          <text x="32" y="29.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Inter, sans-serif">2º</text>
+        </svg>
+      </div>
+    `;
+  }
+  return `
+    <div class="podium-trophy trophy-bronze" title="3º Lugar • Medalha de Bronze">
+      <svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+        <circle cx="32" cy="32" r="29" fill="#FFEDD5" stroke="#D97706" stroke-width="2.5"/>
+        <path d="M23 19H41V27C41 31.9706 36.9706 36 32 36C27.0294 36 23 31.9706 23 27V19Z" fill="#C26D2D" stroke="#7C2D12" stroke-width="2"/>
+        <path d="M23 22H18.5C18.5 26.5 20.5 29 23.5 29.5" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M41 22H45.5C45.5 26.5 43.5 29 40.5 29.5" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="29.5" y="36" width="5" height="6.5" fill="#9A3412"/>
+        <rect x="24" y="42.5" width="16" height="3.8" rx="1.9" fill="#7C2D12"/>
+        <text x="32" y="29.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Inter, sans-serif">3º</text>
+      </svg>
+    </div>
+  `;
+}
+
 function renderizarPodio(lista) {
   const container = document.getElementById('podioContainer');
   const grid = document.getElementById('podioGrid');
@@ -111,25 +157,39 @@ function renderizarPodio(lista) {
   }
 
   container.style.display = 'block';
-  const titulos = ['1º Lugar • Destaque Frota', '2º Lugar • Vice-Líder', '3º Lugar • Pódio'];
 
-  grid.innerHTML = top3
-    .map(
-      (m, i) => `
-      <div class="podium-card rank-${i + 1}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
-        <div class="podium-top">
-          <span class="podium-medal">${titulos[i]}</span>
+  // Ordem Olímpica: [2º Lugar (Prata - Esquerda), 1º Lugar (Ouro - Centro), 3º Lugar (Bronze - Direita)]
+  const ordemOlímpica = [];
+  if (top3[1]) ordemOlímpica.push({ motorista: top3[1], pos: 2, label: '2º Lugar • Prata' });
+  if (top3[0]) ordemOlímpica.push({ motorista: top3[0], pos: 1, label: '1º Lugar • Ouro' });
+  if (top3[2]) ordemOlímpica.push({ motorista: top3[2], pos: 3, label: '3º Lugar • Bronze' });
+
+  grid.innerHTML = ordemOlímpica
+    .map(({ motorista: m, pos, label }) => `
+      <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
+        <div class="podium-medal-row">
+          ${obterSvgTrofeuMedalha(pos)}
+          <span class="podium-medal medal-tag-${pos}">${label}</span>
+        </div>
+
+        <div class="podium-nota-wrap">
+          <span class="podium-nota-label">NOTA FINAL</span>
           <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
         </div>
+
         <div class="podium-name">${m.nome_motorista}</div>
-        <div class="podium-meta">
-          KM Auditado: <strong>${fmtNum(m.km_rodado, 0)} km</strong> &bull;
-          Fx. Econ.: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong> &bull;
-          <strong>${fmtInt(m.pontuacao.pontos_premiacao)} pts</strong>
+
+        <div class="podium-stats-pills">
+          <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
+          <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
+          <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
+        </div>
+
+        <div class="podium-pedestal pedestal-${pos}">
+          <span>${pos}º</span>
         </div>
       </div>
-    `
-    )
+    `)
     .join('');
 }
 
