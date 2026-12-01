@@ -11,7 +11,7 @@
 
 ## 1. Visão Geral e Premissas de Negócio
 
-O sistema coleta, higieniza e consolida dados de telemetria e jornada da **Sascar (`SasIntegraWSService`)** para mensurar exclusivamente o **comportamento de condução e direção defensiva dos motoristas** (faixa verde, faixa extra econômica, embalo/inércia, faixa amarela, ligado parado e eventos consolidados de risco), além de auditar a rastreabilidade operacional (viagens sem motorista identificado).
+O sistema coleta, higieniza e consolida dados de telemetria e jornada da **Sascar (`SasIntegraWSService`)** para mensurar exclusivamente o **comportamento de condução e direção defensiva dos motoristas** (faixa verde, faixa extra econômica, embalo/inércia, faixa amarela, ligado parado e eventos consolidados de risco), além de auditar a rastreabilidade operacional (viagens sem motorista identificado e falhas de pulso de odômetro/CAN).
 
 ### Separação de Responsabilidades (Sascar vs. KMM)
 * **Sascar (Sistema Atual):** Fonte oficial para **tempos de condução por faixa de RPM**, **aproveitamento de embalo**, **marcha lenta / ligado parado**, **jornada (Lei do Motorista)** e **eventos consolidados de risco**.
@@ -27,10 +27,10 @@ O frontend foi dividido em arquivos pequenos e independentes por responsabilidad
 | Arquivo | Responsabilidade / Escopo | Quando enviar para ajuste |
 | :--- | :--- | :--- |
 | **`index.html`** | Casca principal da aplicação, cabeçalho com logos (`logo_cargo_verde- PNG.png` e `logo_voctt_grandee.png`), barra de abas e contêineres HTML das 4 abas. | Quando precisar adicionar/remover colunas de tabela, campos de filtro, botões ou preparar a camada de login (`#telaBloqueioLogin`). |
-| **`styles.css`** | Identidade visual clara corporativa (`#F4F6F9`), estilos de cards, pódio, tabelas, bloco de auditoria "Sem Motorista" e regras de impressão A4 (`@media print`). | Quando quiser ajustar cores, tamanhos, espaçamentos, alinhamentos ou layout de impressão PDF. |
+| **`styles.css`** | Identidade visual clara corporativa (`#F4F6F9`), estilos de cards, pódio olímpico em degraus (Prata/Ouro/Bronze), tabelas, selo `KM ANORMAL`, bloco de auditoria e regras de impressão A4 (`@media print`). | Quando quiser ajustar cores, tamanhos, espaçamentos, alinhamentos ou layout de impressão PDF. |
 | **`core.js`** | URL do Worker (`API_BASE`), funções `apiGet`/`apiPost` com cache em `sessionStorage` (TTL 5 min), formatação de números/datas, troca de abas e carga inicial de placas/motoristas. | Quando precisar mudar regras de cache, conexão com API, troca de abas ou carga inicial de filtros. |
-| **`ranking.js`** | **Aba 1 (Ranking & Auditoria):** KPIs da frota, Pódio Top 3, tabela limpa de motoristas identificados (sem placa e sem média CAN) e o bloco separado de **Auditoria "Sem Motorista"** com placas clicáveis. | Quando quiser ajustar regras de exibição do ranking, KPIs do topo, busca na tabela ou o bloco de auditoria de não identificados. |
-| **`raiox.js`** | **Aba 2 (Raio-X Individual & PDF):** Consulta por motorista ou placa, barras de indicadores vs. meta, resumo de eventos, diagnóstico automático do instrutor, roteiro de jornada e impressão PDF. | Quando quiser ajustar o relatório individual, frases do diagnóstico do instrutor, tabelas de infrações/jornada ou layout do dossiê. |
+| **`ranking.js`** | **Aba 1 (Ranking & Auditoria):** KPIs da frota, Pódio Olímpico Top 3 (Prata à esquerda, Ouro maior ao centro, Bronze à direita), tabela limpa de motoristas identificados com selo `KM ANORMAL` e o bloco separado de **Auditoria de Rastreabilidade & Sensores** com placas clicáveis. | Quando quiser ajustar regras de exibição do ranking, pódio, KPIs do topo, busca na tabela ou o bloco de auditoria. |
+| **`raiox.js`** | **Aba 2 (Raio-X Individual & PDF):** Consulta por motorista ou placa, banner de auditoria de sensor (`KM ANORMAL`), barras de indicadores vs. meta, resumo de eventos, diagnóstico automático do instrutor, roteiro de jornada e impressão PDF. | Quando quiser ajustar o relatório individual, frases do diagnóstico do instrutor, tabelas de infrações/jornada ou layout do dossiê. |
 | **`fechamento.js`** | **Aba 3 (Fechamento Mensal):** Consolidação congelada por competência (`YYYY-MM`), listagem de meses fechados e exibição do ranking histórico congelado. | Quando quiser ajustar o fechamento mensal ou colunas da tabela de competências fechadas. |
 | **`parametros.js`** | **Aba 4 (Parâmetros & Régua):** Formulário de edição de metas/pesos/descontos, soma dinâmica dos 100 pontos, gravação de nova versão da régua e histórico de vigências. | Quando quiser ajustar o formulário de parâmetros ou a tabela de histórico de réguas. |
 | **`logo_cargo_verde- PNG.png`** | Logo oficial da Cargosoft (exibida no cabeçalho e no cabeçalho do Raio-X PDF). | Asset visual. |
@@ -54,9 +54,13 @@ O banco `db-telemetria-sascar` possui **9 tabelas** com índices únicos (`INSER
 
 ---
 
-## 4. Descobertas Técnicas da API Sascar (Calibração Validada)
+## 4. Descobertas Técnicas & Saneamento de Dados (Calibração Validada)
 
 * **Unidade de Distância (`distanciaPercorrida`):** A Sascar retorna o campo em **hectômetros (múltiplos de 100 metros)**. No SQL do Worker, divide-se por **`10.0`** (e não `1000.0`) para obter quilômetros exatos.
+* **Auditoria de Pulso de Odômetro/CAN (`VELOCIDADE_MAX_FISICA_KMH = 110`):**
+  * Rastreadores com pulso de rede CAN descalibrado (ex.: `SDT0J10` registrando 694 km/h de média) geram KM artificialmente alto em trechos isolados, enquanto os tempos por faixa de RPM (baseados no relógio interno do GPS) permanecem íntegros.
+  * Para não mascarar picos isolados dentro de períodos longos (ex.: 4.000 km bugados em 1 dia diluídos em 30 dias), o Worker audita **linha a linha (trecho a trecho)** na `fato_telemetria_deltas` verificando se `(distancia_km / (tempo_movimento_seg / 3600)) > 110` ou se houve distância `> 0.5 km` com `tempo_movimento_seg = 0`.
+  * **Regra de Não Penalização:** Quando detectada anomalia, o Worker retorna `km_anormal: true`, `km_anormal_descartado`, `vel_max_trecho_kmh` e `placas_km_anormal`. O motorista **não sofre penalidade na nota nem nos pontos** (pois o comportamento de condução é válido), mas recebe a etiqueta visual **`KM ANORMAL`** na tabela/Raio-X, fica retido fora do pódio até auditoria e a placa é destacada no painel de **Auditoria de Sensores** para calibração técnica.
 * **Faixa Extra Econômica (1º terço inferior da faixa verde):** O campo `tempoDuracaoFaixaAzul` vem zerado nos rastreadores da frota. A métrica real do 1º terço econômico da faixa verde vem no campo **`tempoDuracaoFaixaVerdeEconomicaSemInercia`** (`tempo_faixa_verde_econ_sem_inercia_seg`).
 * **Faixa Econômica Total:** Calculada como `MAX(tempo_faixa_verde_total_seg, tempo_faixa_verde_econ_sem_inercia_seg + tempo_faixa_verde_econ_inercia_seg)` dividido pelo `tempo_movimento_seg`.
 * **Aproveitamento de Embalo:** Calculado por `tempo_faixa_verde_econ_inercia_seg / tempo_movimento_seg`.
