@@ -83,6 +83,7 @@ function renderizarRaioX(data, placaFiltro = '') {
   const ev = av.eventos_risco;
   const regra = data.regra_aplicada;
   const placasLista = mot.placas_utilizadas || [];
+  const placasAnormais = mot.placas_km_anormal || [];
 
   const tituloPrincipal =
     placaFiltro && Number(mot.id_motorista) === 0
@@ -99,7 +100,28 @@ function renderizarRaioX(data, placaFiltro = '') {
   document.getElementById('rxNotaFinal').textContent = fmtNum(pt.nota_final, 1);
   document.getElementById('rxPontosPremio').textContent = `${fmtInt(pt.pontos_premiacao)} pts`;
 
-  document.getElementById('rxKm').textContent = `${fmtNum(av.km_rodado, 1)} km`;
+  // Banner de auditoria caso haja pulso de odômetro/CAN anormal
+  const sheetEl = document.getElementById('raioxConteudo');
+  const bannerAntigo = document.getElementById('rxBannerAnomalia');
+  if (bannerAntigo) bannerAntigo.remove();
+
+  if (av.km_anormal) {
+    const banner = document.createElement('div');
+    banner.id = 'rxBannerAnomalia';
+    banner.className = 'rx-anomaly-banner';
+    banner.innerHTML =
+      `<strong>AUDITORIA DE SENSOR — KM ANORMAL DETECTADO:</strong> O rastreador da(s) placa(s) ` +
+      `<strong>${placasAnormais.join(', ') || '--'}</strong> registrou deslocamento fisicamente impossível ` +
+      `(pico de <strong>${fmtNum(av.vel_max_trecho_kmh, 0)} km/h</strong>, totalizando <strong>${fmtNum(av.km_anormal_descartado, 1)} km</strong> anômalos). ` +
+      `Os tempos de condução permanecem íntegros e <strong>a nota do motorista não foi penalizada</strong>.`;
+    const headerEl = sheetEl.querySelector('.raiox-header');
+    headerEl.insertAdjacentElement('afterend', banner);
+  }
+
+  document.getElementById('rxKm').innerHTML = av.km_anormal
+    ? `<span class="km-cell-wrap">${fmtNum(av.km_rodado, 1)} km <span class="badge-km-anormal">KM ANORMAL</span></span>`
+    : `${fmtNum(av.km_rodado, 1)} km`;
+
   document.getElementById('rxPlacasQtd').textContent =
     placasLista.length > 0 ? `${placasLista.length} (${placasLista.slice(0, 2).join(', ')})` : '--';
   document.getElementById('rxNotaBase').textContent = `${fmtNum(pt.nota_base, 1)} pts`;
