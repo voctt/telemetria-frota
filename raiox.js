@@ -1,0 +1,229 @@
+// ============================================================================
+// RAIOX.JS — ABA 2: RAIO-X INDIVIDUAL, AUDITORIA DE PLACA & EMISSÃO DE PDF
+// ============================================================================
+
+function inicializarRaioX() {
+  document.getElementById('btnConsultarRaioX').addEventListener('click', () => {
+    consultarRaioX(true);
+  });
+  document.getElementById('btnImprimirPdf').addEventListener('click', () => {
+    window.print();
+  });
+}
+
+window.abrirRaioXDoRanking = function (idMotorista, placaFallback) {
+  ativarAba('tab-raiox');
+  document.getElementById('raioxInicio').value = document.getElementById('filtroInicio').value;
+  document.getElementById('raioxFim').value = document.getElementById('filtroFim').value;
+  document.getElementById('raioxIgnorarParado').checked = document.getElementById('chkIgnorarParado').checked;
+
+  const selMot = document.getElementById('raioxMotorista');
+  const selPlaca = document.getElementById('raioxPlaca');
+
+  if (idMotorista && Number(idMotorista) > 0) {
+    selMot.value = String(idMotorista);
+    selPlaca.value = '';
+  } else {
+    selMot.value = '';
+    selPlaca.value = placaFallback || '';
+  }
+
+  consultarRaioX(false);
+};
+
+async function consultarRaioX(forcarAtualizacao = false) {
+  const idMotorista = document.getElementById('raioxMotorista').value;
+  const placa = document.getElementById('raioxPlaca').value;
+  const inicio = document.getElementById('raioxInicio').value;
+  const fim = document.getElementById('raioxFim').value;
+  const ignorarParado = document.getElementById('raioxIgnorarParado').checked ? '1' : '0';
+
+  if (!idMotorista && !placa) {
+    mostrarToast('Selecione um motorista ou uma placa para gerar o Raio-X.');
+    return;
+  }
+
+  try {
+    const data = await apiGet(
+      {
+        acao: 'raio_x',
+        idMotorista: idMotorista || undefined,
+        placa: placa || undefined,
+        inicio,
+        fim,
+        ignorar_parado: ignorarParado
+      },
+      true,
+      forcarAtualizacao
+    );
+
+    if (!data.encontrado) {
+      document.getElementById('raioxConteudo').style.display = 'none';
+      document.getElementById('raioxVazio').style.display = 'block';
+      document.getElementById('btnImprimirPdf').disabled = true;
+      mostrarToast(data.mensagem || 'Sem registros neste período.');
+      return;
+    }
+
+    renderizarRaioX(data, placa);
+  } catch (err) {
+    mostrarToast(`Erro ao gerar Raio-X: ${err.message}`);
+  }
+}
+
+function renderizarRaioX(data, placaFiltro = '') {
+  document.getElementById('raioxVazio').style.display = 'none';
+  document.getElementById('raioxConteudo').style.display = 'block';
+  document.getElementById('btnImprimirPdf').disabled = false;
+
+  const mot = data.motorista;
+  const av = data.avaliacao;
+  const ind = av.indicadores;
+  const pt = av.pontuacao;
+  const ev = av.eventos_risco;
+  const regra = data.regra_aplicada;
+  const placasLista = mot.placas_utilizadas || [];
+
+  const tituloPrincipal =
+    placaFiltro && Number(mot.id_motorista) === 0
+      ? `Auditoria de Veículo: ${placaFiltro} (Sem Condutor Logado)`
+      : mot.nome_motorista;
+
+  document.getElementById('rxNomeMotorista').textContent = tituloPrincipal;
+  document.getElementById('rxAssinaturaNome').textContent = mot.nome_motorista;
+  document.getElementById('rxMetaMotorista').textContent =
+    `Período: ${data.periodo.inicio.slice(0, 10)} a ${data.periodo.fim.slice(0, 10)} • ` +
+    `Veículo(s) conduzido(s): ${placasLista.join(', ') || '--'} • ` +
+    `Régua: ${regra.nome_regra}`;
+
+  document.getElementById('rxNotaFinal').textContent = fmtNum(pt.nota_final, 1);
+  document.getElementById('rxPontosPremio').textContent = `${fmtInt(pt.pontos_premiacao)} pts`;
+
+  document.getElementById('rxKm').textContent = `${fmtNum(av.km_rodado, 1)} km`;
+  document.getElementById('rxPlacasQtd').textContent =
+    placasLista.length > 0 ? `${placasLista.length} (${placasLista.slice(0, 2).join(', ')})` : '--';
+  document.getElementById('rxNotaBase').textContent = `${fmtNum(pt.nota_base, 1)} pts`;
+  document.getElementById('rxDescontos').textContent =
+    pt.descontos_aplicados > 0 ? `-${fmtNum(pt.descontos_aplicados, 1)} pts` : '0 pts';
+
+  const itensBarra = [
+    {
+      titulo: 'Faixa Econômica Total',
+      real: ind.faixa_economica_pct,
+      meta: ind.meta_faixa_economica_pct,
+      tipo: 'maior',
+      pts: `${fmtNum(pt.pts_faixa_economica, 1)} / ${regra.peso_faixa_economica} pts`
+    },
+    {
+      titulo: 'Faixa Extra Econômica (1º Terço)',
+      real: ind.extra_economica_pct,
+      meta: ind.meta_extra_economica_pct,
+      tipo: 'maior',
+      pts: `${fmtNum(pt.pts_extra_economica, 1)} / ${regra.peso_extra_economica} pts`
+    },
+    {
+      titulo: 'Aproveitamento de Embalo',
+      real: ind.embalo_pct,
+      meta: ind.meta_embalo_pct,
+      tipo: 'maior',
+      pts: `${fmtNum(pt.pts_embalo, 1)} / ${regra.peso_embalo} pts`
+    },
+    {
+      titulo: 'Faixa Amarela (Atenção)',
+      real: ind.faixa_amarela_pct,
+      meta: ind.meta_faixa_amarela_max_pct,
+      tipo: 'menor',
+      pts: `${fmtNum(pt.pts_faixa_amarela, 1)} / ${regra.peso_faixa_amarela} pts`
+    },
+    {
+      titulo: ind.parado_ligado_ignorado ? 'Parado e Ligado (Isento)' : 'Veículo Parado e Ligado',
+      real: ind.parado_ligado_pct,
+      meta: ind.meta_parado_ligado_max_pct,
+      tipo: 'menor',
+      pts: `${fmtNum(pt.pts_parado_ligado, 1)} / ${regra.peso_parado_ligado} pts`
+    }
+  ];
+
+  document.getElementById('rxBarrasIndicadores').innerHTML = itensBarra
+    .map((b) => {
+      const atingiu = b.tipo === 'maior' ? b.real >= b.meta : b.real <= b.meta;
+      const largura = Math.min(100, Math.max(4, b.real));
+      const sinalMeta = b.tipo === 'maior' ? `Meta ≥ ${b.meta}%` : `Limite ≤ ${b.meta}%`;
+      return `
+        <div class="bar-item">
+          <div class="bar-top">
+            <span>${b.titulo}</span>
+            <strong>${fmtNum(b.real, 1)}%</strong>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill ${atingiu ? 'ok' : 'warn'}" style="width:${largura}%"></div>
+          </div>
+          <div class="bar-foot">
+            <span>${sinalMeta}</span>
+            <strong>${b.pts}</strong>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  document.getElementById('rxEventosResumo').innerHTML = `
+    <div class="ev-chip"><span>Excesso Velocidade</span><strong>${ev.excesso_velocidade}</strong></div>
+    <div class="ev-chip"><span>Freada Brusca</span><strong>${ev.freada_brusca}</strong></div>
+    <div class="ev-chip"><span>Aceleração / Força G</span><strong>${ev.aceleracao_brusca}</strong></div>
+    <div class="ev-chip"><span>Excesso Rotação</span><strong>${ev.excesso_rotacao}</strong></div>
+    <div class="ev-chip"><span>Pé na Embreagem</span><strong>${ev.pe_embreagem}</strong></div>
+    <div class="ev-chip"><span>Banguela</span><strong>${ev.banguela}</strong></div>
+  `;
+
+  document.getElementById('rxAlertasPenalidade').innerHTML = (pt.alertas_penalidade || [])
+    .map((a) => `<div>&bull; ${a}</div>`)
+    .join('');
+
+  const pos = data.diagnostico_instrutor?.pontos_positivos || [];
+  const imp = data.diagnostico_instrutor?.pontos_melhoria || [];
+
+  document.getElementById('rxPontosPositivos').innerHTML =
+    pos.length > 0 ? pos.map((p) => `<li>${p}</li>`).join('') : '<li>Nenhum destaque acima da meta no período.</li>';
+
+  document.getElementById('rxPontosMelhoria').innerHTML =
+    imp.length > 0 ? imp.map((p) => `<li>${p}</li>`).join('') : '<li>Todos os indicadores operacionais dentro da meta!</li>';
+
+  const listaEv = data.historico_infracoes || [];
+  document.getElementById('tbodyRxEventos').innerHTML =
+    listaEv.length > 0
+      ? listaEv
+          .slice(0, 50)
+          .map(
+            (e) => `
+          <tr>
+            <td>${e.data_posicao}</td>
+            <td>${e.placa || '--'}</td>
+            <td>${e.descricao_evento || e.id_evento}</td>
+            <td class="num">${e.tempo_duracao_seg ? `${e.tempo_duracao_seg}s` : '--'}</td>
+            <td class="num">${e.velocidade_maxima ? `${e.velocidade_maxima} / ${e.velocidade_referencia || '-'} km/h` : '--'}</td>
+          </tr>
+        `
+          )
+          .join('')
+      : '<tr><td colspan="5" class="empty-cell">Nenhuma infração consolidada registrada no período.</td></tr>';
+
+  const listaJor = data.roteiro_jornada || [];
+  document.getElementById('tbodyRxJornada').innerHTML =
+    listaJor.length > 0
+      ? listaJor
+          .slice(0, 60)
+          .map(
+            (j) => `
+          <tr>
+            <td>${j.data_inicio}</td>
+            <td>${j.placa || '--'}</td>
+            <td>${j.descricao_evento}</td>
+            <td>${j.cidade ? `${j.cidade} / ${j.uf}` : '--'}</td>
+            <td class="num">${j.odometro ? fmtInt(j.odometro) : '--'}</td>
+          </tr>
+        `
+          )
+          .join('')
+      : '<tr><td colspan="5" class="empty-cell">Sem eventos de transição de jornada no período.</td></tr>';
+}
