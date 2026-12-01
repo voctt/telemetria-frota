@@ -5,7 +5,7 @@
 let regraAtualAtiva = null;
 
 function inicializarParametros() {
-  ['pPesoFxEcon', 'pPesoEmbalo', 'pPesoExtraEcon', 'pPesoAmarela', 'pPesoParado'].forEach((id) => {
+  ['paramPesoFxEcon', 'paramPesoEmbalo', 'paramPesoExtraEcon', 'paramPesoAmarela', 'paramPesoParado'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', atualizarSomaPesos);
   });
@@ -23,33 +23,33 @@ async function carregarRegras(forcarAtualizacao = false) {
     const hist = data.historico_regras || [];
 
     if (regraAtualAtiva) {
-      document.getElementById('badgeRegraAtualParam').textContent =
-        `Ativa: ${regraAtualAtiva.nome_regra} (desde ${regraAtualAtiva.vigencia_inicio})`;
+      document.getElementById('badgeRegraAtivaParam').textContent =
+        `Regra Ativa: ${regraAtualAtiva.nome_regra} (desde ${regraAtualAtiva.vigencia_inicio})`;
 
       const datas = obterDatasMesAtual();
-      document.getElementById('pNomeRegra').value = `${regraAtualAtiva.nome_regra} (Revisão)`;
-      document.getElementById('pVigenciaInicio').value = datas.fim;
-      document.getElementById('pDistMinima').value = regraAtualAtiva.distancia_minima_km;
-      document.getElementById('pNotaMinima').value = regraAtualAtiva.nota_minima;
-      document.getElementById('pPontosMax').value = regraAtualAtiva.pontos_premiacao_max;
+      document.getElementById('paramNome').value = `${regraAtualAtiva.nome_regra} (Revisão)`;
+      document.getElementById('paramVigencia').value = datas.fim;
+      document.getElementById('paramDistMin').value = regraAtualAtiva.distancia_minima_km;
+      document.getElementById('paramNotaMin').value = regraAtualAtiva.nota_minima;
+      document.getElementById('paramPontosMax').value = regraAtualAtiva.pontos_premiacao_max;
 
-      document.getElementById('pMetaFxEcon').value = regraAtualAtiva.meta_faixa_economica_pct;
-      document.getElementById('pPesoFxEcon').value = regraAtualAtiva.peso_faixa_economica;
-      document.getElementById('pMetaEmbalo').value = regraAtualAtiva.meta_embalo_pct;
-      document.getElementById('pPesoEmbalo').value = regraAtualAtiva.peso_embalo;
-      document.getElementById('pMetaExtraEcon').value = regraAtualAtiva.meta_extra_economica_pct;
-      document.getElementById('pPesoExtraEcon').value = regraAtualAtiva.peso_extra_economica;
-      document.getElementById('pMetaAmarela').value = regraAtualAtiva.meta_faixa_amarela_max_pct;
-      document.getElementById('pPesoAmarela').value = regraAtualAtiva.peso_faixa_amarela;
-      document.getElementById('pMetaParado').value = regraAtualAtiva.meta_parado_ligado_max_pct;
-      document.getElementById('pPesoParado').value = regraAtualAtiva.peso_parado_ligado;
+      document.getElementById('paramMetaFxEcon').value = regraAtualAtiva.meta_faixa_economica_pct;
+      document.getElementById('paramPesoFxEcon').value = regraAtualAtiva.peso_faixa_economica;
+      document.getElementById('paramMetaEmbalo').value = regraAtualAtiva.meta_embalo_pct;
+      document.getElementById('paramPesoEmbalo').value = regraAtualAtiva.peso_embalo;
+      document.getElementById('paramMetaExtraEcon').value = regraAtualAtiva.meta_extra_economica_pct;
+      document.getElementById('paramPesoExtraEcon').value = regraAtualAtiva.peso_extra_economica;
+      document.getElementById('paramMetaAmarela').value = regraAtualAtiva.meta_faixa_amarela_max_pct;
+      document.getElementById('paramPesoAmarela').value = regraAtualAtiva.peso_faixa_amarela;
+      document.getElementById('paramMetaParado').value = regraAtualAtiva.meta_parado_ligado_max_pct;
+      document.getElementById('paramPesoParado').value = regraAtualAtiva.peso_parado_ligado;
 
-      document.getElementById('pLimVel').value = regraAtualAtiva.limite_excesso_velocidade;
-      document.getElementById('pDescVel').value = regraAtualAtiva.desconto_excesso_velocidade;
-      document.getElementById('pLimFreada').value = regraAtualAtiva.limite_freada_brusca;
-      document.getElementById('pDescFreada').value = regraAtualAtiva.desconto_freada_brusca;
-      document.getElementById('pLimAcel').value = regraAtualAtiva.limite_aceleracao_brusca;
-      document.getElementById('pDescAcel').value = regraAtualAtiva.desconto_aceleracao_brusca;
+      document.getElementById('paramLimVel').value = regraAtualAtiva.limite_excesso_velocidade;
+      document.getElementById('paramDescVel').value = regraAtualAtiva.desconto_excesso_velocidade;
+      document.getElementById('paramLimFreada').value = regraAtualAtiva.limite_freada_brusca;
+      document.getElementById('paramDescFreada').value = regraAtualAtiva.desconto_freada_brusca;
+      document.getElementById('paramLimAcel').value = regraAtualAtiva.limite_aceleracao_brusca;
+      document.getElementById('paramDescAcel').value = regraAtualAtiva.desconto_aceleracao_brusca;
 
       atualizarSomaPesos();
     }
@@ -63,11 +63,8 @@ async function carregarRegras(forcarAtualizacao = false) {
           <td>${r.vigencia_inicio}</td>
           <td>${r.vigencia_fim || '<span class="pill pill-ok">Vigente Atual</span>'}</td>
           <td class="num">${fmtInt(r.distancia_minima_km)} km</td>
-          <td class="num">&ge; ${r.meta_faixa_economica_pct}%</td>
-          <td class="num">&ge; ${r.meta_embalo_pct}%</td>
-          <td class="num">&ge; ${r.meta_extra_economica_pct}%</td>
-          <td class="num">&le; ${r.meta_parado_ligado_max_pct}%</td>
-          <td>Vel: ${r.limite_excesso_velocidade} | Fre: ${r.limite_freada_brusca} | Acel: ${r.limite_aceleracao_brusca}</td>
+          <td class="num">${fmtNum(r.nota_minima, 1)}</td>
+          <td class="num">${fmtInt(r.pontos_premiacao_max)} pts</td>
         </tr>
       `
       )
@@ -79,40 +76,40 @@ async function carregarRegras(forcarAtualizacao = false) {
 
 function atualizarSomaPesos() {
   const soma =
-    Number(document.getElementById('pPesoFxEcon').value || 0) +
-    Number(document.getElementById('pPesoEmbalo').value || 0) +
-    Number(document.getElementById('pPesoExtraEcon').value || 0) +
-    Number(document.getElementById('pPesoAmarela').value || 0) +
-    Number(document.getElementById('pPesoParado').value || 0);
+    Number(document.getElementById('paramPesoFxEcon').value || 0) +
+    Number(document.getElementById('paramPesoEmbalo').value || 0) +
+    Number(document.getElementById('paramPesoExtraEcon').value || 0) +
+    Number(document.getElementById('paramPesoAmarela').value || 0) +
+    Number(document.getElementById('paramPesoParado').value || 0);
 
-  document.getElementById('somaPesosTexto').textContent = fmtNum(soma, 0);
+  document.getElementById('somaPesosLabel').textContent = fmtNum(soma, 0);
 }
 
 async function salvarNovaRegra(e) {
   e.preventDefault();
 
   const payload = {
-    nome_regra: document.getElementById('pNomeRegra').value,
-    vigencia_inicio: document.getElementById('pVigenciaInicio').value,
-    distancia_minima_km: Number(document.getElementById('pDistMinima').value),
-    nota_minima: Number(document.getElementById('pNotaMinima').value),
-    pontos_premiacao_max: Number(document.getElementById('pPontosMax').value),
-    meta_faixa_economica_pct: Number(document.getElementById('pMetaFxEcon').value),
-    peso_faixa_economica: Number(document.getElementById('pPesoFxEcon').value),
-    meta_embalo_pct: Number(document.getElementById('pMetaEmbalo').value),
-    peso_embalo: Number(document.getElementById('pPesoEmbalo').value),
-    meta_extra_economica_pct: Number(document.getElementById('pMetaExtraEcon').value),
-    peso_extra_economica: Number(document.getElementById('pPesoExtraEcon').value),
-    meta_faixa_amarela_max_pct: Number(document.getElementById('pMetaAmarela').value),
-    peso_faixa_amarela: Number(document.getElementById('pPesoAmarela').value),
-    meta_parado_ligado_max_pct: Number(document.getElementById('pMetaParado').value),
-    peso_parado_ligado: Number(document.getElementById('pPesoParado').value),
-    limite_excesso_velocidade: Number(document.getElementById('pLimVel').value),
-    desconto_excesso_velocidade: Number(document.getElementById('pDescVel').value),
-    limite_freada_brusca: Number(document.getElementById('pLimFreada').value),
-    desconto_freada_brusca: Number(document.getElementById('pDescFreada').value),
-    limite_aceleracao_brusca: Number(document.getElementById('pLimAcel').value),
-    desconto_aceleracao_brusca: Number(document.getElementById('pDescAcel').value)
+    nome_regra: document.getElementById('paramNome').value,
+    vigencia_inicio: document.getElementById('paramVigencia').value,
+    distancia_minima_km: Number(document.getElementById('paramDistMin').value),
+    nota_minima: Number(document.getElementById('paramNotaMin').value),
+    pontos_premiacao_max: Number(document.getElementById('paramPontosMax').value),
+    meta_faixa_economica_pct: Number(document.getElementById('paramMetaFxEcon').value),
+    peso_faixa_economica: Number(document.getElementById('paramPesoFxEcon').value),
+    meta_embalo_pct: Number(document.getElementById('paramMetaEmbalo').value),
+    peso_embalo: Number(document.getElementById('paramPesoEmbalo').value),
+    meta_extra_economica_pct: Number(document.getElementById('paramMetaExtraEcon').value),
+    peso_extra_economica: Number(document.getElementById('paramPesoExtraEcon').value),
+    meta_faixa_amarela_max_pct: Number(document.getElementById('paramMetaAmarela').value),
+    peso_faixa_amarela: Number(document.getElementById('paramPesoAmarela').value),
+    meta_parado_ligado_max_pct: Number(document.getElementById('paramMetaParado').value),
+    peso_parado_ligado: Number(document.getElementById('paramPesoParado').value),
+    limite_excesso_velocidade: Number(document.getElementById('paramLimVel').value),
+    desconto_excesso_velocidade: Number(document.getElementById('paramDescVel').value),
+    limite_freada_brusca: Number(document.getElementById('paramLimFreada').value),
+    desconto_freada_brusca: Number(document.getElementById('paramDescFreada').value),
+    limite_aceleracao_brusca: Number(document.getElementById('paramLimAcel').value),
+    desconto_aceleracao_brusca: Number(document.getElementById('paramDescAcel').value)
   };
 
   try {
