@@ -100,26 +100,30 @@ function renderizarRaioX(data, placaFiltro = '') {
   document.getElementById('rxNotaFinal').textContent = fmtNum(pt.nota_final, 1);
   document.getElementById('rxPontosPremio').textContent = `${fmtInt(pt.pontos_premiacao)} pts`;
 
-  // Banner de auditoria caso haja pulso de odômetro/CAN anormal
+  // Banner de auditoria técnica caso haja falha estrutural (>= 5 km) de odômetro/CAN
   const sheetEl = document.getElementById('raioxConteudo');
   const bannerAntigo = document.getElementById('rxBannerAnomalia');
   if (bannerAntigo) bannerAntigo.remove();
 
   if (av.km_anormal) {
+    const diagnosticoSensor =
+      av.tipo_anomalia_km === 'VELOCIDADE_IMPOSSIVEL'
+        ? `pulso de velocidade fisicamente impossível (pico de <strong>${fmtNum(av.vel_max_trecho_kmh, 0)} km/h</strong>, totalizando <strong>${fmtNum(av.km_anormal_descartado, 1)} km</strong> isolados)`
+        : `salto de hodômetro / falha de leitura na rede CAN (totalizando <strong>${fmtNum(av.km_anormal_descartado, 1)} km</strong> isolados do KM válido)`;
+
     const banner = document.createElement('div');
     banner.id = 'rxBannerAnomalia';
     banner.className = 'rx-anomaly-banner';
     banner.innerHTML =
-      `<strong>AUDITORIA DE SENSOR — KM ANORMAL DETECTADO:</strong> O rastreador da(s) placa(s) ` +
-      `<strong>${placasAnormais.join(', ') || '--'}</strong> registrou deslocamento fisicamente impossível ` +
-      `(pico de <strong>${fmtNum(av.vel_max_trecho_kmh, 0)} km/h</strong>, totalizando <strong>${fmtNum(av.km_anormal_descartado, 1)} km</strong> anômalos). ` +
+      `<strong>AUDITORIA DE SENSOR — KM ANORMAL ISOLADO:</strong> O rastreador da(s) placa(s) ` +
+      `<strong>${placasAnormais.join(', ') || '--'}</strong> registrou ${diagnosticoSensor}. ` +
       `Os tempos de condução permanecem íntegros e <strong>a nota do motorista não foi penalizada</strong>.`;
     const headerEl = sheetEl.querySelector('.raiox-header');
     headerEl.insertAdjacentElement('afterend', banner);
   }
 
   document.getElementById('rxKm').innerHTML = av.km_anormal
-    ? `<span class="km-cell-wrap">${fmtNum(av.km_rodado, 1)} km <span class="badge-km-anormal">KM ANORMAL</span></span>`
+    ? `<span class="km-cell-wrap">${fmtNum(av.km_rodado, 1)} km <span class="badge-km-anormal-mini">${fmtNum(av.km_anormal_descartado, 0)} km isolado</span></span>`
     : `${fmtNum(av.km_rodado, 1)} km`;
 
   document.getElementById('rxPlacasQtd').textContent =
@@ -127,6 +131,11 @@ function renderizarRaioX(data, placaFiltro = '') {
   document.getElementById('rxNotaBase').textContent = `${fmtNum(pt.nota_base, 1)} pts`;
   document.getElementById('rxDescontos').textContent =
     pt.descontos_aplicados > 0 ? `-${fmtNum(pt.descontos_aplicados, 1)} pts` : '0 pts';
+
+  const metaAmarelaComAcel = Number(ind.meta_faixa_amarela_com_acel_max_pct ?? regra.meta_faixa_amarela_com_acel_max_pct ?? 1);
+  const pesoAmarelaComAcel = Number(regra.peso_faixa_amarela_com_acel ?? 10);
+  const metaAmarelaSemAcel = Number(ind.meta_faixa_amarela_sem_acel_max_pct ?? regra.meta_faixa_amarela_sem_acel_max_pct ?? 3);
+  const pesoAmarelaSemAcel = Number(regra.peso_faixa_amarela_sem_acel ?? 5);
 
   const itensBarra = [
     {
@@ -151,11 +160,18 @@ function renderizarRaioX(data, placaFiltro = '') {
       pts: `${fmtNum(pt.pts_embalo, 1)} / ${regra.peso_embalo} pts`
     },
     {
-      titulo: 'Faixa Amarela (Atenção)',
-      real: ind.faixa_amarela_pct,
-      meta: ind.meta_faixa_amarela_max_pct,
+      titulo: 'Faixa Amarela c/ Aceleração (Giro Alto)',
+      real: ind.faixa_amarela_com_acel_pct ?? 0,
+      meta: metaAmarelaComAcel,
       tipo: 'menor',
-      pts: `${fmtNum(pt.pts_faixa_amarela, 1)} / ${regra.peso_faixa_amarela} pts`
+      pts: `${fmtNum(pt.pts_faixa_amarela_com_acel ?? pt.pts_faixa_amarela, 1)} / ${pesoAmarelaComAcel} pts`
+    },
+    {
+      titulo: 'Faixa Amarela s/ Aceleração (Freio Motor)',
+      real: ind.faixa_amarela_sem_acel_pct ?? 0,
+      meta: metaAmarelaSemAcel,
+      tipo: 'menor',
+      pts: `${fmtNum(pt.pts_faixa_amarela_sem_acel ?? 0, 1)} / ${pesoAmarelaSemAcel} pts`
     },
     {
       titulo: ind.parado_ligado_ignorado ? 'Parado e Ligado (Isento)' : 'Veículo Parado e Ligado',
