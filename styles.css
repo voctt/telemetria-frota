@@ -15,6 +15,8 @@
   --success-bg: #DCFCE7;
   --warn: #B45309;
   --warn-bg: #FEF3C7;
+  --danger: #B91C1C;
+  --danger-bg: #FEE2E2;
   --radius: 10px;
   --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
@@ -387,6 +389,16 @@ input:focus, select:focus {
   font-weight: 600;
 }
 
+.badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #FECACA;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .podium-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -415,7 +427,6 @@ input:focus, select:focus {
   box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
 }
 
-/* Alturas escalonadas dos degraus olímpicos */
 .podium-step-1 {
   border-top: 4px solid #F59E0B;
   border-color: #FCD34D;
@@ -528,7 +539,6 @@ input:focus, select:focus {
   color: var(--text-muted);
 }
 
-/* Base / Degrau do pódio no rodapé de cada card */
 .podium-pedestal {
   margin-top: auto;
   margin-left: -18px;
@@ -561,10 +571,63 @@ input:focus, select:focus {
   font-size: 12px;
 }
 
-/* BLOCO DE AUDITORIA SEM MOTORISTA */
+/* TAG DE KM ANORMAL NA TABELA E RAIO-X */
+.km-cell-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.badge-km-anormal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #FCA5A5;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge-km-anormal::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #DC2626;
+}
+
+.rx-anomaly-banner {
+  background: var(--danger-bg);
+  border: 1px solid #FCA5A5;
+  border-left: 4px solid #DC2626;
+  color: #7F1D1D;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+}
+
+.rx-anomaly-banner strong {
+  color: var(--danger);
+}
+
+/* BLOCO DE AUDITORIA SEM MOTORISTA & SENSORES */
 .audit-card {
   border-left: 4px solid #D97706;
   background: #FFFDF9;
+}
+
+.audit-sensor-card {
+  border-left: 4px solid #DC2626;
+  background: #FFFBFB;
 }
 
 .audit-metrics-grid {
@@ -622,6 +685,16 @@ input:focus, select:focus {
   border-color: var(--primary);
   background: var(--primary-soft);
   color: var(--primary);
+}
+
+.plate-chip.danger {
+  border-color: #FCA5A5;
+  background: #FEF2F2;
+  color: var(--danger);
+}
+
+.plate-chip.danger:hover {
+  background: var(--danger-bg);
 }
 
 /* TABELAS */
