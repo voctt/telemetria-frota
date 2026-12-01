@@ -95,8 +95,10 @@ window.abrirDetalheFechamento = async function (competencia) {
     const lista = data.ranking_congelado || [];
 
     tbody.innerHTML = lista
-      .map(
-        (r, idx) => `
+      .map((r, idx) => {
+        const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(r.pct_faixa_amarela || 0, 1)}% (c/ Aceleração: ${fmtNum(r.pct_faixa_amarela_com_acel ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(r.pct_faixa_amarela_sem_acel ?? 0, 1)}%)`;
+
+        return `
         <tr>
           <td><strong>#${idx + 1}</strong></td>
           <td><strong>${r.nome_motorista}</strong></td>
@@ -104,15 +106,15 @@ window.abrirDetalheFechamento = async function (competencia) {
           <td class="num">${fmtNum(r.pct_faixa_economica, 1)}%</td>
           <td class="num">${fmtNum(r.pct_extra_economica, 1)}%</td>
           <td class="num">${fmtNum(r.pct_embalo, 1)}%</td>
-          <td class="num">${fmtNum(r.pct_faixa_amarela || 0, 1)}%</td>
+          <td class="num" title="${tooltipAmarela}">${fmtNum(r.pct_faixa_amarela || 0, 1)}%</td>
           <td class="num">${fmtNum(r.pct_parado_ligado, 1)}%</td>
           <td class="num">${r.descontos_aplicados > 0 ? `-${fmtNum(r.descontos_aplicados, 1)}` : '0'}</td>
           <td class="num"><span class="nota-badge ${classeNota(r.nota_final)}">${fmtNum(r.nota_final, 1)}</span></td>
           <td class="num"><strong>${fmtInt(r.pontos_premiacao)}</strong></td>
           <td>${r.elegivel ? '<span class="pill pill-ok">Elegível</span>' : '<span class="pill pill-danger">Abaixo Meta</span>'}</td>
         </tr>
-      `
-      )
+      `;
+      })
       .join('');
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="12" class="empty-cell">Erro: ${err.message}</td></tr>`;
