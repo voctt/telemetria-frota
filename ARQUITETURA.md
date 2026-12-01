@@ -11,32 +11,50 @@
 
 ## 1. Visão Geral e Premissas de Negócio
 
-O sistema coleta, higieniza e consolida dados de telemetria e jornada da **Sascar (`SasIntegraWSService`)** para mensurar exclusivamente o **comportamento de condução e direção defensiva dos motoristas** (faixa verde, faixa extra econômica, embalo/inércia, faixa amarela, ligado parado e eventos consolidados de risco).
+O sistema coleta, higieniza e consolida dados de telemetria e jornada da **Sascar (`SasIntegraWSService`)** para mensurar exclusivamente o **comportamento de condução e direção defensiva dos motoristas** (faixa verde, faixa extra econômica, embalo/inércia, faixa amarela, ligado parado e eventos consolidados de risco), além de auditar a rastreabilidade operacional (viagens sem motorista identificado).
 
 ### Separação de Responsabilidades (Sascar vs. KMM)
 * **Sascar (Sistema Atual):** Fonte oficial para **tempos de condução por faixa de RPM**, **aproveitamento de embalo**, **marcha lenta / ligado parado**, **jornada (Lei do Motorista)** e **eventos consolidados de risco**.
-* **KMM ERP (Próxima Fase de Integração):** Fonte oficial futura para **média real de combustível (km/l)** e **metas parametrizadas por veículo/modelo**, cruzando os lançamentos de abastecimento em bomba e odômetros auditados. *Motivo: dados de odômetro/distância da rede CAN na Sascar sofrem distorções pontuais em alguns rastreadores e não devem servir de parâmetro oficial de consumo.*
+* **KMM ERP (Próxima Fase de Integração):** Fonte oficial futura para **média real de combustível (km/l)** e **metas parametrizadas por veículo/modelo**, cruzando os lançamentos de abastecimento em bomba e odômetros auditados. *Motivo: dados de odômetro/distância da rede CAN na Sascar sofrem distorções pontuais em alguns rastreadores e, como o motorista troca entre veículos de portes diferentes (toco, truck, 3/4) no mês, médias genéricas da Sascar não devem ser exibidas no ranking.*
 * **Operação Refrigerada (Farmácia 3/4):** Veículos refrigerados precisam permanecer com motor ligado durante paradas de descarga para manter o baú gelado. Por isso, o painel e a API possuem o parâmetro `ignorar_parado=1` para isentar o desconto de "Veículo Parado e Ligado" quando aplicável.
 
 ---
 
-## 2. Estrutura do Banco de Dados (Cloudflare D1)
+## 2. Mapa de Arquivos do Frontend (Arquitetura Modular)
+
+O frontend foi dividido em arquivos pequenos e independentes por responsabilidade. **Ao iniciar um novo chat para solicitar ajustes, consulte este mapa para enviar apenas o arquivo específico da tela desejada:**
+
+| Arquivo | Responsabilidade / Escopo | Quando enviar para ajuste |
+| :--- | :--- | :--- |
+| **`index.html`** | Casca principal da aplicação, cabeçalho com logos (`logo_cargo_verde- PNG.png` e `logo_voctt_grandee.png`), barra de abas e contêineres HTML das 4 abas. | Quando precisar adicionar/remover colunas de tabela, campos de filtro, botões ou preparar a camada de login (`#telaBloqueioLogin`). |
+| **`styles.css`** | Identidade visual clara corporativa (`#F4F6F9`), estilos de cards, pódio, tabelas, bloco de auditoria "Sem Motorista" e regras de impressão A4 (`@media print`). | Quando quiser ajustar cores, tamanhos, espaçamentos, alinhamentos ou layout de impressão PDF. |
+| **`core.js`** | URL do Worker (`API_BASE`), funções `apiGet`/`apiPost` com cache em `sessionStorage` (TTL 5 min), formatação de números/datas, troca de abas e carga inicial de placas/motoristas. | Quando precisar mudar regras de cache, conexão com API, troca de abas ou carga inicial de filtros. |
+| **`ranking.js`** | **Aba 1 (Ranking & Auditoria):** KPIs da frota, Pódio Top 3, tabela limpa de motoristas identificados (sem placa e sem média CAN) e o bloco separado de **Auditoria "Sem Motorista"** com placas clicáveis. | Quando quiser ajustar regras de exibição do ranking, KPIs do topo, busca na tabela ou o bloco de auditoria de não identificados. |
+| **`raiox.js`** | **Aba 2 (Raio-X Individual & PDF):** Consulta por motorista ou placa, barras de indicadores vs. meta, resumo de eventos, diagnóstico automático do instrutor, roteiro de jornada e impressão PDF. | Quando quiser ajustar o relatório individual, frases do diagnóstico do instrutor, tabelas de infrações/jornada ou layout do dossiê. |
+| **`fechamento.js`** | **Aba 3 (Fechamento Mensal):** Consolidação congelada por competência (`YYYY-MM`), listagem de meses fechados e exibição do ranking histórico congelado. | Quando quiser ajustar o fechamento mensal ou colunas da tabela de competências fechadas. |
+| **`parametros.js`** | **Aba 4 (Parâmetros & Régua):** Formulário de edição de metas/pesos/descontos, soma dinâmica dos 100 pontos, gravação de nova versão da régua e histórico de vigências. | Quando quiser ajustar o formulário de parâmetros ou a tabela de histórico de réguas. |
+| **`logo_cargo_verde- PNG.png`** | Logo oficial da Cargosoft (exibida no cabeçalho e no cabeçalho do Raio-X PDF). | Asset visual. |
+| **`logo_voctt_grandee.png`** | Logo oficial da VOCTT Inteligência Logística (exibida no canto direito do cabeçalho). | Asset visual. |
+
+---
+
+## 3. Estrutura do Banco de Dados (Cloudflare D1)
 
 O banco `db-telemetria-sascar` possui **9 tabelas** com índices únicos (`INSERT OR IGNORE`) para evitar duplicidade:
 
-1. **`dim_veiculos`**: Armazena exclusivamente os **145 veículos próprios com telemetria ativa** (`isTelemetria = true` de um total de 262 na Sascar), com cursor rotativo `ultima_coleta_telemetria`.
-2. **`dim_motoristas`**: 561 motoristas sincronizados (`id_motorista`, `nome`, `cpf_documento`, `login_teclado`, `ativo`).
+1. **`dim_veiculos`**: Armazena exclusivamente os veículos próprios com telemetria ativa (`isTelemetria = true` — atualmente 145 veículos, escalável para 180+ veículos), com cursor rotativo `ultima_coleta_telemetria`.
+2. **`dim_motoristas`**: Motoristas sincronizados (`id_motorista`, `nome`, `cpf_documento`, `login_teclado`, `ativo`).
 3. **`dim_tipos_evento`**: Dicionário oficial com os 33 códigos de evento da Sascar.
 4. **`fato_telemetria_deltas`**: Pacotes consolidados de condução (`obterDeltaTelemetriaIntegracaoInercia`), filtrando apenas `tipoDelta = 254` (eliminando a duplicata `255`) e descartando trechos 100% zerados.
 5. **`fato_telemetria_eventos`**: Infrações consolidadas (`obterEventoTelemetriaIntegracao`), já higienizadas contra pré-infrações e ruídos operacionais.
-6. **`fato_tempo_direcao`**: Transições de jornada (`obterEventosTempoDirecao` — Dirigindo, Jornada, Parada, Refeição, Espera), filtradas apenas para os 145 veículos monitorados.
+6. **`fato_tempo_direcao`**: Transições de jornada (`obterEventosTempoDirecao` — Dirigindo, Jornada, Parada, Refeição, Espera), filtradas apenas para os veículos monitorados.
 7. **`log_execucoes_etl`**: Auditoria de todas as execuções do Cron Trigger e sincronizações.
 8. **`dim_regras_pontuacao`**: Tabela de parametrização versionada (SCD Tipo 2 com `vigencia_inicio` e `vigencia_fim`). Alterações futuras na régua criam uma nova versão sem alterar retroativamente períodos passados.
 9. **`fato_fechamento_mensal`**: Tabela de snapshot congelado por competência (`YYYY-MM`) gerado na aba de Fechamento Mensal.
 
 ---
 
-## 3. Descobertas Técnicas da API Sascar (Calibração Validada)
+## 4. Descobertas Técnicas da API Sascar (Calibração Validada)
 
 * **Unidade de Distância (`distanciaPercorrida`):** A Sascar retorna o campo em **hectômetros (múltiplos de 100 metros)**. No SQL do Worker, divide-se por **`10.0`** (e não `1000.0`) para obter quilômetros exatos.
 * **Faixa Extra Econômica (1º terço inferior da faixa verde):** O campo `tempoDuracaoFaixaAzul` vem zerado nos rastreadores da frota. A métrica real do 1º terço econômico da faixa verde vem no campo **`tempoDuracaoFaixaVerdeEconomicaSemInercia`** (`tempo_faixa_verde_econ_sem_inercia_seg`).
@@ -45,7 +63,7 @@ O banco `db-telemetria-sascar` possui **9 tabelas** com índices únicos (`INSER
 
 ---
 
-## 4. Higienização de Eventos (`EVENTOS_RUIDO_IGNORADOS`)
+## 5. Higienização de Eventos (`EVENTOS_RUIDO_IGNORADOS`)
 
 Para evitar que alertas de 1 segundo (pré-infrações) e pacotes internos de sensor sujem o banco e distorçam o ranking, o Worker descarta na coleta os seguintes IDs:
 
@@ -60,7 +78,7 @@ Para evitar que alertas de 1 segundo (pré-infrações) e pacotes internos de se
 
 ---
 
-## 5. Régua de Pontuação Inicial (`id_regra = 1`, vigência `2026-01-01`)
+## 6. Régua de Pontuação Inicial (`id_regra = 1`, vigência `2026-01-01`)
 
 * **Regras Gerais:** Distância mínima `500 km` | Nota mínima de corte `50` | Premiação máxima `1.000 pts`.
 * **Composição da Nota Base (100 pontos):**
@@ -76,32 +94,19 @@ Para evitar que alertas de 1 segundo (pré-infrações) e pacotes internos de se
 
 ---
 
-## 6. Rotina Autônoma & Endpoints do Worker
+## 7. Rotina Autônoma & Limites do Worker (Cloudflare Free Tier)
 
-* **Cron Trigger (`0 * * * *`):** A cada hora, processa um lote rotativo de `20` veículos (`LOTE_VEICULOS_POR_CICLO = 20`) olhando janela de `12h` (`JANELA_COLETA_HORAS = 12`), varrendo 100% da frota a cada ~7,5 horas. Às `06:00 UTC` (`03:00` Brasília), executa `sincronizarCadastrosBase`.
+* **Cron Trigger (`0 * * * *`):** A cada hora, processa um lote rotativo de `24` veículos (`LOTE_VEICULOS_POR_CICLO = 24`) olhando janela de `24h` (`JANELA_COLETA_HORAS = 24`).
+  * *Matemática do plano gratuito:* `24 veículos × 2 chamadas (deltas + eventos) + 1 chamada jornada = 49 sub-requisições` (respeitando o teto de 50 sub-requisições/execução do Cloudflare Free Tier).
+  * *Cobertura de frota:* Varre 145 veículos em ~6 horas e 180 veículos em ~7,5 horas, com janela de 24h protegida contra duplicidade via `INSERT OR IGNORE`.
+  * *Sincronização diária:* Às `06:00 UTC` (`03:00` Brasília), executa `sincronizarCadastrosBase`.
 * **Rotas HTTP (`GET` / `POST`):**
-  * `/?acao=status` — Diagnóstico do banco, regra ativa e últimos logs ETL.
-  * `/?acao=filtros_base` — Listas de veículos ativos e motoristas cadastrados.
-  * `/?acao=ranking&inicio=YYYY-MM-DD&fim=YYYY-MM-DD&placa=&ignorar_parado=0&simular_atual=0` — Ranking consolidado e KPIs da frota.
-  * `/?acao=raio_x&idMotorista=X&placa=&inicio=YYYY-MM-DD&fim=YYYY-MM-DD&ignorar_parado=0` — Dossiê individual, diagnóstico do instrutor, infrações e roteiro de jornada.
-  * `/?acao=consolidar_mes&competencia=YYYY-MM&ignorar_parado=0` — Grava fechamento congelado na `fato_fechamento_mensal`.
-  * `/?acao=fechamentos&competencia=YYYY-MM` — Lista competências fechadas ou detalhes congelados.
-  * `/?acao=regras` (`GET`) e `/?acao=salvar_regra` (`POST`) — Leitura e versionamento da régua de pontuação.
-  * `/?acao=sync_cadastros` e `/?acao=coletar&horas=12` — Execução manual sob demanda.
-
----
-
-## 7. Estrutura dos Arquivos no GitHub Pages
-
-* `index.html`: Interface principal com 4 abas (Ranking & Competição, Raio-X Individual & PDF, Fechamento Mensal, Parâmetros & Régua).
-* `styles.css`: Tema claro corporativo (`#F4F6F9`), responsivo, com stylesheet `@media print` dedicado para emissão do PDF de feedback em A4 com campos de assinatura.
-* `app.js`: Lógica de consumo da API, renderização de pódio, tabelas filtráveis, barras de progresso e envio de parâmetros via `POST`.
-* `ARQUITETURA.md`: Este documento de referência técnica.
+  * `/?acao=status`, `/?acao=filtros_base`, `/?acao=ranking`, `/?acao=raio_x`, `/?acao=consolidar_mes`, `/?acao=fechamentos`, `/?acao=regras`, `/?acao=salvar_regra`, `/?acao=sync_cadastros`, `/?acao=coletar`.
 
 ---
 
 ## 8. Roadmap de Evolução (Próximos Passos)
 
-1. **Integração KMM (Abastecimentos Reais & Metas por Modelo):** Criar ponte/endpoint para buscar os abastecimentos lançados no KMM e parametrizar metas de consumo por modelo/categoria de veículo (ex.: Iveco Daily 3/4 refrigerado vs. cavalo mecânico), substituindo a estimativa CAN pela média real de bomba.
-2. **Controle de Motoristas Não Identificados (`id_motorista = 0`):** Criar alerta ou relatório de viagens sem login de teclado/iButton para ação operacional junto à frota.
-3. **Portal / App Mobile do Motorista:** Tela de consulta individual autenticada por CPF/login para cada motorista acompanhar sua própria nota, posição e pontos de melhoria pelo celular.
+1. **Camada de Autenticação (`login.css` + `login.js`):** Implementar tela de bloqueio de acesso (`#telaBloqueioLogin`) seguindo o padrão visual VOCTT.
+2. **Integração KMM (Abastecimentos Reais & Metas por Modelo):** Conectar os abastecimentos auditados do KMM e parametrizar metas de consumo por modelo/categoria de veículo (ex.: Iveco Daily 3/4 refrigerado vs. toco/truck/carreta), avaliando desvio relativo à meta de cada veículo.
+3. **Expansão da Auditoria Geral da Frota:** Adicionar visões macro de ociosidade e eventos críticos consolidados por período na Aba 1 (`ranking.js`).
