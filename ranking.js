@@ -148,7 +148,7 @@ function renderizarPodio(lista) {
   const container = document.getElementById('podioContainer');
   const grid = document.getElementById('podioGrid');
   const top3 = lista
-    .filter((m) => m.pontuacao?.elegivel_premiacao)
+    .filter((m) => m.pontuacao?.elegivel_premiacao && !m.km_anormal)
     .slice(0, 3);
 
   if (top3.length === 0) {
@@ -159,12 +159,12 @@ function renderizarPodio(lista) {
   container.style.display = 'block';
 
   // Ordem Olímpica: [2º Lugar (Prata - Esquerda), 1º Lugar (Ouro - Centro), 3º Lugar (Bronze - Direita)]
-  const ordemOlímpica = [];
-  if (top3[1]) ordemOlímpica.push({ motorista: top3[1], pos: 2, label: '2º Lugar • Prata' });
-  if (top3[0]) ordemOlímpica.push({ motorista: top3[0], pos: 1, label: '1º Lugar • Ouro' });
-  if (top3[2]) ordemOlímpica.push({ motorista: top3[2], pos: 3, label: '3º Lugar • Bronze' });
+  const ordemOlimpica = [];
+  if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: '2º Lugar • Prata' });
+  if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: '1º Lugar • Ouro' });
+  if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: '3º Lugar • Bronze' });
 
-  grid.innerHTML = ordemOlímpica
+  grid.innerHTML = ordemOlimpica
     .map(({ motorista: m, pos, label }) => `
       <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
         <div class="podium-medal-row">
@@ -221,11 +221,23 @@ function renderizarTabelaRanking(lista) {
           : '<span class="pill pill-warn">Abaixo Meta</span>';
       }
 
+      const placasBugadas = (m.placas_km_anormal || []).join(', ');
+      const tooltipKm = m.km_anormal
+        ? `Leitura de odômetro/CAN anômala detectada (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h na placa ${placasBugadas || '--'}). A nota do motorista não foi penalizada.`
+        : '';
+
+      const kmHtml = m.km_anormal
+        ? `<div class="km-cell-wrap" title="${tooltipKm}">
+             <span>${fmtNum(m.km_rodado, 1)}</span>
+             <span class="badge-km-anormal">KM ANORMAL</span>
+           </div>`
+        : fmtNum(m.km_rodado, 1);
+
       return `
         <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
           <td><strong>#${m.posicao}</strong></td>
           <td><strong>${m.nome_motorista}</strong></td>
-          <td class="num">${fmtNum(m.km_rodado, 1)}</td>
+          <td class="num">${kmHtml}</td>
           <td class="num">${fmtNum(ind.faixa_economica_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.extra_economica_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.embalo_pct, 1)}%</td>
@@ -243,52 +255,84 @@ function renderizarTabelaRanking(lista) {
 
 function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
   const card = document.getElementById('cardAuditoriaSemMotorista');
-  if (!semMot || Number(semMot.km_rodado || 0) <= 0) {
+  const temSemMot = semMot && Number(semMot.km_rodado || 0) > 0;
+
+  // Coleta também todas as placas com KM anormal da frota inteira no período
+  const placasAnormaisSet = new Set();
+  let kmAnormalTotal = 0;
+
+  listaMotoristasIdentificados.forEach((m) => {
+    if (m.km_anormal) {
+      kmAnormalTotal += Number(m.km_anormal_descartado || 0);
+      (m.placas_km_anormal || []).forEach((p) => placasAnormaisSet.add(p));
+    }
+  });
+  if (semMot?.km_anormal) {
+    kmAnormalTotal += Number(semMot.km_anormal_descartado || 0);
+    (semMot.placas_km_anormal || []).forEach((p) => placasAnormaisSet.add(p));
+  }
+
+  const placasAnormaisLista = Array.from(placasAnormaisSet).sort();
+
+  if (!temSemMot && placasAnormaisLista.length === 0) {
     card.style.display = 'none';
     return;
   }
 
   card.style.display = 'block';
-  const ev = semMot.eventos_risco || {};
-  const ind = semMot.indicadores || {};
-  const placas = semMot.placas_utilizadas || [];
-  const pctPerdido = kmTotalAuditado > 0 ? (semMot.km_rodado / kmTotalAuditado) * 100 : 0;
+  const ev = semMot?.eventos_risco || {};
+  const ind = semMot?.indicadores || {};
+  const placas = semMot?.placas_utilizadas || [];
+  const pctPerdido = kmTotalAuditado > 0 && temSemMot ? (semMot.km_rodado / kmTotalAuditado) * 100 : 0;
 
   document.getElementById('badgeTotalSemMot').textContent =
-    `${fmtNum(pctPerdido, 1)}% da operação sem rastreabilidade de condutor`;
+    `${fmtNum(pctPerdido, 1)}% sem login • ${placasAnormaisLista.length} placa(s) com sensor anormal`;
 
   document.getElementById('auditSemMotResumo').innerHTML = `
     <div class="audit-stat">
       <span>KM Rodado Sem Condutor</span>
-      <strong>${fmtNum(semMot.km_rodado, 1)} km</strong>
+      <strong>${fmtNum(semMot?.km_rodado || 0, 1)} km</strong>
     </div>
     <div class="audit-stat">
-      <span>Veículos Envolvidos</span>
+      <span>Veículos Sem Login</span>
       <strong>${placas.length} placa(s)</strong>
     </div>
     <div class="audit-stat">
-      <span>Excessos de Velocidade</span>
-      <strong>${fmtInt(ev.excesso_velocidade)}</strong>
+      <span>KM com Pulso Anormal (>110 km/h)</span>
+      <strong style="color: var(--danger);">${fmtNum(kmAnormalTotal, 1)} km</strong>
     </div>
     <div class="audit-stat">
-      <span>Freadas / Acel. Bruscas</span>
+      <span>Rastreadores p/ Calibração</span>
+      <strong style="color: var(--danger);">${placasAnormaisLista.length} placa(s)</strong>
+    </div>
+    <div class="audit-stat">
+      <span>Excessos Vel. (Sem Login)</span>
+      <strong>${fmtInt(ev.excesso_velocidade || 0)}</strong>
+    </div>
+    <div class="audit-stat">
+      <span>Freadas / Acel. (Sem Login)</span>
       <strong>${fmtInt((ev.freada_brusca || 0) + (ev.aceleracao_brusca || 0))}</strong>
-    </div>
-    <div class="audit-stat">
-      <span>Faixa Amarela (Sem Login)</span>
-      <strong>${fmtNum(ind.faixa_amarela_pct, 1)}%</strong>
-    </div>
-    <div class="audit-stat">
-      <span>Parado Ligado (Sem Login)</span>
-      <strong>${fmtNum(ind.parado_ligado_pct, 1)}%</strong>
     </div>
   `;
 
-  document.getElementById('listaPlacasSemMotorista').innerHTML = placas
-    .sort()
-    .map(
-      (placa) =>
-        `<button type="button" class="plate-chip" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa}</button>`
-    )
-    .join('');
+  let chipsHtml = '';
+  if (placasAnormaisLista.length > 0) {
+    chipsHtml += placasAnormaisLista
+      .map(
+        (placa) =>
+          `<button type="button" class="plate-chip danger" title="Pulso de odômetro/CAN descalibrado — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa} • KM ANORMAL</button>`
+      )
+      .join('');
+  }
+  if (placas.length > 0) {
+    chipsHtml += placas
+      .sort()
+      .map(
+        (placa) =>
+          `<button type="button" class="plate-chip" title="Rodou sem login de motorista — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa}</button>`
+      )
+      .join('');
+  }
+
+  document.getElementById('listaPlacasSemMotorista').innerHTML = chipsHtml;
 }
