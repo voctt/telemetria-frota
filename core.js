@@ -127,8 +127,8 @@ function configurarNavegacaoAbas() {
       if (target === 'tab-fechamento' && typeof carregarCompetenciasFechadas === 'function') {
         carregarCompetenciasFechadas();
       }
-      if (target === 'tab-parametros' && typeof carregarParametros === 'function') {
-        carregarParametros();
+      if (target === 'tab-parametros' && typeof carregarRegras === 'function') {
+        carregarRegras();
       }
     });
   });
