@@ -3,10 +3,12 @@
 // ============================================================================
 
 let ultimaPosicaoRaioX = null;
+let ultimaMatriculaRaioX = '';
 
 function inicializarRaioX() {
   document.getElementById('btnConsultarRaioX').addEventListener('click', () => {
     ultimaPosicaoRaioX = null;
+    ultimaMatriculaRaioX = '';
     consultarRaioX(true);
   });
   document.getElementById('btnImprimirPdf').addEventListener('click', () => {
@@ -14,19 +16,38 @@ function inicializarRaioX() {
   });
 }
 
-window.abrirRaioXDoRanking = function (idMotorista, placaFallback, posicaoRanking = null) {
+function selecionarMotoristaNoDropdown(selMot, idMotorista, matriculaKmm) {
+  const matLimpa = String(matriculaKmm || '').trim();
+  if (matLimpa) {
+    const optPorMat = Array.from(selMot.options).find(
+      (opt) => String(opt.dataset?.matricula || '').trim() === matLimpa
+    );
+    if (optPorMat) {
+      selMot.value = optPorMat.value;
+      return;
+    }
+  }
+  if (idMotorista && Number(idMotorista) > 0) {
+    selMot.value = String(idMotorista);
+  } else {
+    selMot.value = '';
+  }
+}
+
+window.abrirRaioXDoRanking = function (idMotorista, placaFallback, posicaoRanking = null, matriculaKmm = '') {
   ativarAba('tab-raiox');
   document.getElementById('raioxInicio').value = document.getElementById('filtroInicio').value;
   document.getElementById('raioxFim').value = document.getElementById('filtroFim').value;
   document.getElementById('raioxIgnorarParado').checked = document.getElementById('chkIgnorarParado').checked;
 
   ultimaPosicaoRaioX = posicaoRanking ? Number(posicaoRanking) : null;
+  ultimaMatriculaRaioX = String(matriculaKmm || '').trim();
 
   const selMot = document.getElementById('raioxMotorista');
   const selPlaca = document.getElementById('raioxPlaca');
 
-  if (idMotorista && Number(idMotorista) > 0) {
-    selMot.value = String(idMotorista);
+  if ((idMotorista && Number(idMotorista) > 0) || ultimaMatriculaRaioX) {
+    selecionarMotoristaNoDropdown(selMot, idMotorista, ultimaMatriculaRaioX);
     selPlaca.value = '';
   } else {
     selMot.value = '';
@@ -36,8 +57,11 @@ window.abrirRaioXDoRanking = function (idMotorista, placaFallback, posicaoRankin
   consultarRaioX(false);
 };
 
-async function buscarPosicaoNoRanking(idMotorista, inicio, fim, ignorarParado) {
-  if (!idMotorista || Number(idMotorista) <= 0) return null;
+async function buscarPosicaoNoRanking(idMotorista, matriculaKmm, inicio, fim, ignorarParado) {
+  const matAlvo = String(matriculaKmm || '').trim();
+  const idAlvo = Number(idMotorista || 0);
+  if (!matAlvo && idAlvo <= 0) return null;
+
   try {
     const rankData = await apiGet(
       {
@@ -50,7 +74,14 @@ async function buscarPosicaoNoRanking(idMotorista, inicio, fim, ignorarParado) {
       false
     );
     const lista = rankData?.ranking || [];
-    const encontrado = lista.find((r) => Number(r.id_motorista) === Number(idMotorista));
+    const encontrado = lista.find((r) => {
+      if (matAlvo && String(r.matricula_kmm || '').trim() === matAlvo) return true;
+      if (idAlvo > 0 && Number(r.id_motorista) === idAlvo) return true;
+      if (idAlvo > 0 && Array.isArray(r.ids_sascar_vinculados) && r.ids_sascar_vinculados.map(Number).includes(idAlvo)) {
+        return true;
+      }
+      return false;
+    });
     return encontrado ? Number(encontrado.posicao) : null;
   } catch (_) {
     return null;
@@ -58,13 +89,17 @@ async function buscarPosicaoNoRanking(idMotorista, inicio, fim, ignorarParado) {
 }
 
 async function consultarRaioX(forcarAtualizacao = false) {
-  const idMotorista = document.getElementById('raioxMotorista').value;
+  const selMot = document.getElementById('raioxMotorista');
+  const idMotorista = selMot.value;
+  const optSelecionada = selMot.selectedOptions?.[0];
+  const matriculaDropdown = String(optSelecionada?.dataset?.matricula || ultimaMatriculaRaioX || '').trim();
+
   const placa = document.getElementById('raioxPlaca').value;
   const inicio = document.getElementById('raioxInicio').value;
   const fim = document.getElementById('raioxFim').value;
   const ignorarParado = document.getElementById('raioxIgnorarParado').checked ? '1' : '0';
 
-  if (!idMotorista && !placa) {
+  if (!idMotorista && !matriculaDropdown && !placa) {
     mostrarToast('Selecione um motorista ou uma placa para gerar o Raio-X.');
     return;
   }
@@ -75,6 +110,7 @@ async function consultarRaioX(forcarAtualizacao = false) {
         {
           acao: 'raio_x',
           idMotorista: idMotorista || undefined,
+          matricula: matriculaDropdown || undefined,
           placa: placa || undefined,
           inicio,
           fim,
@@ -85,7 +121,7 @@ async function consultarRaioX(forcarAtualizacao = false) {
       ),
       ultimaPosicaoRaioX !== null
         ? Promise.resolve(ultimaPosicaoRaioX)
-        : buscarPosicaoNoRanking(idMotorista, inicio, fim, ignorarParado)
+        : buscarPosicaoNoRanking(idMotorista, matriculaDropdown, inicio, fim, ignorarParado)
     ]);
 
     if (!data.encontrado) {
@@ -96,7 +132,19 @@ async function consultarRaioX(forcarAtualizacao = false) {
       return;
     }
 
-    renderizarRaioX(data, placa, posicaoResolvida, ignorarParado === '1');
+    // Se veio direto pelo dropdown sem passar pelo ranking, garante a posição caso ainda não tenha resolvido
+    let posFinal = posicaoResolvida;
+    if (!posFinal && data.motorista?.matricula_kmm) {
+      posFinal = await buscarPosicaoNoRanking(
+        data.motorista.id_motorista,
+        data.motorista.matricula_kmm,
+        inicio,
+        fim,
+        ignorarParado
+      );
+    }
+
+    renderizarRaioX(data, placa, posFinal, ignorarParado === '1');
   } catch (err) {
     mostrarToast(`Erro ao gerar Raio-X: ${err.message}`);
   }
@@ -124,7 +172,6 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
   const regra = data.regra_aplicada;
   const placasLista = mot.placas_utilizadas || [];
 
-  // Remove qualquer banner técnico residual caso exista
   const bannerAntigo = document.getElementById('rxBannerAnomalia');
   if (bannerAntigo) bannerAntigo.remove();
 
@@ -158,7 +205,6 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
   document.getElementById('rxNotaFinal').textContent = fmtNum(pt.nota_final, 1);
   document.getElementById('rxPontosPremio').textContent = `${fmtInt(pt.pontos_premiacao)} pts`;
 
-  // Badge de colocação no ranking dentro da caixa de nota final
   const badgePosEl = document.getElementById('rxPosicaoBadge');
   if (badgePosEl) {
     if (!isSemCondutor && posicaoRanking && Number(posicaoRanking) > 0) {
@@ -264,16 +310,16 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
     .map((a) => `<div>&bull; ${a}</div>`)
     .join('');
 
-  // Diagnóstico personalizado gerado pelo motor instrutor.js no frontend
+  // Boletim Visual e Semáforo do Instrutor
   const boletim =
     typeof gerarBoletimInstrutorPersonalizado === 'function'
       ? gerarBoletimInstrutorPersonalizado(data, ignorarParado, posicaoRanking)
-      : {
-          saudacao: '',
-          resumo_geral: '',
-          pontos_positivos: data.diagnostico_instrutor?.pontos_positivos || [],
-          pontos_melhoria: data.diagnostico_instrutor?.pontos_melhoria || []
-        };
+      : { saudacao: '', resumo_geral: '', cards_semaforo: [], html_paineis_visuais: '' };
+
+  const paineisVisuaisEl = document.getElementById('rxPaineisVisuais');
+  if (paineisVisuaisEl) {
+    paineisVisuaisEl.innerHTML = boletim.html_paineis_visuais || '';
+  }
 
   const introDiagEl = document.getElementById('rxDiagnosticoIntro');
   if (introDiagEl) {
@@ -285,16 +331,29 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
     }
   }
 
-  const pos = boletim.pontos_positivos || [];
-  const imp = boletim.pontos_melhoria || [];
+  const semaforoEl = document.getElementById('rxSemaforoLista');
+  if (semaforoEl) {
+    const cards = boletim.cards_semaforo || [];
+    semaforoEl.innerHTML =
+      cards.length > 0
+        ? cards
+            .map(
+              (c) => `
+            <div class="rx-sem-card sem-${c.nivel}">
+              <div class="rx-sem-head">
+                <span class="rx-sem-dot"></span>
+                <strong>${c.titulo}</strong>
+                <span class="rx-sem-badge">${c.badge}</span>
+              </div>
+              <p>${c.texto}</p>
+            </div>
+          `
+            )
+            .join('')
+        : '<p class="empty-cell">Sem orientações pendentes neste período.</p>';
+  }
 
-  document.getElementById('rxPontosPositivos').innerHTML =
-    pos.length > 0 ? pos.map((p) => `<li>${p}</li>`).join('') : '<li>Nenhum destaque acima da meta no período.</li>';
-
-  document.getElementById('rxPontosMelhoria').innerHTML =
-    imp.length > 0 ? imp.map((p) => `<li>${p}</li>`).join('') : '<li>Todos os indicadores operacionais dentro da meta!</li>';
-
-  // Resumo agrupado de ocorrências (enxuto em 1 linha por tipo de evento)
+  // Resumo agrupado de ocorrências
   const listaEvBruta = data.historico_infracoes || [];
   const resumoEv =
     typeof agruparEventosParaResumoRaioX === 'function'
