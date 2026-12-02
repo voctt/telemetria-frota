@@ -264,6 +264,7 @@
             <p class="rx-meta" id="rxMetaMotorista">--</p>
           </div>
           <div class="rx-score-box">
+            <span id="rxPosicaoBadge" class="rx-rank-badge" style="display:none;">--</span>
             <span class="rx-score-label">NOTA FINAL</span>
             <strong class="rx-score-num" id="rxNotaFinal">--</strong>
             <span class="rx-score-pts" id="rxPontosPremio">-- pts</span>
@@ -290,29 +291,31 @@
           </div>
 
           <div class="card-inner">
-            <h3>Diagnóstico Automático do Instrutor</h3>
+            <h3>Diagnóstico &amp; Orientação do Instrutor</h3>
+            <div id="rxDiagnosticoIntro" class="rx-coach-intro" style="display:none;"></div>
             <div class="diag-block">
-              <h4>Pontos Positivos</h4>
+              <h4>Pontos Fortes (Manter)</h4>
               <ul id="rxPontosPositivos" class="diag-list"></ul>
             </div>
             <div class="diag-block">
-              <h4>Pontos de Melhoria / Orientação</h4>
+              <h4>Plano Prático de Evolução</h4>
               <ul id="rxPontosMelhoria" class="diag-list"></ul>
             </div>
           </div>
         </div>
 
         <div class="card-inner">
-          <h3>Histórico de Infrações Consolidadas no Período</h3>
+          <h3>Resumo Consolidado de Ocorrências no Período</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Data / Hora</th>
-                  <th>Placa</th>
-                  <th>Evento</th>
-                  <th class="num">Duração</th>
-                  <th class="num">Vel. Máx / Ref.</th>
+                  <th>Tipo de Evento</th>
+                  <th>Placa(s)</th>
+                  <th class="num">Ocorrências</th>
+                  <th class="num">Tempo Total</th>
+                  <th class="num">Pico Máx / Ref.</th>
+                  <th>Horário do Pico</th>
                 </tr>
               </thead>
               <tbody id="tbodyRxEventos"></tbody>
@@ -564,6 +567,7 @@
 
   <script src="core.js"></script>
   <script src="ranking.js"></script>
+  <script src="instrutor.js"></script>
   <script src="raiox.js"></script>
   <script src="fechamento.js"></script>
   <script src="parametros.js"></script>
