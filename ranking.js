@@ -102,10 +102,11 @@ function atualizarContadoresFaixasNota(lista) {
   if (elCri) elCri.textContent = fmtInt(contagens.CRITICO);
 }
 
+// Pill Analítica VOCTT com sub-barra integrada na base (centralizada na coluna)
 function renderizarCelulaBarraMeta(valorPct, metaPct, tipo = 'maior', tituloTooltip = '') {
   const val = Math.max(0, Number(valorPct || 0));
   const meta = Math.max(0.1, Number(metaPct || 0));
-  const largura = Math.min(100, Math.max(4, val));
+  const largura = Math.min(100, Math.max(6, val));
 
   let classeCor = 'ok';
   if (tipo === 'maior') {
@@ -119,11 +120,11 @@ function renderizarCelulaBarraMeta(valorPct, metaPct, tipo = 'maior', tituloTool
   }
 
   return `
-    <div class="cell-bar-wrap" ${tituloTooltip ? `title="${tituloTooltip}"` : ''}>
-      <div class="cell-bar-track">
-        <div class="cell-bar-fill ${classeCor}" style="width:${largura.toFixed(0)}%"></div>
+    <div class="kpi-pill-meter ${classeCor}" ${tituloTooltip ? `title="${tituloTooltip}"` : ''}>
+      <span class="kpi-pill-val">${fmtNum(val, 1)}%</span>
+      <div class="kpi-pill-bar">
+        <i style="width:${largura.toFixed(0)}%"></i>
       </div>
-      <span class="cell-bar-val">${fmtNum(val, 1)}%</span>
     </div>
   `;
 }
@@ -516,15 +517,15 @@ function renderizarTabelaRanking(lista) {
             ${metaKmm ? `<div class="driver-sub-meta">${metaKmm}</div>` : ''}
           </td>
           <td class="num">${kmHtml}</td>
-          <td>${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta ≥ ${metaFxEcon}%`)}</td>
-          <td>${renderizarCelulaBarraMeta(ind.extra_economica_pct, metaExtraEcon, 'maior', `Meta ≥ ${metaExtraEcon}%`)}</td>
-          <td>${renderizarCelulaBarraMeta(ind.embalo_pct, metaEmbalo, 'maior', `Meta ≥ ${metaEmbalo}%`)}</td>
-          <td>${renderizarCelulaBarraMeta(ind.faixa_amarela_pct, metaAmarelaTotal, 'menor', tooltipAmarela)}</td>
-          <td>${renderizarCelulaBarraMeta(ind.parado_ligado_pct, metaParado, 'menor', `Limite ≤ ${metaParado}%`)}</td>
-          <td class="num">${totalInf > 0 ? `<strong>${totalInf}</strong>` : '0'}</td>
-          <td class="num"><span class="nota-badge ${classeNota(pt.nota_final, notaMinima)}">${fmtNum(pt.nota_final, 1)}</span></td>
-          <td class="num"><strong>${fmtInt(pt.pontos_premiacao)}</strong></td>
-          <td>${statusHtml}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta ≥ ${metaFxEcon}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.extra_economica_pct, metaExtraEcon, 'maior', `Meta ≥ ${metaExtraEcon}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.embalo_pct, metaEmbalo, 'maior', `Meta ≥ ${metaEmbalo}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_amarela_pct, metaAmarelaTotal, 'menor', tooltipAmarela)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.parado_ligado_pct, metaParado, 'menor', `Limite ≤ ${metaParado}%`)}</td>
+          <td class="col-center">${totalInf > 0 ? `<strong>${totalInf}</strong>` : '0'}</td>
+          <td class="col-center"><span class="nota-badge ${classeNota(pt.nota_final, notaMinima)}">${fmtNum(pt.nota_final, 1)}</span></td>
+          <td class="col-center"><strong>${fmtInt(pt.pontos_premiacao)}</strong></td>
+          <td class="col-center">${statusHtml}</td>
         </tr>
       `;
     })
