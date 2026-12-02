@@ -62,7 +62,7 @@ function polarParaCartesiano(cx, cy, r, anguloGraus) {
   };
 }
 
-// Painel Mostrador Híbrido (GAUGE.png espelhado: Verde à esquerda [-125°] -> Amarelo topo [0°] -> Vermelho à direita [+125°])
+// Painel Mostrador Híbrido (GAUGE.png espelhado: Verde à esquerda [-125°] -> Amarelo topo [-35° a +40°] -> Vermelho à direita [+55° a +125°])
 function gerarSvgContaGirosRpm(ind, kmValido = 0) {
   const pctVerde = Math.max(0, Math.min(100, Number(ind.faixa_economica_pct || 0)));
   const pctExtra = Math.max(0, Math.min(100, Number(ind.extra_economica_pct || 0)));
@@ -70,34 +70,40 @@ function gerarSvgContaGirosRpm(ind, kmValido = 0) {
   const pctAmarelaComAcel = Math.max(0, Math.min(100, Number(ind.faixa_amarela_com_acel_pct ?? pctAmarela)));
   const pctTransicao = Math.max(0, Math.min(100, 100 - pctVerde - pctAmarela));
 
-  // Índice contínuo de eficiência de rotação (0 = pior giro / vermelho | 100 = giro ideal / verde profundo)
-  const scoreEficiencia = Math.max(
-    0,
-    Math.min(
-      100,
-      pctVerde * 0.72 + pctExtra * 0.45 - pctAmarelaComAcel * 12 - pctAmarela * 2.5
-    )
-  );
-
-  // Mapeia 0..100 para +120° (Vermelho à direita) até -120° (Verde à esquerda)
-  const anguloPonteiro = 120 - (scoreEficiencia / 100) * 240;
-
+  let anguloPonteiro = -76;
   let zonaTexto = 'ZONA IDEAL (FAIXA VERDE)';
   let corBadgeZona = '#15803D';
   let bgBadgeZona = '#DCFCE7';
+  let borderBadgeZona = '#BBF7D0';
 
   if (pctAmarelaComAcel > 2 || pctAmarela > 6) {
+    // Aponta diretamente sobre o arco amarelo/laranja superior do mostrador (+14° a +42°)
+    const intensidadeAmarela = Math.min(1, Math.max(0, (pctAmarela - 6) / 14));
+    anguloPonteiro = 14 + intensidadeAmarela * 28;
     zonaTexto = 'ATENÇÃO: GIRO ALTO (AMARELA)';
-    corBadgeZona = '#B91C1C';
-    bgBadgeZona = '#FEE2E2';
+    corBadgeZona = '#B45309';
+    bgBadgeZona = '#FEF3C7';
+    borderBadgeZona = '#FDE68A';
   } else if (pctVerde < 55) {
+    // Aponta para o início da faixa amarela superior (-22° a +4°)
+    const fatorTransicao = Math.min(1, Math.max(0, (55 - pctVerde) / 35));
+    anguloPonteiro = -22 + fatorTransicao * 26;
     zonaTexto = 'FAIXA DE TRANSIÇÃO (ATENÇÃO)';
     corBadgeZona = '#B45309';
     bgBadgeZona = '#FEF3C7';
+    borderBadgeZona = '#FDE68A';
   } else if (pctExtra >= 35) {
+    // Aponta para o 1º terço do verde à esquerda (-95° a -115°)
+    const bonusExtra = Math.min(1, Math.max(0, (pctExtra - 35) / 25));
+    anguloPonteiro = -95 - bonusExtra * 20;
     zonaTexto = '1º TERÇO DA FAIXA VERDE';
     corBadgeZona = '#15803D';
     bgBadgeZona = '#DCFCE7';
+    borderBadgeZona = '#BBF7D0';
+  } else {
+    // Aponta dentro da faixa verde à esquerda (-55° a -88°)
+    const fatorVerde = Math.min(1, Math.max(0, (pctVerde - 55) / 30));
+    anguloPonteiro = -55 - fatorVerde * 33;
   }
 
   const cx = 100;
@@ -123,7 +129,7 @@ function gerarSvgContaGirosRpm(ind, kmValido = 0) {
           </svg>
           <div class="rx-png-gauge-odo" title="KM válido auditado no período">${kmTexto}</div>
         </div>
-        <div class="rx-zone-pill" style="background:${bgBadgeZona}; color:${corBadgeZona};">
+        <div class="rx-zone-pill" style="background:${bgBadgeZona}; color:${corBadgeZona}; border-color:${borderBadgeZona};">
           ${zonaTexto}
         </div>
       </div>
