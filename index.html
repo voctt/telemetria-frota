@@ -21,6 +21,10 @@
         </div>
       </div>
       <div class="header-right">
+        <button type="button" class="role-pill role-operacional" id="btnAlternarPerfilDiretoria" title="Clique para desbloquear ou bloquear as abas restritas da Diretoria">
+          <span class="role-icon" id="roleIcon">🔒</span>
+          <span id="roleTexto">Perfil: Operacional</span>
+        </button>
         <div class="status-pill" id="statusConexao">
           <span class="dot"></span>
           <span id="statusTexto">Conectando à base...</span>
@@ -29,13 +33,26 @@
       </div>
     </div>
 
-    <!-- NAVEGAÇÃO POR ABAS -->
+    <!-- NAVEGAÇÃO POR ABAS (OPERACIONAIS CLARAS + EXECUTIVAS DIRETORIA ESCURAS) -->
     <nav class="tabs-bar">
       <div class="tabs-inner">
-        <button class="tab-btn active" data-tab="tab-ranking">1. Ranking &amp; Auditoria</button>
-        <button class="tab-btn" data-tab="tab-raiox">2. Raio-X Individual &amp; PDF</button>
-        <button class="tab-btn" data-tab="tab-fechamento">3. Fechamento Mensal</button>
-        <button class="tab-btn" data-tab="tab-parametros">4. Parâmetros &amp; Régua</button>
+        <div class="tabs-group-op">
+          <button class="tab-btn active" data-tab="tab-ranking">1. Ranking &amp; Auditoria</button>
+          <button class="tab-btn" data-tab="tab-raiox">2. Raio-X Individual &amp; PDF</button>
+          <button class="tab-btn" data-tab="tab-fechamento">3. Fechamento Mensal</button>
+        </div>
+
+        <div class="tabs-group-exec" title="Área de Indicadores Estratégicos — Acesso Restrito Diretoria">
+          <button class="tab-btn tab-exec locked" data-tab="tab-executiva" data-restrita="1">
+            <span class="tab-lock-ico">🔒</span> 4. Central Executiva
+          </button>
+          <button class="tab-btn tab-exec locked" data-tab="tab-economia" data-restrita="1">
+            <span class="tab-lock-ico">🔒</span> 5. Frota, Economia &amp; Litros
+          </button>
+          <button class="tab-btn tab-exec locked" data-tab="tab-parametros" data-restrita="1">
+            <span class="tab-lock-ico">🔒</span> 6. Parâmetros &amp; Régua
+          </button>
+        </div>
       </div>
     </nav>
   </header>
@@ -127,7 +144,7 @@
         <div class="section-header">
           <div>
             <h2>Classificação Geral de Condução (Motoristas Identificados)</h2>
-            <p class="section-desc">Avaliação pura de comportamento ao volante. Clique em qualquer motorista para abrir o Raio-X detalhado e emitir o feedback em PDF.</p>
+            <p class="section-desc">Avaliação pura de comportamento ao volante com barras visuais de meta. Clique em qualquer motorista para abrir o Raio-X e emitir o PDF.</p>
           </div>
           <div class="table-tools-right">
             <button type="button" class="btn btn-outline btn-sm" id="btnAbrirMetodologia">Regras de Avaliação</button>
@@ -137,6 +154,15 @@
           </div>
         </div>
 
+        <!-- FILTROS RÁPIDOS POR FAIXA DE DESEMPENHO -->
+        <div class="tier-filter-bar" id="tierFilterBar">
+          <button type="button" class="tier-pill active" data-tier="TODOS">Todos <span id="cntTierTodos">0</span></button>
+          <button type="button" class="tier-pill" data-tier="EXCELENTE"><i class="dot-tier green"></i> Excelente (≥ 80) <span id="cntTierExcelente">0</span></button>
+          <button type="button" class="tier-pill" data-tier="REGULAR"><i class="dot-tier blue"></i> Regular (65–79) <span id="cntTierRegular">0</span></button>
+          <button type="button" class="tier-pill" data-tier="ATENCAO"><i class="dot-tier amber"></i> Atenção (50–64) <span id="cntTierAtencao">0</span></button>
+          <button type="button" class="tier-pill" data-tier="CRITICO"><i class="dot-tier red"></i> Crítico (&lt; 50) <span id="cntTierCritico">0</span></button>
+        </div>
+
         <div class="table-wrap">
           <table class="data-table" id="tabelaRanking">
             <thead>
@@ -144,11 +170,11 @@
                 <th>Pos.</th>
                 <th>Motorista</th>
                 <th class="num">KM</th>
-                <th class="num">Fx. Econ.</th>
-                <th class="num">Extra Econ.</th>
-                <th class="num">Embalo</th>
-                <th class="num">Amarela</th>
-                <th class="num">Parado</th>
+                <th>Fx. Econ.</th>
+                <th>Extra Econ.</th>
+                <th>Embalo</th>
+                <th>Amarela</th>
+                <th>Parado</th>
                 <th class="num">Infrações</th>
                 <th class="num th-has-tip">
                   <span class="th-tip-wrap">
@@ -255,7 +281,7 @@
       <!-- FOLHA IMPRIMÍVEL DO RAIO-X -->
       <div id="raioxConteudo" class="raiox-sheet" style="display:none;">
         <div class="raiox-header">
-          <div>
+          <div class="rx-header-left">
             <div class="rx-logos-row">
               <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="rx-logo-img" onerror="this.style.display='none'" />
               <span class="doc-tag">FICHA DE AVALIAÇÃO INDIVIDUAL DE CONDUÇÃO</span>
@@ -406,7 +432,48 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- ABA 4: PARAMETRIZAÇÃO & RÉGUA DE PONTUAÇÃO                           -->
+    <!-- ABA 4 (DIRETORIA): CENTRAL EXECUTIVA & EVOLUTIVO JAN-DEZ              -->
+    <!-- ===================================================================== -->
+    <section id="tab-executiva" class="tab-panel">
+      <div class="exec-banner">
+        <div>
+          <span class="exec-tag">INDICADORES ESTRATÉGICOS • DIRETORIA</span>
+          <h2>Central Executiva de Performance, Filiais &amp; Evolução Anual</h2>
+          <p>Visão gerencial consolidada por unidade KMM, distribuição da frota por faixa de desempenho, matriz mensal de notas e campeões acumulados.</p>
+        </div>
+        <div class="field" style="min-width: 140px;">
+          <label for="execAnoFiltro" style="color:#CBD5E1;">Ano Base</label>
+          <select id="execAnoFiltro">
+            <option value="2026">2026</option>
+            <option value="2027" selected>2027</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="execConteudoGrid"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 5 (DIRETORIA): FROTA, ECONOMIA & OPORTUNIDADE EM LITROS           -->
+    <!-- ===================================================================== -->
+    <section id="tab-economia" class="tab-panel">
+      <div class="exec-banner">
+        <div>
+          <span class="exec-tag">INTELIGÊNCIA DE DIESEL &amp; FROTA • DIRETORIA</span>
+          <h2>Eficiência por Marca/Modelo &amp; Oportunidade em Litros</h2>
+          <p>Cruzamento entre telemetria Sascar, cadastro de frota KMM (Marca, Modelo e Porte) e metas de consumo (km/l) para dimensionar litros economizados vs. desperdiçados.</p>
+        </div>
+        <div class="field" style="min-width: 170px;">
+          <label for="econMetaKml" style="color:#CBD5E1;">Meta Referência (km/l)</label>
+          <input type="number" id="econMetaKml" value="3.50" step="0.10" min="1" max="15" />
+        </div>
+      </div>
+
+      <div id="economiaConteudoGrid"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 6 (DIRETORIA): PARAMETRIZAÇÃO & RÉGUA DE PONTUAÇÃO                -->
     <!-- ===================================================================== -->
     <section id="tab-parametros" class="tab-panel">
       <div class="card">
@@ -542,6 +609,32 @@
     </section>
   </main>
 
+  <!-- MODAL DE DESBLOQUEIO DIRETORIA -->
+  <div id="modalAcessoDiretoria" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
+    <div class="modal-box" style="max-width: 420px;" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <span class="doc-tag">GOVERNANÇA &amp; CONTROLE DE ACESSO</span>
+          <h3>Acesso Restrito — Diretoria</h3>
+        </div>
+        <button type="button" class="modal-close" id="btnFecharModalDiretoria" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+          As abas <strong>Central Executiva</strong>, <strong>Frota, Economia &amp; Litros</strong> e <strong>Parâmetros &amp; Régua</strong> são exclusivas da gestão e diretoria. Informe a senha executiva para desbloquear.
+        </p>
+        <div class="field">
+          <label for="inputSenhaDiretoria">Senha Executiva</label>
+          <input type="password" id="inputSenhaDiretoria" placeholder="Digite a senha da diretoria..." />
+        </div>
+      </div>
+      <div class="modal-footer" style="gap:10px;">
+        <button type="button" class="btn btn-secondary" id="btnCancelarDiretoria">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmarDiretoria">Desbloquear Abas</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE METODOLOGIA & REGRAS DE AVALIAÇÃO -->
   <div id="modalMetodologia" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalMetodologiaTitulo">
@@ -567,5 +660,6 @@
   <script src="raiox.js"></script>
   <script src="fechamento.js"></script>
   <script src="parametros.js"></script>
+  <script src="executiva.js"></script>
 </body>
 </html>
