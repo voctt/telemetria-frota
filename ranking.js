@@ -5,6 +5,7 @@
 let listaMotoristasIdentificados = [];
 let regraAtualRanking = { distancia_minima_km: 500, nota_minima: 50 };
 let filtroFaixaNotaAtivo = 'TODOS';
+let registrosAuditoriaExportacao = [];
 
 function inicializarRanking() {
   document.getElementById('btnAtualizarRanking').addEventListener('click', () => {
@@ -21,6 +22,8 @@ function inicializarRanking() {
     document.getElementById('filtroPlaca').value = '';
     document.getElementById('filtroModoRegra').value = '0';
     document.getElementById('chkIgnorarParado').checked = true;
+    const inputBusca = document.getElementById('buscaMotoristaTabela');
+    if (inputBusca) inputBusca.value = '';
     filtroFaixaNotaAtivo = 'TODOS';
     document.querySelectorAll('#tierFilterBar .tier-pill').forEach((b) => {
       b.classList.toggle('active', b.dataset.tier === 'TODOS');
@@ -31,6 +34,8 @@ function inicializarRanking() {
   document.getElementById('buscaMotoristaTabela').addEventListener('input', () => {
     renderizarTabelaRanking(listaMotoristasIdentificados);
   });
+
+  document.getElementById('btnExportarAuditoriaCsv')?.addEventListener('click', exportarAuditoriaCsv);
 
   // Filtros rápidos por faixa de desempenho
   document.querySelectorAll('#tierFilterBar .tier-pill').forEach((btn) => {
@@ -68,6 +73,25 @@ function inicializarRanking() {
   });
 }
 
+function atualizarDatalistMotoristas(lista) {
+  const datalist = document.getElementById('listaSugestoesMotoristas');
+  if (!datalist) return;
+  datalist.innerHTML = lista
+    .map((m) => `<option value="${m.nome_motorista}"></option>`)
+    .join('');
+}
+
+function formatarKmEstilizado(valorKm) {
+  const formatado = fmtNum(valorKm, 1); // ex.: "1.182,3"
+  const idxVirgula = formatado.lastIndexOf(',');
+  if (idxVirgula === -1) {
+    return `<span class="km-val-num"><strong class="km-int-bold">${formatado}</strong> <span class="km-dec-muted">km</span></span>`;
+  }
+  const parteInteira = formatado.slice(0, idxVirgula);
+  const parteDecimal = formatado.slice(idxVirgula);
+  return `<span class="km-val-num"><strong class="km-int-bold">${parteInteira}</strong><span class="km-dec-muted">${parteDecimal} km</span></span>`;
+}
+
 function classificarFaixaNota(nota) {
   const n = Number(nota || 0);
   if (n >= 80) return 'EXCELENTE';
@@ -102,7 +126,7 @@ function atualizarContadoresFaixasNota(lista) {
   if (elCri) elCri.textContent = fmtInt(contagens.CRITICO);
 }
 
-// Pill Analítica VOCTT com sub-barra integrada na base (centralizada na coluna)
+// Indicador limpo: apenas % + barra de progresso colorida conforme a meta
 function renderizarCelulaBarraMeta(valorPct, metaPct, tipo = 'maior', tituloTooltip = '') {
   const val = Math.max(0, Number(valorPct || 0));
   const meta = Math.max(0.1, Number(metaPct || 0));
@@ -167,6 +191,7 @@ async function carregarRanking(forcarAtualizacao = false) {
       .filter((m) => Number(m.id_motorista) > 0)
       .map((item, idx) => ({ ...item, posicao: idx + 1 }));
 
+    atualizarDatalistMotoristas(listaMotoristasIdentificados);
     atualizarContadoresFaixasNota(listaMotoristasIdentificados);
 
     const kmIdentificado = listaMotoristasIdentificados.reduce((acc, m) => acc + Number(m.km_rodado || 0), 0);
@@ -180,7 +205,7 @@ async function carregarRanking(forcarAtualizacao = false) {
         ? elegiveis.reduce((acc, m) => acc + Number(m.pontuacao.nota_final || 0), 0) / elegiveis.length
         : 0;
 
-    // Atualiza KPIs com foco em condução e auditoria de identificação
+    // Atualiza KPIs (2 destaques principais + 2 auxiliares compactos)
     document.getElementById('kpiTotalMot').textContent = fmtInt(listaMotoristasIdentificados.length);
     document.getElementById('kpiElegiveis').textContent =
       `${fmtInt(elegiveis.length)} elegíveis (≥ ${fmtInt(regra.distancia_minima_km)} km)`;
@@ -188,21 +213,21 @@ async function carregarRanking(forcarAtualizacao = false) {
     document.getElementById('kpiKmIdentificado').textContent = `${fmtNum(kmIdentificado, 1)} km`;
     document.getElementById('kpiPctIdentificado').textContent = filial
       ? `Filial: ${formatarFilialCurta(filial)}`
-      : `${fmtNum(pctRastreado, 1)}% da quilometragem com motorista logado`;
+      : `${fmtNum(pctRastreado, 1)}% da rodagem com motorista logado`;
 
     document.getElementById('kpiNotaMedia').textContent = fmtNum(mediaNotaElegiveis, 1);
     document.getElementById('kpiNomeRegra').textContent = `Régua: ${regra.nome_regra || '--'}`;
 
     if (filial) {
       document.getElementById('kpiKmSemMotorista').textContent = '--';
-      document.getElementById('kpiPlacasSemMot').textContent = 'Disponível na visão Todas as filiais';
+      document.getElementById('kpiPlacasSemMot').textContent = 'Visão Todas as filiais';
     } else {
       document.getElementById('kpiKmSemMotorista').textContent = `${fmtNum(kmSemMot, 1)} km`;
       const qtdPlacasSemMot = registroSemMotorista?.placas_utilizadas?.length || 0;
       document.getElementById('kpiPlacasSemMot').textContent =
         qtdPlacasSemMot > 0
-          ? `${qtdPlacasSemMot} placa(s) rodando sem login de motorista`
-          : '100% da frota com condutor identificado';
+          ? `${qtdPlacasSemMot} placa(s) sem login`
+          : '100% com condutor';
     }
 
     const sufixoFilial = filial ? ` • ${formatarFilialCurta(filial)}` : '';
@@ -346,7 +371,7 @@ function obterSvgTrofeuMedalha(posicao) {
   if (posicao === 1) {
     return `
       <div class="podium-trophy trophy-gold" title="1º Lugar • Medalha de Ouro">
-        <svg viewBox="0 0 64 64" width="54" height="54" fill="none">
+        <svg viewBox="0 0 64 64" width="50" height="50" fill="none">
           <circle cx="32" cy="32" r="30" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5"/>
           <path d="M22 18H42V27C42 32.5228 37.5228 37 32 37C26.4772 37 22 32.5228 22 27V18Z" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
           <path d="M22 21H17C17 26 19.5 29 22.5 29.5" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
@@ -361,7 +386,7 @@ function obterSvgTrofeuMedalha(posicao) {
   if (posicao === 2) {
     return `
       <div class="podium-trophy trophy-silver" title="2º Lugar • Medalha de Prata">
-        <svg viewBox="0 0 64 64" width="42" height="42" fill="none">
+        <svg viewBox="0 0 64 64" width="40" height="40" fill="none">
           <circle cx="32" cy="32" r="29" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2.5"/>
           <path d="M23 19H41V27C41 31.9706 36.9706 36 32 36C27.0294 36 23 31.9706 23 27V19Z" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
           <path d="M23 22H18.5C18.5 26.5 20.5 29 23.5 29.5" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
@@ -375,7 +400,7 @@ function obterSvgTrofeuMedalha(posicao) {
   }
   return `
     <div class="podium-trophy trophy-bronze" title="3º Lugar • Medalha de Bronze">
-      <svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+      <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
         <circle cx="32" cy="32" r="29" fill="#FFEDD5" stroke="#D97706" stroke-width="2.5"/>
         <path d="M23 19H41V27C41 31.9706 36.9706 36 32 36C27.0294 36 23 31.9706 23 27V19Z" fill="#C26D2D" stroke="#7C2D12" stroke-width="2"/>
         <path d="M23 22H18.5C18.5 26.5 20.5 29 23.5 29.5" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/>
@@ -389,6 +414,7 @@ function obterSvgTrofeuMedalha(posicao) {
 }
 
 function renderizarPodio(lista) {
+  const splitGrid = document.querySelector('.overview-split-grid');
   const container = document.getElementById('podioContainer');
   const grid = document.getElementById('podioGrid');
   const top3 = lista
@@ -397,10 +423,12 @@ function renderizarPodio(lista) {
 
   if (top3.length === 0) {
     container.style.display = 'none';
+    if (splitGrid) splitGrid.classList.add('no-podium');
     return;
   }
 
-  container.style.display = 'block';
+  container.style.display = 'flex';
+  if (splitGrid) splitGrid.classList.remove('no-podium');
 
   const ordemOlimpica = [];
   if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: '2º Lugar • Prata' });
@@ -493,19 +521,16 @@ function renderizarTabelaRanking(lista) {
       const kmErrado = Number(m.km_anormal_descartado || 0);
       const detalheCausa =
         m.tipo_anomalia_km === 'VELOCIDADE_IMPOSSIVEL'
-          ? `pulso de velocidade impossível (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h)`
-          : 'salto de hodômetro / falha de leitura na rede CAN';
+          ? `velocidade impossível (pico de ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h)`
+          : 'salto de hodômetro / rede CAN';
 
       const tooltipKm = m.km_anormal
-        ? `Auditoria de sensor: ${fmtNum(kmErrado, 1)} km anômalos por ${detalheCausa} na placa ${placasBugadas || '--'} foram isolados do KM válido (${fmtNum(m.km_rodado, 1)} km). A nota do motorista não foi penalizada.`
+        ? `${fmtNum(kmErrado, 1)} km isolados por ${detalheCausa} (Placa: ${placasBugadas || '--'}). Nota não penalizada.`
         : '';
 
-      const kmHtml = m.km_anormal
-        ? `<div class="km-cell-wrap" title="${tooltipKm}">
-             <span class="badge-km-anormal-mini">${fmtNum(kmErrado, 0)} km isolado</span>
-             <span class="km-val-num">${fmtNum(m.km_rodado, 1)}</span>
-           </div>`
-        : `<span class="km-val-num">${fmtNum(m.km_rodado, 1)}</span>`;
+      const pontoAnormalHtml = m.km_anormal
+        ? `<span class="km-anormal-dot" title="${tooltipKm}"></span>`
+        : '';
 
       const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(ind.faixa_amarela_pct, 1)}% (c/ Aceleração: ${fmtNum(ind.faixa_amarela_com_acel_pct ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(ind.faixa_amarela_sem_acel_pct ?? 0, 1)}%)`;
 
@@ -513,10 +538,13 @@ function renderizarTabelaRanking(lista) {
         <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
           <td><strong>#${m.posicao}</strong></td>
           <td>
-            <strong>${m.nome_motorista}</strong>
+            <div class="driver-name-row">
+              <strong>${m.nome_motorista}</strong>
+              ${pontoAnormalHtml}
+            </div>
             ${metaKmm ? `<div class="driver-sub-meta">${metaKmm}</div>` : ''}
           </td>
-          <td class="num">${kmHtml}</td>
+          <td class="num">${formatarKmEstilizado(m.km_rodado)}</td>
           <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta ≥ ${metaFxEcon}%`)}</td>
           <td class="col-center">${renderizarCelulaBarraMeta(ind.extra_economica_pct, metaExtraEcon, 'maior', `Meta ≥ ${metaExtraEcon}%`)}</td>
           <td class="col-center">${renderizarCelulaBarraMeta(ind.embalo_pct, metaEmbalo, 'maior', `Meta ≥ ${metaEmbalo}%`)}</td>
@@ -534,23 +562,73 @@ function renderizarTabelaRanking(lista) {
 
 function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
   const card = document.getElementById('cardAuditoriaSemMotorista');
+  const boxPlacasCriticas = document.getElementById('auditPlacasCriticasBox');
   const temSemMot = semMot && Number(semMot.km_rodado || 0) > 0;
 
-  const placasAnormaisSet = new Set();
+  // Monta mapa estruturado de pendências por placa para visualização sutil e exportação CSV
+  const mapaAuditoriaPlacas = new Map();
   let kmAnormalTotal = 0;
 
   listaMotoristasIdentificados.forEach((m) => {
     if (m.km_anormal) {
       kmAnormalTotal += Number(m.km_anormal_descartado || 0);
-      (m.placas_km_anormal || []).forEach((p) => placasAnormaisSet.add(p));
+      const causa =
+        m.tipo_anomalia_km === 'VELOCIDADE_IMPOSSIVEL'
+          ? `Velocidade impossível (pico ${fmtNum(m.vel_max_trecho_kmh, 0)} km/h)`
+          : 'Salto de hodômetro / rede CAN';
+      (m.placas_km_anormal || []).forEach((placa) => {
+        const atual = mapaAuditoriaPlacas.get(placa) || {
+          placa,
+          sensorAnormal: false,
+          semLogin: false,
+          detalheSensor: '',
+          motoristasVinculados: new Set()
+        };
+        atual.sensorAnormal = true;
+        atual.detalheSensor = causa;
+        atual.motoristasVinculados.add(`${m.nome_motorista}${m.matricula_kmm ? ` (Mat. ${m.matricula_kmm})` : ''}`);
+        mapaAuditoriaPlacas.set(placa, atual);
+      });
     }
   });
+
   if (semMot?.km_anormal) {
     kmAnormalTotal += Number(semMot.km_anormal_descartado || 0);
-    (semMot.placas_km_anormal || []).forEach((p) => placasAnormaisSet.add(p));
+    (semMot.placas_km_anormal || []).forEach((placa) => {
+      const atual = mapaAuditoriaPlacas.get(placa) || {
+        placa,
+        sensorAnormal: false,
+        semLogin: false,
+        detalheSensor: '',
+        motoristasVinculados: new Set()
+      };
+      atual.sensorAnormal = true;
+      atual.detalheSensor = atual.detalheSensor || 'Salto de hodômetro / rede CAN';
+      mapaAuditoriaPlacas.set(placa, atual);
+    });
   }
 
-  const placasAnormaisLista = Array.from(placasAnormaisSet).sort();
+  const placasSemLogin = semMot?.placas_utilizadas || [];
+  placasSemLogin.forEach((placa) => {
+    const atual = mapaAuditoriaPlacas.get(placa) || {
+      placa,
+      sensorAnormal: false,
+      semLogin: false,
+      detalheSensor: '',
+      motoristasVinculados: new Set()
+    };
+    atual.semLogin = true;
+    mapaAuditoriaPlacas.set(placa, atual);
+  });
+
+  registrosAuditoriaExportacao = Array.from(mapaAuditoriaPlacas.values()).sort((a, b) => {
+    if (a.sensorAnormal !== b.sensorAnormal) return a.sensorAnormal ? -1 : 1;
+    return a.placa.localeCompare(b.placa);
+  });
+
+  const placasAnormaisLista = registrosAuditoriaExportacao
+    .filter((item) => item.sensorAnormal)
+    .map((item) => item.placa);
 
   if (!temSemMot && placasAnormaisLista.length === 0) {
     card.style.display = 'none';
@@ -559,11 +637,10 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
 
   card.style.display = 'block';
   const ev = semMot?.eventos_risco || {};
-  const placas = semMot?.placas_utilizadas || [];
   const pctPerdido = kmTotalAuditado > 0 && temSemMot ? (semMot.km_rodado / kmTotalAuditado) * 100 : 0;
 
   document.getElementById('badgeTotalSemMot').textContent =
-    `${fmtNum(pctPerdido, 1)}% sem login • ${placasAnormaisLista.length} placa(s) com sensor anormal`;
+    `${fmtNum(pctPerdido, 1)}% sem login • ${placasAnormaisLista.length} sensor(es) anômalo(s)`;
 
   document.getElementById('auditSemMotResumo').innerHTML = `
     <div class="audit-stat">
@@ -572,7 +649,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
     </div>
     <div class="audit-stat">
       <span>Veículos Sem Login</span>
-      <strong>${placas.length} placa(s)</strong>
+      <strong>${placasSemLogin.length} placa(s)</strong>
     </div>
     <div class="audit-stat">
       <span>KM Isolado (Falha CAN / Sensor)</span>
@@ -592,24 +669,76 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
     </div>
   `;
 
-  let chipsHtml = '';
-  if (placasAnormaisLista.length > 0) {
-    chipsHtml += placasAnormaisLista
+  // Mantém a tela limpa exibindo chips apenas dos rastreadores críticos; as placas sem login vão completas no CSV
+  if (placasAnormaisLista.length > 0 && boxPlacasCriticas) {
+    boxPlacasCriticas.style.display = 'block';
+    document.getElementById('listaPlacasSemMotorista').innerHTML = placasAnormaisLista
       .map(
         (placa) =>
-          `<button type="button" class="plate-chip danger" title="Falha estrutural de odômetro/CAN (≥ 5 km) — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}', null, '')">${placa} • KM ANORMAL</button>`
+          `<button type="button" class="plate-chip danger" title="Falha estrutural de odômetro/CAN (≥ 5 km) — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}', null, '')">${placa}</button>`
       )
       .join('');
+  } else if (boxPlacasCriticas) {
+    boxPlacasCriticas.style.display = 'none';
   }
-  if (placas.length > 0) {
-    chipsHtml += placas
-      .sort()
-      .map(
-        (placa) =>
-          `<button type="button" class="plate-chip" title="Rodou sem login de motorista — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}', null, '')">${placa}</button>`
-      )
-      .join('');
+}
+
+function exportarAuditoriaCsv() {
+  if (!registrosAuditoriaExportacao || registrosAuditoriaExportacao.length === 0) {
+    mostrarToast('Nenhuma pendência de auditoria para exportar no período.');
+    return;
   }
 
-  document.getElementById('listaPlacasSemMotorista').innerHTML = chipsHtml;
+  const inicio = document.getElementById('filtroInicio')?.value || '';
+  const fim = document.getElementById('filtroFim')?.value || '';
+
+  const cabecalho = [
+    'Periodo_Inicio',
+    'Periodo_Fim',
+    'Placa',
+    'Motivo_Pendencia',
+    'Destinatario_Acao',
+    'Detalhe_Tecnico',
+    'Motoristas_Identificados_Na_Placa'
+  ];
+
+  const linhas = registrosAuditoriaExportacao.map((item) => {
+    let motivo = '';
+    let destinatario = '';
+    let detalhe = '';
+
+    if (item.sensorAnormal && item.semLogin) {
+      motivo = 'KM Incorreto (Sensor CAN) + Sem Motorista Logado';
+      destinatario = 'Sascar (Calibracao) / Operacao (Login Teclado)';
+      detalhe = item.detalheSensor || 'Falha de leitura CAN e trechos sem identificacao de condutor';
+    } else if (item.sensorAnormal) {
+      motivo = 'KM Incorreto (Falha Sensor / Rede CAN)';
+      destinatario = 'Sascar / Manutencao de Rastreador';
+      detalhe = item.detalheSensor || 'Salto de hodometro >= 5 km isolado na auditoria';
+    } else {
+      motivo = 'Operacao Sem Motorista Logado';
+      destinatario = 'Operacao / Trafego (Orientar Login Teclado)';
+      detalhe = 'Rodagem registrada com id_motorista = 0 no periodo';
+    }
+
+    const motoristasStr = Array.from(item.motoristasVinculados || []).join(' | ') || 'Nao identificado';
+
+    return [inicio, fim, item.placa, motivo, destinatario, detalhe, motoristasStr]
+      .map((campo) => `"${String(campo || '').replace(/"/g, '""')}"`)
+      .join(';');
+  });
+
+  const conteudoCsv = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\r\n');
+  const blob = new Blob([conteudoCsv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `auditoria_telemetria_${inicio}_a_${fim}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  mostrarToast(`Auditoria exportada com ${registrosAuditoriaExportacao.length} placa(s).`);
 }
