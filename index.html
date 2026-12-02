@@ -11,652 +11,633 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="login.css" />
 </head>
 <body>
-  <!-- TOPBAR -->
-  <header class="topbar no-print">
-    <div class="topbar-inner">
-      <div class="brand">
-        <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="brand-logo-client" onerror="this.style.display='none'" />
-        <div>
-          <h1>Telemetria &amp; Eficiência de Condução</h1>
-          <p class="brand-sub">Avaliação de Comportamento ao Volante • Sascar Analytics</p>
-        </div>
-      </div>
-      <div class="header-right">
-        <button type="button" class="role-pill role-operacional" id="btnAlternarPerfilDiretoria" title="Clique para desbloquear ou bloquear as abas restritas da Diretoria">
-          <span class="role-icon" id="roleIcon">🔒</span>
-          <span id="roleTexto">Perfil: Operacional</span>
-        </button>
-        <div class="status-pill" id="statusConexao">
-          <span class="dot"></span>
-          <span id="statusTexto">Conectando à base...</span>
-        </div>
-        <img src="logo_voctt_grandee.png" alt="VOCTT" class="brand-logo-voctt" onerror="this.style.display='none'" />
-      </div>
-    </div>
-
-    <!-- NAVEGAÇÃO POR ABAS (OPERACIONAIS CLARAS + EXECUTIVAS DIRETORIA ESCURAS) -->
-    <nav class="tabs-bar">
-      <div class="tabs-inner">
-        <div class="tabs-group-op">
-          <button class="tab-btn active" data-tab="tab-ranking">1. Ranking &amp; Auditoria</button>
-          <button class="tab-btn" data-tab="tab-raiox">2. Raio-X Individual &amp; PDF</button>
-          <button class="tab-btn" data-tab="tab-fechamento">3. Fechamento Mensal</button>
-        </div>
-
-        <div class="tabs-group-exec" title="Área de Indicadores Estratégicos — Acesso Restrito Diretoria">
-          <button class="tab-btn tab-exec locked" data-tab="tab-executiva" data-restrita="1">
-            <span class="tab-lock-ico">🔒</span> 4. Central Executiva
-          </button>
-          <button class="tab-btn tab-exec locked" data-tab="tab-economia" data-restrita="1">
-            <span class="tab-lock-ico">🔒</span> 5. Frota, Economia &amp; Litros
-          </button>
-          <button class="tab-btn tab-exec locked" data-tab="tab-parametros" data-restrita="1">
-            <span class="tab-lock-ico">🔒</span> 6. Parâmetros &amp; Régua
-          </button>
-        </div>
-      </div>
-    </nav>
-  </header>
-
-  <main class="container">
-    <!-- ===================================================================== -->
-    <!-- ABA 1: RANKING & AUDITORIA                                            -->
-    <!-- ===================================================================== -->
-    <section id="tab-ranking" class="tab-panel active">
-      <!-- BARRA DE FILTROS -->
-      <div class="filter-card no-print">
-        <div class="filter-grid filter-grid-5">
-          <div class="field">
-            <label for="filtroInicio">Data Inicial</label>
-            <input type="date" id="filtroInicio" />
-          </div>
-          <div class="field">
-            <label for="filtroFim">Data Final</label>
-            <input type="date" id="filtroFim" />
-          </div>
-          <div class="field">
-            <label for="filtroFilial">Filtrar por Filial (KMM)</label>
-            <select id="filtroFilial">
-              <option value="">Todas as filiais</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="filtroPlaca">Filtrar por Placa (Opcional)</label>
-            <select id="filtroPlaca">
-              <option value="">Todas as placas</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="filtroModoRegra">Régua de Cálculo</label>
-            <select id="filtroModoRegra">
-              <option value="0">Regra vigente na data do filtro</option>
-              <option value="1">Simular com regra atual</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="filter-actions">
-          <label class="checkbox-inline" title="Isenta a penalidade de veículo parado ligado (indicado para frota 3/4 refrigerada de farmácia)">
-            <input type="checkbox" id="chkIgnorarParado" checked />
-            <span>Isentar "Parado e Ligado" (Operação Refrigerada / Farmácia)</span>
-          </label>
-          <div class="btn-group">
-            <button type="button" class="btn btn-secondary" id="btnLimparFiltros">Limpar Filtros</button>
-            <button type="button" class="btn btn-primary" id="btnAtualizarRanking">Atualizar Painel</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- KPI CARDS (4 CARDS EXECUTIVOS FOCADOS EM CONDUÇÃO E AUDITORIA) -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <span class="kpi-label">Motoristas Identificados</span>
-          <strong class="kpi-value" id="kpiTotalMot">--</strong>
-          <span class="kpi-foot" id="kpiElegiveis">-- elegíveis (≥ KM mínimo)</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">KM com Motorista Identificado</span>
-          <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
-          <span class="kpi-foot" id="kpiPctIdentificado">--% da rodagem rastreada</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Nota Média (Elegíveis)</span>
-          <strong class="kpi-value" id="kpiNotaMedia">--</strong>
-          <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">KM Sem Motorista Logado</span>
-          <strong class="kpi-value kpi-warn" id="kpiKmSemMotorista">--</strong>
-          <span class="kpi-foot" id="kpiPlacasSemMot">-- placas sem login</span>
-        </div>
-      </div>
-
-      <!-- PÓDIO TOP 3 ELEGÍVEIS -->
-      <div class="podium-section" id="podioContainer" style="display:none;">
-        <div class="section-header">
-          <h2>Destaques do Período (Elegíveis ≥ KM Mínimo)</h2>
-          <span class="badge-info" id="badgeRegraRanking">--</span>
-        </div>
-        <div class="podium-grid" id="podioGrid"></div>
-      </div>
-
-      <!-- TABELA DE CLASSIFICAÇÃO DE CONDUÇÃO -->
-      <div class="card">
-        <div class="section-header">
+  <div id="appProtectedWrapper" style="display:none;">
+    <!-- TOPBAR -->
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="brand-logo-client" onerror="this.style.display='none'" />
           <div>
-            <h2>Classificação Geral de Condução (Motoristas Identificados)</h2>
-            <p class="section-desc">Avaliação pura de comportamento ao volante com indicadores visuais de meta. Clique em qualquer motorista para abrir o Raio-X e emitir o PDF.</p>
+            <h1>Telemetria &amp; Eficiência de Condução</h1>
+            <p class="brand-sub">Avaliação de Comportamento ao Volante • Sascar Analytics</p>
           </div>
-          <div class="table-tools-right">
-            <button type="button" class="btn btn-outline btn-sm" id="btnAbrirMetodologia">Regras de Avaliação</button>
-            <div class="search-box">
-              <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista, matrícula ou filial..." />
+        </div>
+        <div class="header-right">
+          <div class="user-session-pill" id="userSessionPill">
+            <div class="user-session-info">
+              <span class="user-session-nome" id="usuarioLogadoNome">--</span>
+              <span class="user-session-perfil" id="usuarioLogadoCargo">--</span>
+            </div>
+            <button type="button" class="btn-logout-topbar" id="btnSairSistema" title="Encerrar sessão">Sair</button>
+          </div>
+          <div class="status-pill" id="statusConexao">
+            <span class="dot"></span>
+            <span id="statusTexto">Conectando à base...</span>
+          </div>
+          <img src="logo_voctt_grandee.png" alt="VOCTT" class="brand-logo-voctt" onerror="this.style.display='none'" />
+        </div>
+      </div>
+
+      <!-- NAVEGAÇÃO POR ABAS (OPERACIONAIS CLARAS + EXECUTIVAS DIRETORIA ESCURAS) -->
+      <nav class="tabs-bar">
+        <div class="tabs-inner">
+          <div class="tabs-group-op">
+            <button class="tab-btn active" data-tab="tab-ranking">1. Ranking &amp; Auditoria</button>
+            <button class="tab-btn" data-tab="tab-raiox">2. Raio-X Individual &amp; PDF</button>
+            <button class="tab-btn" data-tab="tab-fechamento">3. Fechamento Mensal</button>
+          </div>
+
+          <div class="tabs-group-exec" id="tabsGroupExec" title="Área de Indicadores Estratégicos">
+            <button class="tab-btn tab-exec" data-tab="tab-executiva" data-restrita="1">
+              <span class="tab-lock-ico">🔓</span> 4. Central Executiva
+            </button>
+            <button class="tab-btn tab-exec" data-tab="tab-economia" data-restrita="1">
+              <span class="tab-lock-ico">🔓</span> 5. Frota, Economia &amp; Litros
+            </button>
+            <button class="tab-btn tab-exec" data-tab="tab-parametros" data-restrita="1">
+              <span class="tab-lock-ico">🔓</span> 6. Parâmetros &amp; Régua
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- ===================================================================== -->
+      <!-- ABA 1: RANKING & AUDITORIA                                            -->
+      <!-- ===================================================================== -->
+      <section id="tab-ranking" class="tab-panel active">
+        <!-- BARRA DE FILTROS -->
+        <div class="filter-card no-print">
+          <div class="filter-grid filter-grid-5">
+            <div class="field">
+              <label for="filtroInicio">Data Inicial</label>
+              <input type="date" id="filtroInicio" />
+            </div>
+            <div class="field">
+              <label for="filtroFim">Data Final</label>
+              <input type="date" id="filtroFim" />
+            </div>
+            <div class="field">
+              <label for="filtroFilial">Filtrar por Filial (KMM)</label>
+              <select id="filtroFilial">
+                <option value="">Todas as filiais</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filtroPlaca">Filtrar por Placa (Opcional)</label>
+              <select id="filtroPlaca">
+                <option value="">Todas as placas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filtroModoRegra">Régua de Cálculo</label>
+              <select id="filtroModoRegra">
+                <option value="0">Regra vigente na data do filtro</option>
+                <option value="1">Simular com regra atual</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <label class="checkbox-inline" title="Isenta a penalidade de veículo parado ligado (indicado para frota 3/4 refrigerada de farmácia)">
+              <input type="checkbox" id="chkIgnorarParado" checked />
+              <span>Isentar "Parado e Ligado" (Operação Refrigerada / Farmácia)</span>
+            </label>
+            <div class="btn-group">
+              <button type="button" class="btn btn-secondary" id="btnLimparFiltros">Limpar Filtros</button>
+              <button type="button" class="btn btn-primary" id="btnAtualizarRanking">Atualizar Painel</button>
             </div>
           </div>
         </div>
 
-        <!-- FILTROS RÁPIDOS POR FAIXA DE DESEMPENHO -->
-        <div class="tier-filter-bar" id="tierFilterBar">
-          <button type="button" class="tier-pill active" data-tier="TODOS">Todos <span id="cntTierTodos">0</span></button>
-          <button type="button" class="tier-pill" data-tier="EXCELENTE"><i class="dot-tier green"></i> Excelente (≥ 80) <span id="cntTierExcelente">0</span></button>
-          <button type="button" class="tier-pill" data-tier="REGULAR"><i class="dot-tier blue"></i> Regular (65–79) <span id="cntTierRegular">0</span></button>
-          <button type="button" class="tier-pill" data-tier="ATENCAO"><i class="dot-tier amber"></i> Atenção (50–64) <span id="cntTierAtencao">0</span></button>
-          <button type="button" class="tier-pill" data-tier="CRITICO"><i class="dot-tier red"></i> Crítico (&lt; 50) <span id="cntTierCritico">0</span></button>
-        </div>
-
-        <div class="table-wrap">
-          <table class="data-table" id="tabelaRanking">
-            <thead>
-              <tr>
-                <th>Pos.</th>
-                <th>Motorista</th>
-                <th class="num">KM</th>
-                <th class="col-center">Fx. Econ.</th>
-                <th class="col-center">Extra Econ.</th>
-                <th class="col-center">Embalo</th>
-                <th class="col-center">Amarela</th>
-                <th class="col-center">Parado</th>
-                <th class="col-center">Infrações</th>
-                <th class="col-center th-has-tip">
-                  <span class="th-tip-wrap">
-                    <span>Nota</span>
-                    <button type="button" class="tip-icon" aria-label="Regra da Nota">i</button>
-                    <div class="tip-card" id="tipCardNota">
-                      <strong>Nota de Condução (0 a 100)</strong>
-                      <p>Composta pelos 6 pilares de condução, já descontando infrações de risco.</p>
-                    </div>
-                  </span>
-                </th>
-                <th class="col-center th-has-tip">
-                  <span class="th-tip-wrap">
-                    <span>Pontos</span>
-                    <button type="button" class="tip-icon" aria-label="Regra de Pontos">i</button>
-                    <div class="tip-card" id="tipCardPontos">
-                      <strong>Pontuação de Premiação</strong>
-                      <p>Proporcional à nota final: <code>(Nota ÷ 100) × Máx. Pontos</code>.</p>
-                    </div>
-                  </span>
-                </th>
-                <th class="col-center th-has-tip">
-                  <span class="th-tip-wrap align-right">
-                    <span>Status</span>
-                    <button type="button" class="tip-icon" aria-label="Regra de Status">i</button>
-                    <div class="tip-card" id="tipCardStatus">
-                      <strong>Situação na Rodagem</strong>
-                    </div>
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="tbodyRanking">
-              <tr><td colspan="12" class="empty-cell">Carregando classificação...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- AUDITORIA OPERACIONAL: VEÍCULOS SEM MOTORISTA & SENSORES -->
-      <div class="card audit-card" id="cardAuditoriaSemMotorista" style="display:none;">
-        <div class="section-header">
-          <div>
-            <h3>Auditoria Operacional: Operação Sem Motorista &amp; Integridade de Sensores</h3>
-            <p class="section-desc">Registros sem motorista identificado (login de teclado pendente) e veículos com falha estrutural de odômetro/CAN (≥ 5 km anômalos). Clique na placa para auditar.</p>
+        <!-- KPI CARDS (4 CARDS EXECUTIVOS FOCADOS EM CONDUÇÃO E AUDITORIA) -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Motoristas Identificados</span>
+            <strong class="kpi-value" id="kpiTotalMot">--</strong>
+            <span class="kpi-foot" id="kpiElegiveis">-- elegíveis (≥ KM mínimo)</span>
           </div>
-          <span class="badge-warn" id="badgeTotalSemMot">--</span>
-        </div>
-
-        <div class="audit-metrics-grid" id="auditSemMotResumo"></div>
-
-        <div class="audit-plates-box">
-          <h4>Placas com pendência de auditoria no período (clique para abrir o Raio-X do veículo):</h4>
-          <div class="plates-chips" id="listaPlacasSemMotorista"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- ABA 2: RAIO-X INDIVIDUAL & EMISSÃO DE PDF                             -->
-    <!-- ===================================================================== -->
-    <section id="tab-raiox" class="tab-panel">
-      <div class="filter-card no-print">
-        <div class="filter-grid">
-          <div class="field field-wide">
-            <label for="raioxMotorista">Selecionar Motorista</label>
-            <select id="raioxMotorista">
-              <option value="">Escolha um motorista...</option>
-            </select>
+          <div class="kpi-card">
+            <span class="kpi-label">KM com Motorista Identificado</span>
+            <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
+            <span class="kpi-foot" id="kpiPctIdentificado">--% da rodagem rastreada</span>
           </div>
-          <div class="field">
-            <label for="raioxPlaca">Ou Auditar Placa Específica</label>
-            <select id="raioxPlaca">
-              <option value="">Todas as placas do motorista</option>
-            </select>
+          <div class="kpi-card">
+            <span class="kpi-label">Nota Média (Elegíveis)</span>
+            <strong class="kpi-value" id="kpiNotaMedia">--</strong>
+            <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
           </div>
-          <div class="field">
-            <label for="raioxInicio">Data Inicial</label>
-            <input type="date" id="raioxInicio" />
-          </div>
-          <div class="field">
-            <label for="raioxFim">Data Final</label>
-            <input type="date" id="raioxFim" />
+          <div class="kpi-card">
+            <span class="kpi-label">KM Sem Motorista Logado</span>
+            <strong class="kpi-value kpi-warn" id="kpiKmSemMotorista">--</strong>
+            <span class="kpi-foot" id="kpiPlacasSemMot">-- placas sem login</span>
           </div>
         </div>
 
-        <div class="filter-actions">
-          <label class="checkbox-inline">
-            <input type="checkbox" id="raioxIgnorarParado" checked />
-            <span>Isentar "Parado e Ligado"</span>
-          </label>
-          <div class="btn-group">
-            <button type="button" class="btn btn-primary" id="btnConsultarRaioX">Gerar Raio-X</button>
-            <button type="button" class="btn btn-outline" id="btnImprimirPdf" disabled>Imprimir / Salvar PDF</button>
+        <!-- PÓDIO TOP 3 ELEGÍVEIS -->
+        <div class="podium-section" id="podioContainer" style="display:none;">
+          <div class="section-header">
+            <h2>Destaques do Período (Elegíveis ≥ KM Mínimo)</h2>
+            <span class="badge-info" id="badgeRegraRanking">--</span>
           </div>
+          <div class="podium-grid" id="podioGrid"></div>
         </div>
-      </div>
 
-      <div id="raioxVazio" class="card empty-state">
-        <h3>Nenhum motorista ou veículo selecionado</h3>
-        <p>Selecione um motorista acima ou clique diretamente em qualquer linha da aba <strong>Ranking &amp; Auditoria</strong> para gerar a ficha individual de desempenho.</p>
-      </div>
-
-      <!-- FOLHA IMPRIMÍVEL DO RAIO-X -->
-      <div id="raioxConteudo" class="raiox-sheet" style="display:none;">
-        <div class="raiox-header">
-          <div class="rx-header-left">
-            <div class="rx-logos-row">
-              <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="rx-logo-img" onerror="this.style.display='none'" />
-              <span class="doc-tag">FICHA DE AVALIAÇÃO INDIVIDUAL DE CONDUÇÃO</span>
+        <!-- TABELA DE CLASSIFICAÇÃO DE CONDUÇÃO -->
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>Classificação Geral de Condução (Motoristas Identificados)</h2>
+              <p class="section-desc">Avaliação pura de comportamento ao volante com indicadores visuais de meta. Clique em qualquer motorista para abrir o Raio-X e emitir o PDF.</p>
             </div>
-            <h2 id="rxNomeMotorista">--</h2>
-            <p class="rx-meta" id="rxMetaMotorista">--</p>
-          </div>
-          <div class="rx-score-box">
-            <span id="rxPosicaoBadge" class="rx-rank-badge" style="display:none;">--</span>
-            <span class="rx-score-label">NOTA FINAL</span>
-            <strong class="rx-score-num" id="rxNotaFinal">--</strong>
-            <span class="rx-score-pts" id="rxPontosPremio">-- pts</span>
-          </div>
-        </div>
-
-        <div class="rx-kpis">
-          <div class="rx-mini"><span>KM Válido Auditado</span><strong id="rxKm">--</strong></div>
-          <div class="rx-mini"><span>Veículos Utilizados</span><strong id="rxPlacasQtd">--</strong></div>
-          <div class="rx-mini"><span>Nota Base (Metas)</span><strong id="rxNotaBase">--</strong></div>
-          <div class="rx-mini"><span>Descontos de Risco</span><strong id="rxDescontos">--</strong></div>
-        </div>
-
-        <!-- PAINÉIS GRÁFICOS VISUAIS (CONTA-GIROS RPM + GRÁFICO DE ROSCA) -->
-        <div id="rxPaineisVisuais"></div>
-
-        <div class="card-inner">
-          <h3>Desempenho por Indicador de Condução vs. Meta</h3>
-          <div class="bars-grid" id="rxBarrasIndicadores"></div>
-        </div>
-
-        <div class="two-cols">
-          <div class="card-inner">
-            <h3>Eventos de Risco &amp; Prevenção de Acidentes</h3>
-            <div class="events-summary" id="rxEventosResumo"></div>
-            <div id="rxAlertasPenalidade" class="penalties-box"></div>
+            <div class="table-tools-right">
+              <button type="button" class="btn btn-outline btn-sm" id="btnAbrirMetodologia">Regras de Avaliação</button>
+              <div class="search-box">
+                <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista, matrícula ou filial..." />
+              </div>
+            </div>
           </div>
 
-          <div class="card-inner">
-            <h3>Semáforo de Orientação do Instrutor</h3>
-            <div id="rxDiagnosticoIntro" class="rx-coach-intro" style="display:none;"></div>
-            <div id="rxSemaforoLista" class="rx-semaforo-grid"></div>
+          <!-- FILTROS RÁPIDOS POR FAIXA DE DESEMPENHO -->
+          <div class="tier-filter-bar" id="tierFilterBar">
+            <button type="button" class="tier-pill active" data-tier="TODOS">Todos <span id="cntTierTodos">0</span></button>
+            <button type="button" class="tier-pill" data-tier="EXCELENTE"><i class="dot-tier green"></i> Excelente (≥ 80) <span id="cntTierExcelente">0</span></button>
+            <button type="button" class="tier-pill" data-tier="REGULAR"><i class="dot-tier blue"></i> Regular (65–79) <span id="cntTierRegular">0</span></button>
+            <button type="button" class="tier-pill" data-tier="ATENCAO"><i class="dot-tier amber"></i> Atenção (50–64) <span id="cntTierAtencao">0</span></button>
+            <button type="button" class="tier-pill" data-tier="CRITICO"><i class="dot-tier red"></i> Crítico (&lt; 50) <span id="cntTierCritico">0</span></button>
           </div>
-        </div>
 
-        <div class="card-inner">
-          <h3>Resumo Consolidado de Ocorrências no Período</h3>
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table" id="tabelaRanking">
               <thead>
                 <tr>
-                  <th>Tipo de Evento</th>
-                  <th>Placa(s)</th>
-                  <th class="num">Ocorrências</th>
-                  <th class="num">Tempo Total</th>
-                  <th class="num">Pico Máx / Ref.</th>
-                  <th>Horário do Pico</th>
+                  <th>Pos.</th>
+                  <th>Motorista</th>
+                  <th class="num">KM</th>
+                  <th class="col-center">Fx. Econ.</th>
+                  <th class="col-center">Extra Econ.</th>
+                  <th class="col-center">Embalo</th>
+                  <th class="col-center">Amarela</th>
+                  <th class="col-center">Parado</th>
+                  <th class="col-center">Infrações</th>
+                  <th class="col-center th-has-tip">
+                    <span class="th-tip-wrap">
+                      <span>Nota</span>
+                      <button type="button" class="tip-icon" aria-label="Regra da Nota">i</button>
+                      <div class="tip-card" id="tipCardNota">
+                        <strong>Nota de Condução (0 a 100)</strong>
+                        <p>Composta pelos 6 pilares de condução, já descontando infrações de risco.</p>
+                      </div>
+                    </span>
+                  </th>
+                  <th class="col-center th-has-tip">
+                    <span class="th-tip-wrap">
+                      <span>Pontos</span>
+                      <button type="button" class="tip-icon" aria-label="Regra de Pontos">i</button>
+                      <div class="tip-card" id="tipCardPontos">
+                        <strong>Pontuação de Premiação</strong>
+                        <p>Proporcional à nota final: <code>(Nota ÷ 100) × Máx. Pontos</code>.</p>
+                      </div>
+                    </span>
+                  </th>
+                  <th class="col-center th-has-tip">
+                    <span class="th-tip-wrap align-right">
+                      <span>Status</span>
+                      <button type="button" class="tip-icon" aria-label="Regra de Status">i</button>
+                      <div class="tip-card" id="tipCardStatus">
+                        <strong>Situação na Rodagem</strong>
+                      </div>
+                    </span>
+                  </th>
                 </tr>
               </thead>
-              <tbody id="tbodyRxEventos"></tbody>
+              <tbody id="tbodyRanking">
+                <tr><td colspan="12" class="empty-cell">Carregando classificação...</td></tr>
+              </tbody>
             </table>
           </div>
         </div>
 
-        <div class="signatures-box">
-          <div class="sig-line">
-            <span>Instrutor / Gestão de Frotas</span>
-            <small>Cargosoft Transportes</small>
+        <!-- AUDITORIA OPERACIONAL: VEÍCULOS SEM MOTORISTA & SENSORES -->
+        <div class="card audit-card" id="cardAuditoriaSemMotorista" style="display:none;">
+          <div class="section-header">
+            <div>
+              <h3>Auditoria Operacional: Operação Sem Motorista &amp; Integridade de Sensores</h3>
+              <p class="section-desc">Registros sem motorista identificado (login de teclado pendente) e veículos com falha estrutural de odômetro/CAN (≥ 5 km anômalos). Clique na placa para auditar.</p>
+            </div>
+            <span class="badge-warn" id="badgeTotalSemMot">--</span>
           </div>
-          <div class="sig-line">
-            <span id="rxAssinaturaNome">Motorista</span>
-            <small>Ciente da avaliação e orientações</small>
+
+          <div class="audit-metrics-grid" id="auditSemMotResumo"></div>
+
+          <div class="audit-plates-box">
+            <h4>Placas com pendência de auditoria no período (clique para abrir o Raio-X do veículo):</h4>
+            <div class="plates-chips" id="listaPlacasSemMotorista"></div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ===================================================================== -->
-    <!-- ABA 3: FECHAMENTO MENSAL CONGELADO                                    -->
-    <!-- ===================================================================== -->
-    <section id="tab-fechamento" class="tab-panel">
-      <div class="card">
-        <div class="section-header">
+      <!-- ===================================================================== -->
+      <!-- ABA 2: RAIO-X INDIVIDUAL & EMISSÃO DE PDF                             -->
+      <!-- ===================================================================== -->
+      <section id="tab-raiox" class="tab-panel">
+        <div class="filter-card no-print">
+          <div class="filter-grid">
+            <div class="field field-wide">
+              <label for="raioxMotorista">Selecionar Motorista</label>
+              <select id="raioxMotorista">
+                <option value="">Escolha um motorista...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="raioxPlaca">Ou Auditar Placa Específica</label>
+              <select id="raioxPlaca">
+                <option value="">Todas as placas do motorista</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="raioxInicio">Data Inicial</label>
+              <input type="date" id="raioxInicio" />
+            </div>
+            <div class="field">
+              <label for="raioxFim">Data Final</label>
+              <input type="date" id="raioxFim" />
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="raioxIgnorarParado" checked />
+              <span>Isentar "Parado e Ligado"</span>
+            </label>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary" id="btnConsultarRaioX">Gerar Raio-X</button>
+              <button type="button" class="btn btn-outline" id="btnImprimirPdf" disabled>Imprimir / Salvar PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="raioxVazio" class="card empty-state">
+          <h3>Nenhum motorista ou veículo selecionado</h3>
+          <p>Selecione um motorista acima ou clique diretamente em qualquer linha da aba <strong>Ranking &amp; Auditoria</strong> para gerar a ficha individual de desempenho.</p>
+        </div>
+
+        <!-- FOLHA IMPRIMÍVEL DO RAIO-X -->
+        <div id="raioxConteudo" class="raiox-sheet" style="display:none;">
+          <div class="raiox-header">
+            <div class="rx-header-left">
+              <div class="rx-logos-row">
+                <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="rx-logo-img" onerror="this.style.display='none'" />
+                <span class="doc-tag">FICHA DE AVALIAÇÃO INDIVIDUAL DE CONDUÇÃO</span>
+              </div>
+              <h2 id="rxNomeMotorista">--</h2>
+              <p class="rx-meta" id="rxMetaMotorista">--</p>
+            </div>
+            <div class="rx-score-box">
+              <span id="rxPosicaoBadge" class="rx-rank-badge" style="display:none;">--</span>
+              <span class="rx-score-label">NOTA FINAL</span>
+              <strong class="rx-score-num" id="rxNotaFinal">--</strong>
+              <span class="rx-score-pts" id="rxPontosPremio">-- pts</span>
+            </div>
+          </div>
+
+          <div class="rx-kpis">
+            <div class="rx-mini"><span>KM Válido Auditado</span><strong id="rxKm">--</strong></div>
+            <div class="rx-mini"><span>Veículos Utilizados</span><strong id="rxPlacasQtd">--</strong></div>
+            <div class="rx-mini"><span>Nota Base (Metas)</span><strong id="rxNotaBase">--</strong></div>
+            <div class="rx-mini"><span>Descontos de Risco</span><strong id="rxDescontos">--</strong></div>
+          </div>
+
+          <!-- PAINÉIS GRÁFICOS VISUAIS (CONTA-GIROS RPM + GRÁFICO DE ROSCA) -->
+          <div id="rxPaineisVisuais"></div>
+
+          <div class="card-inner">
+            <h3>Desempenho por Indicador de Condução vs. Meta</h3>
+            <div class="bars-grid" id="rxBarrasIndicadores"></div>
+          </div>
+
+          <div class="two-cols">
+            <div class="card-inner">
+              <h3>Eventos de Risco &amp; Prevenção de Acidentes</h3>
+              <div class="events-summary" id="rxEventosResumo"></div>
+              <div id="rxAlertasPenalidade" class="penalties-box"></div>
+            </div>
+
+            <div class="card-inner">
+              <h3>Semáforo de Orientação do Instrutor</h3>
+              <div id="rxDiagnosticoIntro" class="rx-coach-intro" style="display:none;"></div>
+              <div id="rxSemaforoLista" class="rx-semaforo-grid"></div>
+            </div>
+          </div>
+
+          <div class="card-inner">
+            <h3>Resumo Consolidado de Ocorrências no Período</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tipo de Evento</th>
+                    <th>Placa(s)</th>
+                    <th class="num">Ocorrências</th>
+                    <th class="num">Tempo Total</th>
+                    <th class="num">Pico Máx / Ref.</th>
+                    <th>Horário do Pico</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyRxEventos"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="signatures-box">
+            <div class="sig-line">
+              <span>Instrutor / Gestão de Frotas</span>
+              <small>Cargosoft Transportes</small>
+            </div>
+            <div class="sig-line">
+              <span id="rxAssinaturaNome">Motorista</span>
+              <small>Ciente da avaliação e orientações</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- ABA 3: FECHAMENTO MENSAL CONGELADO                                    -->
+      <!-- ===================================================================== -->
+      <section id="tab-fechamento" class="tab-panel">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>Fechamento &amp; Congelamento de Competência</h2>
+              <p class="section-desc">Gera o retrato oficial do mês com a régua vigente na competência e grava os resultados definitivos para premiação.</p>
+            </div>
+          </div>
+
+          <div class="filter-grid">
+            <div class="field">
+              <label for="fechamentoMes">Competência (Mês/Ano)</label>
+              <input type="month" id="fechamentoMes" />
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button type="button" class="btn btn-primary" id="btnConsolidarMes">Consolidar e Congelar Mês</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Competências já Fechadas</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Competência</th>
+                  <th class="num">Motoristas</th>
+                  <th class="num">Elegíveis</th>
+                  <th class="num">Nota Média</th>
+                  <th>Data de Fechamento</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCompetencias">
+                <tr><td colspan="6" class="empty-cell">Carregando histórico de fechamentos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="cardDetalheFechamento" style="display:none;">
+          <div class="section-header">
+            <h3 id="tituloDetalheFechamento">Ranking Congelado</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Pos.</th>
+                  <th>Motorista</th>
+                  <th class="num">KM</th>
+                  <th class="num">Fx. Econ.</th>
+                  <th class="num">Extra Econ.</th>
+                  <th class="num">Embalo</th>
+                  <th class="num">Amarela</th>
+                  <th class="num">Parado</th>
+                  <th class="num">Descontos</th>
+                  <th class="num">Nota Final</th>
+                  <th class="num">Pontos</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyDetalheFechamento"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- ABA 4 (DIRETORIA): CENTRAL EXECUTIVA & EVOLUTIVO JAN-DEZ              -->
+      <!-- ===================================================================== -->
+      <section id="tab-executiva" class="tab-panel">
+        <div class="exec-banner">
           <div>
-            <h2>Fechamento &amp; Congelamento de Competência</h2>
-            <p class="section-desc">Gera o retrato oficial do mês com a régua vigente na competência e grava os resultados definitivos para premiação.</p>
+            <span class="exec-tag">INDICADORES ESTRATÉGICOS • DIRETORIA</span>
+            <h2>Central Executiva de Performance, Filiais &amp; Evolução Anual</h2>
+            <p>Visão gerencial consolidada por unidade KMM, distribuição da frota por faixa de desempenho, matriz mensal de notas e campeões acumulados.</p>
+          </div>
+          <div class="field" style="min-width: 140px;">
+            <label for="execAnoFiltro" style="color:#CBD5E1;">Ano Base</label>
+            <select id="execAnoFiltro">
+              <option value="2026">2026</option>
+              <option value="2027" selected>2027</option>
+            </select>
           </div>
         </div>
 
-        <div class="filter-grid">
-          <div class="field">
-            <label for="fechamentoMes">Competência (Mês/Ano)</label>
-            <input type="month" id="fechamentoMes" />
-          </div>
-          <div class="field">
-            <label>&nbsp;</label>
-            <button type="button" class="btn btn-primary" id="btnConsolidarMes">Consolidar e Congelar Mês</button>
-          </div>
-        </div>
-      </div>
+        <div id="execConteudoGrid"></div>
+      </section>
 
-      <div class="card">
-        <h3>Competências já Fechadas</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Competência</th>
-                <th class="num">Motoristas</th>
-                <th class="num">Elegíveis</th>
-                <th class="num">Nota Média</th>
-                <th>Data de Fechamento</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyCompetencias">
-              <tr><td colspan="6" class="empty-cell">Carregando histórico de fechamentos...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card" id="cardDetalheFechamento" style="display:none;">
-        <div class="section-header">
-          <h3 id="tituloDetalheFechamento">Ranking Congelado</h3>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Pos.</th>
-                <th>Motorista</th>
-                <th class="num">KM</th>
-                <th class="num">Fx. Econ.</th>
-                <th class="num">Extra Econ.</th>
-                <th class="num">Embalo</th>
-                <th class="num">Amarela</th>
-                <th class="num">Parado</th>
-                <th class="num">Descontos</th>
-                <th class="num">Nota Final</th>
-                <th class="num">Pontos</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyDetalheFechamento"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- ABA 4 (DIRETORIA): CENTRAL EXECUTIVA & EVOLUTIVO JAN-DEZ              -->
-    <!-- ===================================================================== -->
-    <section id="tab-executiva" class="tab-panel">
-      <div class="exec-banner">
-        <div>
-          <span class="exec-tag">INDICADORES ESTRATÉGICOS • DIRETORIA</span>
-          <h2>Central Executiva de Performance, Filiais &amp; Evolução Anual</h2>
-          <p>Visão gerencial consolidada por unidade KMM, distribuição da frota por faixa de desempenho, matriz mensal de notas e campeões acumulados.</p>
-        </div>
-        <div class="field" style="min-width: 140px;">
-          <label for="execAnoFiltro" style="color:#CBD5E1;">Ano Base</label>
-          <select id="execAnoFiltro">
-            <option value="2026">2026</option>
-            <option value="2027" selected>2027</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="execConteudoGrid"></div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- ABA 5 (DIRETORIA): FROTA, ECONOMIA & OPORTUNIDADE EM LITROS           -->
-    <!-- ===================================================================== -->
-    <section id="tab-economia" class="tab-panel">
-      <div class="exec-banner">
-        <div>
-          <span class="exec-tag">INTELIGÊNCIA DE DIESEL &amp; FROTA • DIRETORIA</span>
-          <h2>Eficiência por Marca/Modelo &amp; Oportunidade em Litros</h2>
-          <p>Cruzamento entre telemetria Sascar, cadastro de frota KMM (Marca, Modelo e Porte) e metas de consumo (km/l) para dimensionar litros economizados vs. desperdiçados.</p>
-        </div>
-        <div class="field" style="min-width: 170px;">
-          <label for="econMetaKml" style="color:#CBD5E1;">Meta Referência (km/l)</label>
-          <input type="number" id="econMetaKml" value="3.50" step="0.10" min="1" max="15" />
-        </div>
-      </div>
-
-      <div id="economiaConteudoGrid"></div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- ABA 6 (DIRETORIA): PARAMETRIZAÇÃO & RÉGUA DE PONTUAÇÃO                -->
-    <!-- ===================================================================== -->
-    <section id="tab-parametros" class="tab-panel">
-      <div class="card">
-        <div class="section-header">
+      <!-- ===================================================================== -->
+      <!-- ABA 5 (DIRETORIA): FROTA, ECONOMIA & OPORTUNIDADE EM LITROS           -->
+      <!-- ===================================================================== -->
+      <section id="tab-economia" class="tab-panel">
+        <div class="exec-banner">
           <div>
-            <h2>Parametrização da Régua de Avaliação (Versionada)</h2>
-            <p class="section-desc">Ao salvar uma nova configuração, a régua anterior é encerrada automaticamente e o histórico dos meses passados permanece intacto.</p>
+            <span class="exec-tag">INTELIGÊNCIA DE DIESEL &amp; FROTA • DIRETORIA</span>
+            <h2>Eficiência por Marca/Modelo &amp; Oportunidade em Litros</h2>
+            <p>Cruzamento entre telemetria Sascar, cadastro de frota KMM (Marca, Modelo e Porte) e metas de consumo (km/l) para dimensionar litros economizados vs. desperdiçados.</p>
           </div>
-          <span class="badge-info" id="badgeRegraAtivaParam">Regra Ativa: --</span>
+          <div class="field" style="min-width: 170px;">
+            <label for="econMetaKml" style="color:#CBD5E1;">Meta Referência (km/l)</label>
+            <input type="number" id="econMetaKml" value="3.50" step="0.10" min="1" max="15" />
+          </div>
         </div>
 
-        <form id="formRegra">
-          <div class="param-group">
-            <h3>1. Regras Gerais de Elegibilidade e Premiação</h3>
-            <div class="filter-grid">
-              <div class="field field-wide">
-                <label for="paramNome">Nome / Identificação da Régua</label>
-                <input type="text" id="paramNome" required />
-              </div>
-              <div class="field">
-                <label for="paramVigencia">Vigência a partir de</label>
-                <input type="date" id="paramVigencia" required />
-              </div>
-              <div class="field">
-                <label for="paramDistMin">Distância Mínima (KM)</label>
-                <input type="number" id="paramDistMin" min="0" step="10" required />
-              </div>
-              <div class="field">
-                <label for="paramNotaMin">Nota Mínima de Corte</label>
-                <input type="number" id="paramNotaMin" min="0" max="100" step="0.5" required />
-              </div>
-              <div class="field">
-                <label for="paramPontosMax">Pontuação Máxima (Nota 100)</label>
-                <input type="number" id="paramPontosMax" min="100" step="50" required />
-              </div>
+        <div id="economiaConteudoGrid"></div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- ABA 6 (DIRETORIA): PARAMETRIZAÇÃO & RÉGUA DE PONTUAÇÃO                -->
+      <!-- ===================================================================== -->
+      <section id="tab-parametros" class="tab-panel">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>Parametrização da Régua de Avaliação (Versionada)</h2>
+              <p class="section-desc">Ao salvar uma nova configuração, a régua anterior é encerrada automaticamente e o histórico dos meses passados permanece intacto.</p>
             </div>
+            <span class="badge-info" id="badgeRegraAtivaParam">Regra Ativa: --</span>
           </div>
 
-          <div class="param-group">
-            <h3>2. Metas de Condução e Pesos — 6 Pilares (Soma dos Pesos = 100 pts)</h3>
-            <div class="param-table-grid">
-              <div class="param-row">
-                <span>Faixa Econômica Total (Meta ≥ %)</span>
-                <input type="number" id="paramMetaFxEcon" step="0.5" required />
-                <span>Peso (pts)</span>
-                <input type="number" id="paramPesoFxEcon" class="peso-input" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Aproveitamento de Embalo (Meta ≥ %)</span>
-                <input type="number" id="paramMetaEmbalo" step="0.5" required />
-                <span>Peso (pts)</span>
-                <input type="number" id="paramPesoEmbalo" class="peso-input" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Faixa Extra Econômica - 1º Terço (Meta ≥ %)</span>
-                <input type="number" id="paramMetaExtraEcon" step="0.5" required />
-                <span>Peso (pts)</span>
-                <input type="number" id="paramPesoExtraEcon" class="peso-input" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Faixa Amarela c/ Aceleração - Giro Alto (Limite ≤ %)</span>
-                <input type="number" id="paramMetaAmarelaComAcel" step="0.5" required />
-                <span>Peso (pts)</span>
-                <input type="number" id="paramPesoAmarelaComAcel" class="peso-input" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Faixa Amarela s/ Aceleração - Freio Motor (Limite ≤ %)</span>
-                <input type="number" id="paramMetaAmarelaSemAcel" step="0.5" required />
-                <span>Peso (pts)</span>
-                <input type="number" id="paramPesoAmarelaSemAcel" class="peso-input" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Veículo Parado e Ligado (Limite ≤ %)</span>
-                <input type="number" id="paramMetaParado" step="0.5" required />
-                <span>Peso (pts)</span>
-                <input type="number" id="paramPesoParado" class="peso-input" step="0.5" required />
+          <form id="formRegra">
+            <div class="param-group">
+              <h3>1. Regras Gerais de Elegibilidade e Premiação</h3>
+              <div class="filter-grid">
+                <div class="field field-wide">
+                  <label for="paramNome">Nome / Identificação da Régua</label>
+                  <input type="text" id="paramNome" required />
+                </div>
+                <div class="field">
+                  <label for="paramVigencia">Vigência a partir de</label>
+                  <input type="date" id="paramVigencia" required />
+                </div>
+                <div class="field">
+                  <label for="paramDistMin">Distância Mínima (KM)</label>
+                  <input type="number" id="paramDistMin" min="0" step="10" required />
+                </div>
+                <div class="field">
+                  <label for="paramNotaMin">Nota Mínima de Corte</label>
+                  <input type="number" id="paramNotaMin" min="0" max="100" step="0.5" required />
+                </div>
+                <div class="field">
+                  <label for="paramPontosMax">Pontuação Máxima (Nota 100)</label>
+                  <input type="number" id="paramPontosMax" min="100" step="50" required />
+                </div>
               </div>
             </div>
-            <div class="peso-total-bar">
-              Soma atual dos pesos: <strong id="somaPesosLabel">100</strong> pontos
+
+            <div class="param-group">
+              <h3>2. Metas de Condução e Pesos — 6 Pilares (Soma dos Pesos = 100 pts)</h3>
+              <div class="param-table-grid">
+                <div class="param-row">
+                  <span>Faixa Econômica Total (Meta ≥ %)</span>
+                  <input type="number" id="paramMetaFxEcon" step="0.5" required />
+                  <span>Peso (pts)</span>
+                  <input type="number" id="paramPesoFxEcon" class="peso-input" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Aproveitamento de Embalo (Meta ≥ %)</span>
+                  <input type="number" id="paramMetaEmbalo" step="0.5" required />
+                  <span>Peso (pts)</span>
+                  <input type="number" id="paramPesoEmbalo" class="peso-input" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Faixa Extra Econômica - 1º Terço (Meta ≥ %)</span>
+                  <input type="number" id="paramMetaExtraEcon" step="0.5" required />
+                  <span>Peso (pts)</span>
+                  <input type="number" id="paramPesoExtraEcon" class="peso-input" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Faixa Amarela c/ Aceleração - Giro Alto (Limite ≤ %)</span>
+                  <input type="number" id="paramMetaAmarelaComAcel" step="0.5" required />
+                  <span>Peso (pts)</span>
+                  <input type="number" id="paramPesoAmarelaComAcel" class="peso-input" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Faixa Amarela s/ Aceleração - Freio Motor (Limite ≤ %)</span>
+                  <input type="number" id="paramMetaAmarelaSemAcel" step="0.5" required />
+                  <span>Peso (pts)</span>
+                  <input type="number" id="paramPesoAmarelaSemAcel" class="peso-input" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Veículo Parado e Ligado (Limite ≤ %)</span>
+                  <input type="number" id="paramMetaParado" step="0.5" required />
+                  <span>Peso (pts)</span>
+                  <input type="number" id="paramPesoParado" class="peso-input" step="0.5" required />
+                </div>
+              </div>
+              <div class="peso-total-bar">
+                Soma atual dos pesos: <strong id="somaPesosLabel">100</strong> pontos
+              </div>
             </div>
-          </div>
 
-          <div class="param-group">
-            <h3>3. Tolerância e Descontos por Eventos de Risco</h3>
-            <div class="param-table-grid">
-              <div class="param-row">
-                <span>Excesso de Velocidade (Tolerância até qtd)</span>
-                <input type="number" id="paramLimVel" min="0" required />
-                <span>Desconto (pts)</span>
-                <input type="number" id="paramDescVel" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Freada Brusca (Tolerância até qtd)</span>
-                <input type="number" id="paramLimFreada" min="0" required />
-                <span>Desconto (pts)</span>
-                <input type="number" id="paramDescFreada" step="0.5" required />
-              </div>
-              <div class="param-row">
-                <span>Aceleração Brusca / Força G (Tolerância até qtd)</span>
-                <input type="number" id="paramLimAcel" min="0" required />
-                <span>Desconto (pts)</span>
-                <input type="number" id="paramDescAcel" step="0.5" required />
+            <div class="param-group">
+              <h3>3. Tolerância e Descontos por Eventos de Risco</h3>
+              <div class="param-table-grid">
+                <div class="param-row">
+                  <span>Excesso de Velocidade (Tolerância até qtd)</span>
+                  <input type="number" id="paramLimVel" min="0" required />
+                  <span>Desconto (pts)</span>
+                  <input type="number" id="paramDescVel" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Freada Brusca (Tolerância até qtd)</span>
+                  <input type="number" id="paramLimFreada" min="0" required />
+                  <span>Desconto (pts)</span>
+                  <input type="number" id="paramDescFreada" step="0.5" required />
+                </div>
+                <div class="param-row">
+                  <span>Aceleração Brusca / Força G (Tolerância até qtd)</span>
+                  <input type="number" id="paramLimAcel" min="0" required />
+                  <span>Desconto (pts)</span>
+                  <input type="number" id="paramDescAcel" step="0.5" required />
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="form-footer">
-            <button type="submit" class="btn btn-primary">Salvar Nova Versão da Régua</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3>Histórico de Versões de Régua</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Nome da Régua</th>
-                <th>Início Vigência</th>
-                <th>Fim Vigência</th>
-                <th class="num">KM Mín.</th>
-                <th class="num">Nota Corte</th>
-                <th class="num">Pts Máx.</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyHistoricoRegras"></tbody>
-          </table>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary">Salvar Nova Versão da Régua</button>
+            </div>
+          </form>
         </div>
-      </div>
-    </section>
-  </main>
 
-  <!-- MODAL DE DESBLOQUEIO DIRETORIA -->
-  <div id="modalAcessoDiretoria" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
-    <div class="modal-box" style="max-width: 420px;" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <div>
-          <span class="doc-tag">GOVERNANÇA &amp; CONTROLE DE ACESSO</span>
-          <h3>Acesso Restrito — Diretoria</h3>
+        <div class="card">
+          <h3>Histórico de Versões de Régua</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome da Régua</th>
+                  <th>Início Vigência</th>
+                  <th>Fim Vigência</th>
+                  <th class="num">KM Mín.</th>
+                  <th class="num">Nota Corte</th>
+                  <th class="num">Pts Máx.</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyHistoricoRegras"></tbody>
+            </table>
+          </div>
         </div>
-        <button type="button" class="modal-close" id="btnFecharModalDiretoria" aria-label="Fechar">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
-          As abas <strong>Central Executiva</strong>, <strong>Frota, Economia &amp; Litros</strong> e <strong>Parâmetros &amp; Régua</strong> são exclusivas da gestão e diretoria. Informe a senha executiva para desbloquear.
-        </p>
-        <div class="field">
-          <label for="inputSenhaDiretoria">Senha Executiva</label>
-          <input type="password" id="inputSenhaDiretoria" placeholder="Digite a senha da diretoria..." />
+      </section>
+    </main>
+
+    <!-- MODAL DE METODOLOGIA & REGRAS DE AVALIAÇÃO -->
+    <div id="modalMetodologia" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalMetodologiaTitulo">
+        <div class="modal-header">
+          <div>
+            <span class="doc-tag">TRANSPARÊNCIA &amp; CRITÉRIOS TÉCNICOS</span>
+            <h3 id="modalMetodologiaTitulo">Metodologia de Avaliação e Premiação</h3>
+          </div>
+          <button type="button" class="modal-close" id="btnFecharMetodologia" aria-label="Fechar">&times;</button>
         </div>
-      </div>
-      <div class="modal-footer" style="gap:10px;">
-        <button type="button" class="btn btn-secondary" id="btnCancelarDiretoria">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btnConfirmarDiretoria">Desbloquear Abas</button>
+        <div class="modal-body" id="modalMetodologiaCorpo"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="btnEntendiMetodologia">Entendi</button>
+        </div>
       </div>
     </div>
+
+    <div id="toast" class="toast"></div>
   </div>
 
-  <!-- MODAL DE METODOLOGIA & REGRAS DE AVALIAÇÃO -->
-  <div id="modalMetodologia" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalMetodologiaTitulo">
-      <div class="modal-header">
-        <div>
-          <span class="doc-tag">TRANSPARÊNCIA &amp; CRITÉRIOS TÉCNICOS</span>
-          <h3 id="modalMetodologiaTitulo">Metodologia de Avaliação e Premiação</h3>
-        </div>
-        <button type="button" class="modal-close" id="btnFecharMetodologia" aria-label="Fechar">&times;</button>
-      </div>
-      <div class="modal-body" id="modalMetodologiaCorpo"></div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-primary" id="btnEntendiMetodologia">Entendi</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
+  <script src="login.js"></script>
   <script src="core.js"></script>
   <script src="ranking.js"></script>
   <script src="instrutor.js"></script>
