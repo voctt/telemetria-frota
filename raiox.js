@@ -2,8 +2,11 @@
 // RAIOX.JS — ABA 2: RAIO-X INDIVIDUAL, AUDITORIA DE PLACA & EMISSÃO DE PDF
 // ============================================================================
 
+let ultimaPosicaoRaioX = null;
+
 function inicializarRaioX() {
   document.getElementById('btnConsultarRaioX').addEventListener('click', () => {
+    ultimaPosicaoRaioX = null;
     consultarRaioX(true);
   });
   document.getElementById('btnImprimirPdf').addEventListener('click', () => {
@@ -11,11 +14,13 @@ function inicializarRaioX() {
   });
 }
 
-window.abrirRaioXDoRanking = function (idMotorista, placaFallback) {
+window.abrirRaioXDoRanking = function (idMotorista, placaFallback, posicaoRanking = null) {
   ativarAba('tab-raiox');
   document.getElementById('raioxInicio').value = document.getElementById('filtroInicio').value;
   document.getElementById('raioxFim').value = document.getElementById('filtroFim').value;
   document.getElementById('raioxIgnorarParado').checked = document.getElementById('chkIgnorarParado').checked;
+
+  ultimaPosicaoRaioX = posicaoRanking ? Number(posicaoRanking) : null;
 
   const selMot = document.getElementById('raioxMotorista');
   const selPlaca = document.getElementById('raioxPlaca');
@@ -31,6 +36,27 @@ window.abrirRaioXDoRanking = function (idMotorista, placaFallback) {
   consultarRaioX(false);
 };
 
+async function buscarPosicaoNoRanking(idMotorista, inicio, fim, ignorarParado) {
+  if (!idMotorista || Number(idMotorista) <= 0) return null;
+  try {
+    const rankData = await apiGet(
+      {
+        acao: 'ranking',
+        inicio,
+        fim,
+        ignorar_parado: ignorarParado
+      },
+      false,
+      false
+    );
+    const lista = rankData?.ranking || [];
+    const encontrado = lista.find((r) => Number(r.id_motorista) === Number(idMotorista));
+    return encontrado ? Number(encontrado.posicao) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function consultarRaioX(forcarAtualizacao = false) {
   const idMotorista = document.getElementById('raioxMotorista').value;
   const placa = document.getElementById('raioxPlaca').value;
@@ -44,18 +70,23 @@ async function consultarRaioX(forcarAtualizacao = false) {
   }
 
   try {
-    const data = await apiGet(
-      {
-        acao: 'raio_x',
-        idMotorista: idMotorista || undefined,
-        placa: placa || undefined,
-        inicio,
-        fim,
-        ignorar_parado: ignorarParado
-      },
-      true,
-      forcarAtualizacao
-    );
+    const [data, posicaoResolvida] = await Promise.all([
+      apiGet(
+        {
+          acao: 'raio_x',
+          idMotorista: idMotorista || undefined,
+          placa: placa || undefined,
+          inicio,
+          fim,
+          ignorar_parado: ignorarParado
+        },
+        true,
+        forcarAtualizacao
+      ),
+      ultimaPosicaoRaioX !== null
+        ? Promise.resolve(ultimaPosicaoRaioX)
+        : buscarPosicaoNoRanking(idMotorista, inicio, fim, ignorarParado)
+    ]);
 
     if (!data.encontrado) {
       document.getElementById('raioxConteudo').style.display = 'none';
@@ -65,13 +96,22 @@ async function consultarRaioX(forcarAtualizacao = false) {
       return;
     }
 
-    renderizarRaioX(data, placa);
+    renderizarRaioX(data, placa, posicaoResolvida, ignorarParado === '1');
   } catch (err) {
     mostrarToast(`Erro ao gerar Raio-X: ${err.message}`);
   }
 }
 
-function renderizarRaioX(data, placaFiltro = '') {
+function formatarDuracaoCompacta(segundos) {
+  const seg = Math.round(Number(segundos) || 0);
+  if (seg <= 0) return '--';
+  if (seg < 60) return `${seg}s`;
+  const min = Math.floor(seg / 60);
+  const restoSeg = seg % 60;
+  return restoSeg > 0 ? `${min}m ${restoSeg}s` : `${min}m`;
+}
+
+function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarParado = true) {
   document.getElementById('raioxVazio').style.display = 'none';
   document.getElementById('raioxConteudo').style.display = 'block';
   document.getElementById('btnImprimirPdf').disabled = false;
@@ -83,7 +123,10 @@ function renderizarRaioX(data, placaFiltro = '') {
   const ev = av.eventos_risco;
   const regra = data.regra_aplicada;
   const placasLista = mot.placas_utilizadas || [];
-  const placasAnormais = mot.placas_km_anormal || [];
+
+  // Remove qualquer banner técnico residual caso exista
+  const bannerAntigo = document.getElementById('rxBannerAnomalia');
+  if (bannerAntigo) bannerAntigo.remove();
 
   const isSemCondutor = Number(mot.id_motorista) === 0;
   const tituloPrincipal =
@@ -115,32 +158,20 @@ function renderizarRaioX(data, placaFiltro = '') {
   document.getElementById('rxNotaFinal').textContent = fmtNum(pt.nota_final, 1);
   document.getElementById('rxPontosPremio').textContent = `${fmtInt(pt.pontos_premiacao)} pts`;
 
-  // Banner de auditoria técnica caso haja falha estrutural (>= 5 km) de odômetro/CAN
-  const sheetEl = document.getElementById('raioxConteudo');
-  const bannerAntigo = document.getElementById('rxBannerAnomalia');
-  if (bannerAntigo) bannerAntigo.remove();
-
-  if (av.km_anormal) {
-    const diagnosticoSensor =
-      av.tipo_anomalia_km === 'VELOCIDADE_IMPOSSIVEL'
-        ? `pulso de velocidade fisicamente impossível (pico de <strong>${fmtNum(av.vel_max_trecho_kmh, 0)} km/h</strong>, totalizando <strong>${fmtNum(av.km_anormal_descartado, 1)} km</strong> isolados)`
-        : `salto de hodômetro / falha de leitura na rede CAN (totalizando <strong>${fmtNum(av.km_anormal_descartado, 1)} km</strong> isolados do KM válido)`;
-
-    const banner = document.createElement('div');
-    banner.id = 'rxBannerAnomalia';
-    banner.className = 'rx-anomaly-banner';
-    banner.innerHTML =
-      `<strong>AUDITORIA DE SENSOR — KM ANORMAL ISOLADO:</strong> O rastreador da(s) placa(s) ` +
-      `<strong>${placasAnormais.join(', ') || '--'}</strong> registrou ${diagnosticoSensor}. ` +
-      `Os tempos de condução permanecem íntegros e <strong>a nota do motorista não foi penalizada</strong>.`;
-    const headerEl = sheetEl.querySelector('.raiox-header');
-    headerEl.insertAdjacentElement('afterend', banner);
+  // Badge de colocação no ranking dentro da caixa de nota final
+  const badgePosEl = document.getElementById('rxPosicaoBadge');
+  if (badgePosEl) {
+    if (!isSemCondutor && posicaoRanking && Number(posicaoRanking) > 0) {
+      const posNum = Number(posicaoRanking);
+      badgePosEl.style.display = 'inline-block';
+      badgePosEl.className = `rx-rank-badge ${posNum === 1 ? 'top1' : posNum === 2 ? 'top2' : posNum === 3 ? 'top3' : ''}`;
+      badgePosEl.textContent = `#${posNum}º no Ranking`;
+    } else {
+      badgePosEl.style.display = 'none';
+    }
   }
 
-  document.getElementById('rxKm').innerHTML = av.km_anormal
-    ? `<span class="km-cell-wrap">${fmtNum(av.km_rodado, 1)} km <span class="badge-km-anormal-mini">${fmtNum(av.km_anormal_descartado, 0)} km isolado</span></span>`
-    : `${fmtNum(av.km_rodado, 1)} km`;
-
+  document.getElementById('rxKm').textContent = `${fmtNum(av.km_rodado, 1)} km`;
   document.getElementById('rxPlacasQtd').textContent =
     placasLista.length > 0 ? `${placasLista.length} (${placasLista.slice(0, 2).join(', ')})` : '--';
   document.getElementById('rxNotaBase').textContent = `${fmtNum(pt.nota_base, 1)} pts`;
@@ -233,8 +264,29 @@ function renderizarRaioX(data, placaFiltro = '') {
     .map((a) => `<div>&bull; ${a}</div>`)
     .join('');
 
-  const pos = data.diagnostico_instrutor?.pontos_positivos || [];
-  const imp = data.diagnostico_instrutor?.pontos_melhoria || [];
+  // Diagnóstico personalizado gerado pelo motor instrutor.js no frontend
+  const boletim =
+    typeof gerarBoletimInstrutorPersonalizado === 'function'
+      ? gerarBoletimInstrutorPersonalizado(data, ignorarParado, posicaoRanking)
+      : {
+          saudacao: '',
+          resumo_geral: '',
+          pontos_positivos: data.diagnostico_instrutor?.pontos_positivos || [],
+          pontos_melhoria: data.diagnostico_instrutor?.pontos_melhoria || []
+        };
+
+  const introDiagEl = document.getElementById('rxDiagnosticoIntro');
+  if (introDiagEl) {
+    if (boletim.saudacao || boletim.resumo_geral) {
+      introDiagEl.style.display = 'block';
+      introDiagEl.innerHTML = `<strong>${boletim.saudacao}</strong> ${boletim.resumo_geral}`;
+    } else {
+      introDiagEl.style.display = 'none';
+    }
+  }
+
+  const pos = boletim.pontos_positivos || [];
+  const imp = boletim.pontos_melhoria || [];
 
   document.getElementById('rxPontosPositivos').innerHTML =
     pos.length > 0 ? pos.map((p) => `<li>${p}</li>`).join('') : '<li>Nenhum destaque acima da meta no período.</li>';
@@ -242,22 +294,28 @@ function renderizarRaioX(data, placaFiltro = '') {
   document.getElementById('rxPontosMelhoria').innerHTML =
     imp.length > 0 ? imp.map((p) => `<li>${p}</li>`).join('') : '<li>Todos os indicadores operacionais dentro da meta!</li>';
 
-  const listaEv = data.historico_infracoes || [];
+  // Resumo agrupado de ocorrências (enxuto em 1 linha por tipo de evento)
+  const listaEvBruta = data.historico_infracoes || [];
+  const resumoEv =
+    typeof agruparEventosParaResumoRaioX === 'function'
+      ? agruparEventosParaResumoRaioX(listaEvBruta)
+      : [];
+
   document.getElementById('tbodyRxEventos').innerHTML =
-    listaEv.length > 0
-      ? listaEv
-          .slice(0, 50)
+    resumoEv.length > 0
+      ? resumoEv
           .map(
-            (e) => `
+            (r) => `
           <tr>
-            <td>${e.data_posicao}</td>
-            <td>${e.placa || '--'}</td>
-            <td>${e.descricao_evento || e.id_evento}</td>
-            <td class="num">${e.tempo_duracao_seg ? `${e.tempo_duracao_seg}s` : '--'}</td>
-            <td class="num">${e.velocidade_maxima ? `${e.velocidade_maxima} / ${e.velocidade_referencia || '-'} km/h` : '--'}</td>
+            <td><strong>${r.descricao_evento}</strong></td>
+            <td>${r.placas.join(', ') || '--'}</td>
+            <td class="num"><strong>${fmtInt(r.quantidade)}x</strong></td>
+            <td class="num">${formatarDuracaoCompacta(r.duracao_total_seg)}</td>
+            <td class="num">${r.velocidade_maxima ? `${r.velocidade_maxima} / ${r.velocidade_referencia || '-'} km/h` : '--'}</td>
+            <td>${r.pior_data_hora}</td>
           </tr>
         `
           )
           .join('')
-      : '<tr><td colspan="5" class="empty-cell">Nenhuma infração consolidada registrada no período.</td></tr>';
+      : '<tr><td colspan="6" class="empty-cell">Nenhuma ocorrência registrada no período.</td></tr>';
 }
