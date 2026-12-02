@@ -332,8 +332,9 @@ function renderizarPodio(lista) {
   grid.innerHTML = ordemOlimpica
     .map(({ motorista: m, pos, label }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
+      const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
       return `
-        <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
+        <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
           <div class="podium-medal-row">
             ${obterSvgTrofeuMedalha(pos)}
             <span class="podium-medal medal-tag-${pos}">${label}</span>
@@ -388,8 +389,8 @@ function renderizarTabelaRanking(lista) {
       const pt = m.pontuacao;
       const totalInf = (ev.excesso_velocidade || 0) + (ev.freada_brusca || 0) + (ev.aceleracao_brusca || 0);
       const metaKmm = formatarMetaMotoristaKmm(m);
+      const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
 
-      // Semáforo do Status: Verde (Elegível) | Vermelho (Abaixo Meta) | Cinza (< KM Mínimo)
       let statusHtml = '<span class="pill pill-neutral">&lt; KM Mínimo</span>';
       if (pt.atingiu_km_minimo) {
         statusHtml = pt.elegivel_premiacao
@@ -397,7 +398,6 @@ function renderizarTabelaRanking(lista) {
           : '<span class="pill pill-danger">Abaixo Meta</span>';
       }
 
-      // Micro-tag discreta ANTES do valor de KM válido para manter alinhamento vertical perfeito
       const placasBugadas = (m.placas_km_anormal || []).join(', ');
       const kmErrado = Number(m.km_anormal_descartado || 0);
       const detalheCausa =
@@ -419,7 +419,7 @@ function renderizarTabelaRanking(lista) {
       const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(ind.faixa_amarela_pct, 1)}% (c/ Aceleração: ${fmtNum(ind.faixa_amarela_com_acel_pct ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(ind.faixa_amarela_sem_acel_pct ?? 0, 1)}%)`;
 
       return `
-        <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
+        <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
           <td><strong>#${m.posicao}</strong></td>
           <td>
             <strong>${m.nome_motorista}</strong>
@@ -445,7 +445,6 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
   const card = document.getElementById('cardAuditoriaSemMotorista');
   const temSemMot = semMot && Number(semMot.km_rodado || 0) > 0;
 
-  // Coleta apenas placas com falha estrutural relevante (>= 5 km, já filtrada pelo Worker)
   const placasAnormaisSet = new Set();
   let kmAnormalTotal = 0;
 
@@ -507,7 +506,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
     chipsHtml += placasAnormaisLista
       .map(
         (placa) =>
-          `<button type="button" class="plate-chip danger" title="Falha estrutural de odômetro/CAN (≥ 5 km) — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa} • KM ANORMAL</button>`
+          `<button type="button" class="plate-chip danger" title="Falha estrutural de odômetro/CAN (≥ 5 km) — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}', null, '')">${placa} • KM ANORMAL</button>`
       )
       .join('');
   }
@@ -516,7 +515,7 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado) {
       .sort()
       .map(
         (placa) =>
-          `<button type="button" class="plate-chip" title="Rodou sem login de motorista — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}')">${placa}</button>`
+          `<button type="button" class="plate-chip" title="Rodou sem login de motorista — clique para auditar" onclick="abrirRaioXDoRanking(0, '${placa}', null, '')">${placa}</button>`
       )
       .join('');
   }
