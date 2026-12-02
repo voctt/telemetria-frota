@@ -1,9 +1,112 @@
 // ============================================================================
-// CORE.JS — INFRAESTRUTURA COMPARTILHADA, CACHE DE SESSÃO E NAVEGAÇÃO
+// CORE.JS — INFRAESTRUTURA COMPARTILHADA, CACHE DE SESSÃO E GOVERNANÇA DE ABAS
 // ============================================================================
 
 const API_BASE = 'https://api-telemetria-sascar.klapowsko.workers.dev';
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de cache na sessão para navegação instantânea
+const CHAVE_SESSAO_DIRETORIA = 'voctt_telemetria_diretoria_ok';
+const SENHA_EXECUTIVA_PADRAO = 'CARGOSOFT2027';
+
+let abaPendenteDesbloqueio = null;
+
+function isAcessoDiretoriaLiberado() {
+  try {
+    return sessionStorage.getItem(CHAVE_SESSAO_DIRETORIA) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+function definirAcessoDiretoria(liberado) {
+  try {
+    if (liberado) {
+      sessionStorage.setItem(CHAVE_SESSAO_DIRETORIA, '1');
+    } else {
+      sessionStorage.removeItem(CHAVE_SESSAO_DIRETORIA);
+    }
+  } catch (_) {}
+  atualizarEstadoVisualAbasDiretoria();
+}
+
+function atualizarEstadoVisualAbasDiretoria() {
+  const liberado = isAcessoDiretoriaLiberado();
+  const btnPerfil = document.getElementById('btnAlternarPerfilDiretoria');
+  const roleIcon = document.getElementById('roleIcon');
+  const roleTexto = document.getElementById('roleTexto');
+
+  if (btnPerfil && roleIcon && roleTexto) {
+    if (liberado) {
+      btnPerfil.className = 'role-pill role-diretoria';
+      roleIcon.textContent = '🔓';
+      roleTexto.textContent = 'Perfil: Diretoria';
+    } else {
+      btnPerfil.className = 'role-pill role-operacional';
+      roleIcon.textContent = '🔒';
+      roleTexto.textContent = 'Perfil: Operacional';
+    }
+  }
+
+  document.querySelectorAll('.tab-btn[data-restrita="1"]').forEach((btn) => {
+    const ico = btn.querySelector('.tab-lock-ico');
+    if (liberado) {
+      btn.classList.remove('locked');
+      if (ico) ico.textContent = '🔓';
+    } else {
+      btn.classList.add('locked');
+      if (ico) ico.textContent = '🔒';
+    }
+  });
+
+  // Se bloqueou enquanto estava em uma aba restrita, retorna para o Ranking
+  if (!liberado) {
+    const abaAtiva = document.querySelector('.tab-btn.active');
+    if (abaAtiva && abaAtiva.dataset.restrita === '1') {
+      ativarAba('tab-ranking');
+    }
+  }
+}
+
+function abrirModalDesbloqueioDiretoria(tabDestino = null) {
+  abaPendenteDesbloqueio = tabDestino;
+  const modal = document.getElementById('modalAcessoDiretoria');
+  const input = document.getElementById('inputSenhaDiretoria');
+  if (!modal) return;
+  if (input) input.value = '';
+  modal.style.display = 'flex';
+  modal.setAttribute('aria-hidden', 'false');
+  setTimeout(() => input?.focus(), 60);
+}
+
+function fecharModalDesbloqueioDiretoria() {
+  const modal = document.getElementById('modalAcessoDiretoria');
+  if (!modal) return;
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden', 'true');
+  abaPendenteDesbloqueio = null;
+}
+
+function confirmarDesbloqueioDiretoria() {
+  const input = document.getElementById('inputSenhaDiretoria');
+  const digitado = String(input?.value || '').trim().toUpperCase();
+  if (!digitado) {
+    mostrarToast('Informe a senha executiva para liberar as abas restritas.');
+    return;
+  }
+  if (digitado !== SENHA_EXECUTIVA_PADRAO) {
+    mostrarToast('Senha executiva incorreta.');
+    input?.focus();
+    return;
+  }
+
+  const destino = abaPendenteDesbloqueio;
+  definirAcessoDiretoria(true);
+  fecharModalDesbloqueioDiretoria();
+  mostrarToast('Acesso Diretoria desbloqueado com sucesso.');
+
+  if (destino) {
+    navegarParaAba(destino);
+  }
+}
 
 function obterDatasMesAtual() {
   const agora = new Date();
@@ -133,19 +236,60 @@ function ativarAba(tabId) {
   });
 }
 
+function navegarParaAba(target) {
+  ativarAba(target);
+  if (target === 'tab-fechamento' && typeof carregarCompetenciasFechadas === 'function') {
+    carregarCompetenciasFechadas();
+  }
+  if (target === 'tab-parametros' && typeof carregarRegras === 'function') {
+    carregarRegras();
+  }
+  if (target === 'tab-executiva' && typeof renderizarCentralExecutiva === 'function') {
+    renderizarCentralExecutiva();
+  }
+  if (target === 'tab-economia' && typeof renderizarAbaEconomia === 'function') {
+    renderizarAbaEconomia();
+  }
+}
+
 function configurarNavegacaoAbas() {
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
-      ativarAba(target);
-      if (target === 'tab-fechamento' && typeof carregarCompetenciasFechadas === 'function') {
-        carregarCompetenciasFechadas();
+      const restrita = btn.dataset.restrita === '1';
+
+      if (restrita && !isAcessoDiretoriaLiberado()) {
+        abrirModalDesbloqueioDiretoria(target);
+        return;
       }
-      if (target === 'tab-parametros' && typeof carregarRegras === 'function') {
-        carregarRegras();
-      }
+
+      navegarParaAba(target);
     });
   });
+
+  const btnPerfil = document.getElementById('btnAlternarPerfilDiretoria');
+  if (btnPerfil) {
+    btnPerfil.addEventListener('click', () => {
+      if (isAcessoDiretoriaLiberado()) {
+        definirAcessoDiretoria(false);
+        mostrarToast('Modo Operacional ativado: abas da Diretoria bloqueadas.');
+      } else {
+        abrirModalDesbloqueioDiretoria(null);
+      }
+    });
+  }
+
+  document.getElementById('btnFecharModalDiretoria')?.addEventListener('click', fecharModalDesbloqueioDiretoria);
+  document.getElementById('btnCancelarDiretoria')?.addEventListener('click', fecharModalDesbloqueioDiretoria);
+  document.getElementById('btnConfirmarDiretoria')?.addEventListener('click', confirmarDesbloqueioDiretoria);
+  document.getElementById('inputSenhaDiretoria')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      confirmarDesbloqueioDiretoria();
+    }
+  });
+
+  atualizarEstadoVisualAbasDiretoria();
 }
 
 async function carregarBaseInicial() {
@@ -203,6 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (typeof inicializarRaioX === 'function') inicializarRaioX();
   if (typeof inicializarFechamento === 'function') inicializarFechamento();
   if (typeof inicializarParametros === 'function') inicializarParametros();
+  if (typeof inicializarExecutiva === 'function') inicializarExecutiva();
 
   await carregarBaseInicial();
   if (typeof carregarRanking === 'function') await carregarRanking(false);
