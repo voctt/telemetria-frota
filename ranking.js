@@ -367,47 +367,78 @@ function renderizarConteudoModalMetodologia(regra) {
   `;
 }
 
+// Ícone SVG exclusivo: Volante de Caminhão (4 raios) ao fundo + Troféu em destaque
 function obterSvgTrofeuMedalha(posicao) {
-  if (posicao === 1) {
-    return `
-      <div class="podium-trophy trophy-gold" title="1º Lugar • Medalha de Ouro">
-        <svg viewBox="0 0 64 64" width="50" height="50" fill="none">
-          <circle cx="32" cy="32" r="30" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5"/>
-          <path d="M22 18H42V27C42 32.5228 37.5228 37 32 37C26.4772 37 22 32.5228 22 27V18Z" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
-          <path d="M22 21H17C17 26 19.5 29 22.5 29.5" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M42 21H47C47 26 44.5 29 41.5 29.5" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
-          <rect x="29" y="37" width="6" height="7" fill="#D97706"/>
-          <rect x="23" y="44" width="18" height="4" rx="2" fill="#B45309"/>
-          <text x="32" y="29" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="Inter, sans-serif">1º</text>
-        </svg>
-      </div>
-    `;
-  }
-  if (posicao === 2) {
-    return `
-      <div class="podium-trophy trophy-silver" title="2º Lugar • Medalha de Prata">
-        <svg viewBox="0 0 64 64" width="40" height="40" fill="none">
-          <circle cx="32" cy="32" r="29" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2.5"/>
-          <path d="M23 19H41V27C41 31.9706 36.9706 36 32 36C27.0294 36 23 31.9706 23 27V19Z" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
-          <path d="M23 22H18.5C18.5 26.5 20.5 29 23.5 29.5" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M41 22H45.5C45.5 26.5 43.5 29 40.5 29.5" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
-          <rect x="29.5" y="36" width="5" height="6.5" fill="#64748B"/>
-          <rect x="24" y="42.5" width="16" height="3.8" rx="1.9" fill="#475569"/>
-          <text x="32" y="29.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Inter, sans-serif">2º</text>
-        </svg>
-      </div>
-    `;
-  }
+  const configs = {
+    1: {
+      size: 62,
+      titulo: '1º Lugar • Volante de Ouro',
+      classe: 'trophy-gold',
+      bgFill: '#FEF3C7',
+      bgStroke: '#F59E0B',
+      wheelStroke: '#D97706',
+      wheelHub: '#FDE68A',
+      cupFill: '#F59E0B',
+      cupStroke: '#92400E',
+      baseFill: '#78350F',
+      num: '1º'
+    },
+    2: {
+      size: 50,
+      titulo: '2º Lugar • Volante de Prata',
+      classe: 'trophy-silver',
+      bgFill: '#F1F5F9',
+      bgStroke: '#94A3B8',
+      wheelStroke: '#64748B',
+      wheelHub: '#E2E8F0',
+      cupFill: '#94A3B8',
+      cupStroke: '#334155',
+      baseFill: '#1E293B',
+      num: '2º'
+    },
+    3: {
+      size: 48,
+      titulo: '3º Lugar • Volante de Bronze',
+      classe: 'trophy-bronze',
+      bgFill: '#FFEDD5',
+      bgStroke: '#D97706',
+      wheelStroke: '#B45309',
+      wheelHub: '#FED7AA',
+      cupFill: '#C26D2D',
+      cupStroke: '#7C2D12',
+      baseFill: '#431407',
+      num: '3º'
+    }
+  };
+
+  const c = configs[posicao] || configs[3];
+
   return `
-    <div class="podium-trophy trophy-bronze" title="3º Lugar • Medalha de Bronze">
-      <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
-        <circle cx="32" cy="32" r="29" fill="#FFEDD5" stroke="#D97706" stroke-width="2.5"/>
-        <path d="M23 19H41V27C41 31.9706 36.9706 36 32 36C27.0294 36 23 31.9706 23 27V19Z" fill="#C26D2D" stroke="#7C2D12" stroke-width="2"/>
-        <path d="M23 22H18.5C18.5 26.5 20.5 29 23.5 29.5" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M41 22H45.5C45.5 26.5 43.5 29 40.5 29.5" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/>
-        <rect x="29.5" y="36" width="5" height="6.5" fill="#9A3412"/>
-        <rect x="24" y="42.5" width="16" height="3.8" rx="1.9" fill="#7C2D12"/>
-        <text x="32" y="29.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Inter, sans-serif">3º</text>
+    <div class="podium-trophy ${c.classe}" title="${c.titulo}">
+      <svg viewBox="0 0 72 72" width="${c.size}" height="${c.size}" fill="none">
+        <!-- Selo Circular -->
+        <circle cx="36" cy="36" r="34" fill="${c.bgFill}" stroke="${c.bgStroke}" stroke-width="2.2"/>
+
+        <!-- Volante de Caminhão (4 raios pesados) ao fundo -->
+        <g opacity="0.46">
+          <circle cx="36" cy="36" r="24" stroke="${c.wheelStroke}" stroke-width="4.2"/>
+          <circle cx="36" cy="36" r="7.5" fill="${c.wheelHub}" stroke="${c.wheelStroke}" stroke-width="2.5"/>
+          <!-- 4 raios estilo volante pesado -->
+          <line x1="13.5" y1="31" x2="29" y2="34.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="58.5" y1="31" x2="43" y2="34.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="21" y1="53" x2="31.5" y2="41.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="51" y1="53" x2="40.5" y2="41.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Troféu em Primeiro Plano -->
+        <path d="M24 19H48V30C48 36.6274 42.6274 42 36 42C29.3726 42 24 36.6274 24 30V19Z" fill="${c.cupFill}" stroke="${c.cupStroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M24 22.5H18.5C18.5 28.5 21 32 24.5 32.8" stroke="${c.cupStroke}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M48 22.5H53.5C53.5 28.5 51 32 47.5 32.8" stroke="${c.cupStroke}" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Haste e Base do Troféu -->
+        <rect x="33" y="42" width="6" height="8" fill="${c.cupStroke}"/>
+        <path d="M27 50H45L47 54.5H25L27 50Z" fill="${c.baseFill}"/>
+        <!-- Número da Colocação na Taça -->
+        <text x="36" y="33.5" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" font-family="Inter, sans-serif">${c.num}</text>
       </svg>
     </div>
   `;
@@ -431,9 +462,9 @@ function renderizarPodio(lista) {
   if (splitGrid) splitGrid.classList.remove('no-podium');
 
   const ordemOlimpica = [];
-  if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: '2º Lugar • Prata' });
-  if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: '1º Lugar • Ouro' });
-  if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: '3º Lugar • Bronze' });
+  if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: 'Volante de Prata' });
+  if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: 'Volante de Ouro' });
+  if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: 'Volante de Bronze' });
 
   grid.innerHTML = ordemOlimpica
     .map(({ motorista: m, pos, label }) => {
