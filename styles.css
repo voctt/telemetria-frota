@@ -354,7 +354,7 @@ input:focus, select:focus {
   color: var(--text-muted);
 }
 
-/* PÓDIO OLÍMPICO (PRATA ESQUERDA | OURO CENTRO MAIS ALTO | BRONZE DIREITA) */
+/* PÓDIO OLÍMPICO */
 .podium-section {
   margin-bottom: 24px;
 }
@@ -736,7 +736,7 @@ input:focus, select:focus {
 .dot-leg.red { background: #EF4444; }
 .dot-leg.gray { background: #94A3B8; }
 
-/* TAG DISCRETA DE KM ANORMAL (ANTES DO NÚMERO PARA MANTER ALINHAMENTO VERTICAL) */
+/* TAG DISCRETA DE KM ANORMAL */
 .km-cell-wrap {
   display: inline-flex;
   align-items: center;
@@ -772,21 +772,6 @@ input:focus, select:focus {
   height: 5px;
   border-radius: 50%;
   background: #EA580C;
-}
-
-.rx-anomaly-banner {
-  background: var(--danger-bg);
-  border: 1px solid #FCA5A5;
-  border-left: 4px solid #DC2626;
-  color: #7F1D1D;
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  font-size: 12.5px;
-}
-
-.rx-anomaly-banner strong {
-  color: var(--danger);
 }
 
 /* BLOCO DE AUDITORIA SEM MOTORISTA & SENSORES */
@@ -1096,6 +1081,130 @@ input:focus, select:focus {
   font-weight: 700;
 }
 
+/* PAINÉIS GRÁFICOS VISUAIS (CONTA-GIROS + ROSCA) */
+.rx-visuals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rx-visual-card {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.rx-visual-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.rx-visual-title strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.rx-visual-title span {
+  font-size: 11px;
+  color: var(--text-light);
+}
+
+.rx-gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rx-gauge-svg {
+  width: 230px;
+  max-width: 100%;
+  height: auto;
+}
+
+.rx-zone-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+  margin-top: -2px;
+  margin-bottom: 10px;
+}
+
+.rx-rpm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.rx-rpm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rx-rpm-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.rx-donut-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.rx-donut-svg {
+  width: 124px;
+  height: 124px;
+  flex-shrink: 0;
+}
+
+.rx-donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rx-donut-leg-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.rx-donut-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rx-donut-name {
+  flex: 1;
+}
+
+.rx-donut-leg-row strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
 .card-inner {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -1200,6 +1309,7 @@ input:focus, select:focus {
   display: none;
 }
 
+/* SEMÁFORO DE ORIENTAÇÃO DO INSTRUTOR */
 .rx-coach-intro {
   background: var(--primary-soft);
   border-left: 3px solid var(--primary);
@@ -1211,30 +1321,80 @@ input:focus, select:focus {
   line-height: 1.5;
 }
 
-.diag-block {
-  margin-bottom: 12px;
+.rx-semaforo-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.diag-block:last-child {
-  margin-bottom: 0;
+.rx-sem-card {
+  border-radius: 7px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
 }
 
-.diag-block h4 {
+.rx-sem-card.sem-verde {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+  border-left-color: #16A34A;
+}
+
+.rx-sem-card.sem-amarelo {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+  border-left-color: #D97706;
+}
+
+.rx-sem-card.sem-vermelho {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  border-left-color: #DC2626;
+}
+
+.rx-sem-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+}
+
+.rx-sem-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sem-verde .rx-sem-dot { background: #16A34A; }
+.sem-amarelo .rx-sem-dot { background: #D97706; }
+.sem-vermelho .rx-sem-dot { background: #DC2626; }
+
+.rx-sem-head strong {
   font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
+  color: var(--text-main);
+  flex: 1;
+}
+
+.rx-sem-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+}
+
+.sem-verde .rx-sem-badge { background: #DCFCE7; color: #15803D; }
+.sem-amarelo .rx-sem-badge { background: #FEF3C7; color: #B45309; }
+.sem-vermelho .rx-sem-badge { background: #FEE2E2; color: #B91C1C; }
+
+.rx-sem-card p {
+  font-size: 12px;
   color: var(--text-muted);
-  margin-bottom: 6px;
-}
-
-.diag-list {
-  padding-left: 18px;
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.diag-list li {
-  margin-bottom: 6px;
+  line-height: 1.45;
+  padding-left: 16px;
 }
 
 .signatures-box {
@@ -1474,7 +1634,7 @@ input:focus, select:focus {
     box-shadow: none;
     padding: 0;
   }
-  .card-inner, .rx-mini, .bar-item {
+  .card-inner, .rx-mini, .bar-item, .rx-visual-card, .rx-sem-card {
     break-inside: avoid;
   }
 }
@@ -1496,4 +1656,5 @@ input:focus, select:focus {
   .field-wide { grid-column: span 1; }
   .param-row { grid-template-columns: 1fr 1fr; }
   .signatures-box { grid-template-columns: 1fr; gap: 28px; }
+  .rx-donut-body { flex-direction: column; align-items: flex-start; }
 }
