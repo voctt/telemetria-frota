@@ -29,6 +29,20 @@ function fmtInt(valor) {
   return Math.round(Number(valor || 0)).toLocaleString('pt-BR');
 }
 
+function formatarFilialCurta(filial) {
+  const limpa = String(filial || '').trim();
+  if (!limpa || limpa === 'SEM FILIAL VINCULADA') return 'Sem Filial';
+  return limpa.replace(/^CARGOSOFT\s*-\s*/i, '').trim();
+}
+
+function formatarMetaMotoristaKmm(m) {
+  const partes = [];
+  if (m?.matricula_kmm) partes.push(`Mat. ${m.matricula_kmm}`);
+  const filialCurta = formatarFilialCurta(m?.filial_kmm);
+  if (filialCurta && filialCurta !== 'Sem Filial') partes.push(filialCurta);
+  return partes.join(' • ');
+}
+
 function mostrarToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
@@ -152,6 +166,13 @@ async function carregarBaseInicial() {
     const frotaTotal = statusData?.resumo_armazenamento?.veiculos_frota_telemetria || 0;
     document.getElementById('statusTexto').textContent = `Base Online • ${frotaTotal} veículos ativos`;
 
+    const selFilial = document.getElementById('filtroFilial');
+    if (selFilial) {
+      (filtrosData.filiais || []).forEach((filial) => {
+        selFilial.add(new Option(formatarFilialCurta(filial), filial));
+      });
+    }
+
     const selPlaca = document.getElementById('filtroPlaca');
     const selRxPlaca = document.getElementById('raioxPlaca');
     (filtrosData.veiculos || []).forEach((v) => {
@@ -163,7 +184,12 @@ async function carregarBaseInicial() {
 
     const selRxMot = document.getElementById('raioxMotorista');
     (filtrosData.motoristas || []).forEach((m) => {
-      selRxMot.add(new Option(m.nome, m.id_motorista));
+      const meta = formatarMetaMotoristaKmm(m);
+      const label = meta ? `${m.nome} (${meta})` : m.nome;
+      const opt = new Option(label, m.id_motorista);
+      if (m.matricula_kmm) opt.dataset.matricula = m.matricula_kmm;
+      if (m.filial_kmm) opt.dataset.filial = m.filial_kmm;
+      selRxMot.add(opt);
     });
   } catch (err) {
     document.getElementById('statusTexto').textContent = 'Erro de conexão com Worker';
