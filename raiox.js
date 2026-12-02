@@ -260,23 +260,4 @@ function renderizarRaioX(data, placaFiltro = '') {
           )
           .join('')
       : '<tr><td colspan="5" class="empty-cell">Nenhuma infração consolidada registrada no período.</td></tr>';
-
-  const listaJor = data.roteiro_jornada || [];
-  document.getElementById('tbodyRxJornada').innerHTML =
-    listaJor.length > 0
-      ? listaJor
-          .slice(0, 60)
-          .map(
-            (j) => `
-          <tr>
-            <td>${j.data_inicio}</td>
-            <td>${j.placa || '--'}</td>
-            <td>${j.descricao_evento}</td>
-            <td>${j.cidade ? `${j.cidade} / ${j.uf}` : '--'}</td>
-            <td class="num">${j.odometro ? fmtInt(j.odometro) : '--'}</td>
-          </tr>
-        `
-          )
-          .join('')
-      : '<tr><td colspan="5" class="empty-cell">Sem eventos de transição de jornada no período.</td></tr>';
 }
