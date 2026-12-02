@@ -42,7 +42,7 @@ async function consolidarFechamentoMes() {
 
     mostrarToast(`Fechamento ${competencia} consolidado (${res.motoristas_consolidados} motoristas)!`);
     await carregarCompetenciasFechadas(true);
-    await abrirDetalheFechamento(competencia);
+    await abrirDetalheFechamento(competencia, true);
   } catch (err) {
     mostrarToast(`Erro ao consolidar mês: ${err.message}`);
   }
@@ -70,7 +70,7 @@ async function carregarCompetenciasFechadas(forcarAtualizacao = false) {
           <td class="num">${fmtInt(c.total_elegiveis)}</td>
           <td class="num">${fmtNum(c.nota_media, 1)}</td>
           <td>${c.consolidado_em}</td>
-          <td><button type="button" class="btn btn-secondary" onclick="abrirDetalheFechamento('${c.competencia}')">Ver Ranking Congelado</button></td>
+          <td><button type="button" class="btn btn-secondary" onclick="abrirDetalheFechamento('${c.competencia}', true)">Ver Ranking Congelado</button></td>
         </tr>
       `
       )
@@ -83,7 +83,7 @@ async function carregarCompetenciasFechadas(forcarAtualizacao = false) {
 // Alias de compatibilidade
 const carregarListaFechamentos = carregarCompetenciasFechadas;
 
-window.abrirDetalheFechamento = async function (competencia) {
+window.abrirDetalheFechamento = async function (competencia, forcarAtualizacao = false) {
   const card = document.getElementById('cardDetalheFechamento');
   const tbody = document.getElementById('tbodyDetalheFechamento');
   card.style.display = 'block';
@@ -91,17 +91,21 @@ window.abrirDetalheFechamento = async function (competencia) {
   tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Carregando fechamento...</td></tr>';
 
   try {
-    const data = await apiGet({ acao: 'fechamentos', competencia }, true);
+    const data = await apiGet({ acao: 'fechamentos', competencia }, true, forcarAtualizacao);
     const lista = data.ranking_congelado || [];
 
     tbody.innerHTML = lista
       .map((r, idx) => {
+        const metaKmm = formatarMetaMotoristaKmm(r);
         const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(r.pct_faixa_amarela || 0, 1)}% (c/ Aceleração: ${fmtNum(r.pct_faixa_amarela_com_acel ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(r.pct_faixa_amarela_sem_acel ?? 0, 1)}%)`;
 
         return `
         <tr>
           <td><strong>#${idx + 1}</strong></td>
-          <td><strong>${r.nome_motorista}</strong></td>
+          <td>
+            <strong>${r.nome_motorista}</strong>
+            ${metaKmm ? `<div class="driver-sub-meta">${metaKmm}</div>` : ''}
+          </td>
           <td class="num">${fmtNum(r.km_rodado, 1)}</td>
           <td class="num">${fmtNum(r.pct_faixa_economica, 1)}%</td>
           <td class="num">${fmtNum(r.pct_extra_economica, 1)}%</td>
