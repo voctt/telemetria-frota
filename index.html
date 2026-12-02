@@ -20,9 +20,10 @@
       <div class="topbar-inner">
         <div class="brand">
           <img src="logo_cargo_verde- PNG.png" alt="Cargosoft" class="brand-logo-client" onerror="this.style.display='none'" />
+          <div class="brand-divider"></div>
           <div>
             <h1>Telemetria &amp; Eficiência de Condução</h1>
-            <p class="brand-sub">Avaliação de Comportamento ao Volante • Sascar Analytics</p>
+            <p class="brand-sub">Avaliação de Comportamento ao Volante • Telemetry Analytics</p>
           </div>
         </div>
         <div class="header-right">
@@ -33,15 +34,11 @@
             </div>
             <button type="button" class="btn-logout-topbar" id="btnSairSistema" title="Encerrar sessão">Sair</button>
           </div>
-          <div class="status-pill" id="statusConexao">
-            <span class="dot"></span>
-            <span id="statusTexto">Conectando à base...</span>
-          </div>
           <img src="logo_voctt_grandee.png" alt="VOCTT" class="brand-logo-voctt" onerror="this.style.display='none'" />
         </div>
       </div>
 
-      <!-- NAVEGAÇÃO POR ABAS (OPERACIONAIS CLARAS + EXECUTIVAS DIRETORIA ESCURAS) -->
+      <!-- NAVEGAÇÃO POR ABAS DE PONTA A PONTA (IDENTIDADE VERDE CARGOSOFT + EXECUTIVAS) -->
       <nav class="tabs-bar">
         <div class="tabs-inner">
           <div class="tabs-group-op">
@@ -114,37 +111,50 @@
           </div>
         </div>
 
-        <!-- KPI CARDS (4 CARDS EXECUTIVOS FOCADOS EM CONDUÇÃO E AUDITORIA) -->
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Motoristas Identificados</span>
-            <strong class="kpi-value" id="kpiTotalMot">--</strong>
-            <span class="kpi-foot" id="kpiElegiveis">-- elegíveis (≥ KM mínimo)</span>
+        <!-- BLOCO UNIFICADO: PÓDIO TOP 3 (ESQUERDA) + RESUMO EXECUTIVO KPIS (DIREITA) -->
+        <div class="overview-split-grid">
+          <div class="podium-section" id="podioContainer">
+            <div class="section-header">
+              <h2>Destaques do Período (Elegíveis ≥ KM Mínimo)</h2>
+              <span class="badge-info" id="badgeRegraRanking">--</span>
+            </div>
+            <div class="podium-grid" id="podioGrid"></div>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">KM com Motorista Identificado</span>
-            <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
-            <span class="kpi-foot" id="kpiPctIdentificado">--% da rodagem rastreada</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Nota Média (Elegíveis)</span>
-            <strong class="kpi-value" id="kpiNotaMedia">--</strong>
-            <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">KM Sem Motorista Logado</span>
-            <strong class="kpi-value kpi-warn" id="kpiKmSemMotorista">--</strong>
-            <span class="kpi-foot" id="kpiPlacasSemMot">-- placas sem login</span>
-          </div>
-        </div>
 
-        <!-- PÓDIO TOP 3 ELEGÍVEIS -->
-        <div class="podium-section" id="podioContainer" style="display:none;">
-          <div class="section-header">
-            <h2>Destaques do Período (Elegíveis ≥ KM Mínimo)</h2>
-            <span class="badge-info" id="badgeRegraRanking">--</span>
-          </div>
-          <div class="podium-grid" id="podioGrid"></div>
+          <aside class="kpi-panel-card">
+            <div class="section-header">
+              <h2>Resumo da Operação</h2>
+              <span class="kpi-panel-tag">Indicadores do Filtro</span>
+            </div>
+
+            <!-- 2 CARDS PRINCIPAIS EM DESTAQUE -->
+            <div class="kpi-primary-stack">
+              <div class="kpi-card kpi-card-highlight">
+                <span class="kpi-label">KM com Motorista Identificado</span>
+                <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
+                <span class="kpi-foot" id="kpiPctIdentificado">--% da rodagem rastreada</span>
+              </div>
+              <div class="kpi-card kpi-card-highlight">
+                <span class="kpi-label">Nota Média (Elegíveis)</span>
+                <strong class="kpi-value" id="kpiNotaMedia">--</strong>
+                <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
+              </div>
+            </div>
+
+            <!-- 2 MICRO-CARDS AUXILIARES ABAIXO -->
+            <div class="kpi-aux-grid">
+              <div class="kpi-card kpi-card-mini">
+                <span class="kpi-label">Motoristas Identificados</span>
+                <strong class="kpi-value-mini" id="kpiTotalMot">--</strong>
+                <span class="kpi-foot" id="kpiElegiveis">-- elegíveis</span>
+              </div>
+              <div class="kpi-card kpi-card-mini">
+                <span class="kpi-label">KM Sem Motorista Logado</span>
+                <strong class="kpi-value-mini kpi-warn" id="kpiKmSemMotorista">--</strong>
+                <span class="kpi-foot" id="kpiPlacasSemMot">-- placas sem login</span>
+              </div>
+            </div>
+          </aside>
         </div>
 
         <!-- TABELA DE CLASSIFICAÇÃO DE CONDUÇÃO -->
@@ -157,7 +167,20 @@
             <div class="table-tools-right">
               <button type="button" class="btn btn-outline btn-sm" id="btnAbrirMetodologia">Regras de Avaliação</button>
               <div class="search-box">
-                <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista, matrícula ou filial..." />
+                <input
+                  type="search"
+                  id="buscaMotoristaTabela"
+                  name="filtro_pesquisa_condutor_kmm"
+                  list="listaSugestoesMotoristas"
+                  placeholder="Buscar motorista, matrícula ou filial..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  readonly
+                  onfocus="this.removeAttribute('readonly');"
+                />
+                <datalist id="listaSugestoesMotoristas"></datalist>
               </div>
             </div>
           </div>
@@ -222,20 +245,23 @@
           </div>
         </div>
 
-        <!-- AUDITORIA OPERACIONAL: VEÍCULOS SEM MOTORISTA & SENSORES -->
+        <!-- AUDITORIA OPERACIONAL SUTIL COM EXPORTAÇÃO CSV PARA SASCAR / OPERAÇÃO -->
         <div class="card audit-card" id="cardAuditoriaSemMotorista" style="display:none;">
           <div class="section-header">
             <div>
-              <h3>Auditoria Operacional: Operação Sem Motorista &amp; Integridade de Sensores</h3>
-              <p class="section-desc">Registros sem motorista identificado (login de teclado pendente) e veículos com falha estrutural de odômetro/CAN (≥ 5 km anômalos). Clique na placa para auditar.</p>
+              <h3>Auditoria Operacional &amp; Integridade de Sensores</h3>
+              <p class="section-desc">Consolidado de rodagem sem login de teclado e anomalias estruturais de odômetro/CAN (≥ 5 km). Exporte a listagem completa para envio à Sascar ou Operação.</p>
             </div>
-            <span class="badge-warn" id="badgeTotalSemMot">--</span>
+            <div class="audit-header-actions">
+              <span class="badge-warn" id="badgeTotalSemMot">--</span>
+              <button type="button" class="btn btn-outline btn-sm" id="btnExportarAuditoriaCsv">Exportar Auditoria (CSV)</button>
+            </div>
           </div>
 
           <div class="audit-metrics-grid" id="auditSemMotResumo"></div>
 
-          <div class="audit-plates-box">
-            <h4>Placas com pendência de auditoria no período (clique para abrir o Raio-X do veículo):</h4>
+          <div class="audit-plates-box" id="auditPlacasCriticasBox" style="display:none;">
+            <h4>Rastreadores com falha estrutural de odômetro/CAN (clique na placa para inspecionar):</h4>
             <div class="plates-chips" id="listaPlacasSemMotorista"></div>
           </div>
         </div>
@@ -616,6 +642,17 @@
         </div>
       </section>
     </main>
+
+    <!-- RODAPÉ DISCRETO COM STATUS DO COLETOR -->
+    <footer class="app-footer no-print">
+      <div class="app-footer-inner">
+        <span>VOCTT Inteligência &amp; Consultoria de Frotas • Cargosoft</span>
+        <div class="status-pill-subtle" id="statusConexao">
+          <span class="dot"></span>
+          <span id="statusTexto">Conectando à base...</span>
+        </div>
+      </div>
+    </footer>
 
     <!-- MODAL DE METODOLOGIA & REGRAS DE AVALIAÇÃO -->
     <div id="modalMetodologia" class="modal-overlay no-print" style="display:none;" aria-hidden="true">
