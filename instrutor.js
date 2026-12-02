@@ -62,8 +62,7 @@ function polarParaCartesiano(cx, cy, r, anguloGraus) {
   };
 }
 
-// Painel Mostrador Híbrido (GAUGE.png + Ponteiro Dinâmico + Hodômetro KM)
-// Escala do GAUGE.png: Vermelho à esquerda (-135°), Amarelo no topo (0°), Verde à direita (+135°)
+// Painel Mostrador Híbrido (GAUGE.png espelhado: Verde à esquerda [-125°] -> Amarelo topo [0°] -> Vermelho à direita [+125°])
 function gerarSvgContaGirosRpm(ind, kmValido = 0) {
   const pctVerde = Math.max(0, Math.min(100, Number(ind.faixa_economica_pct || 0)));
   const pctExtra = Math.max(0, Math.min(100, Number(ind.extra_economica_pct || 0)));
@@ -71,23 +70,31 @@ function gerarSvgContaGirosRpm(ind, kmValido = 0) {
   const pctAmarelaComAcel = Math.max(0, Math.min(100, Number(ind.faixa_amarela_com_acel_pct ?? pctAmarela)));
   const pctTransicao = Math.max(0, Math.min(100, 100 - pctVerde - pctAmarela));
 
-  let anguloPonteiro = 78;
+  // Índice contínuo de eficiência de rotação (0 = pior giro / vermelho | 100 = giro ideal / verde profundo)
+  const scoreEficiencia = Math.max(
+    0,
+    Math.min(
+      100,
+      pctVerde * 0.72 + pctExtra * 0.45 - pctAmarelaComAcel * 12 - pctAmarela * 2.5
+    )
+  );
+
+  // Mapeia 0..100 para +120° (Vermelho à direita) até -120° (Verde à esquerda)
+  const anguloPonteiro = 120 - (scoreEficiencia / 100) * 240;
+
   let zonaTexto = 'ZONA IDEAL (FAIXA VERDE)';
   let corBadgeZona = '#15803D';
   let bgBadgeZona = '#DCFCE7';
 
   if (pctAmarelaComAcel > 2 || pctAmarela > 6) {
-    anguloPonteiro = -86;
     zonaTexto = 'ATENÇÃO: GIRO ALTO (AMARELA)';
     corBadgeZona = '#B91C1C';
     bgBadgeZona = '#FEE2E2';
   } else if (pctVerde < 55) {
-    anguloPonteiro = 8;
     zonaTexto = 'FAIXA DE TRANSIÇÃO (ATENÇÃO)';
     corBadgeZona = '#B45309';
     bgBadgeZona = '#FEF3C7';
   } else if (pctExtra >= 35) {
-    anguloPonteiro = 106;
     zonaTexto = '1º TERÇO DA FAIXA VERDE';
     corBadgeZona = '#15803D';
     bgBadgeZona = '#DCFCE7';
@@ -130,7 +137,7 @@ function gerarSvgContaGirosRpm(ind, kmValido = 0) {
   `;
 }
 
-// Gráfico de Rosca SVG (Composição do Tempo em Movimento)
+// Gráfico de Rosca SVG Ampliado (Composição do Tempo em Movimento)
 function gerarSvgRoscaDistribuicao(ind) {
   const extra = Math.max(0, Number(ind.extra_economica_pct || 0));
   const verdeTotal = Math.max(extra, Number(ind.faixa_economica_pct || 0));
@@ -151,7 +158,9 @@ function gerarSvgRoscaDistribuicao(ind) {
   ];
 
   const soma = fatias.reduce((acc, f) => acc + f.valor, 0) || 100;
-  const r = 46;
+  const cx = 80;
+  const cy = 80;
+  const r = 58;
   const circunferencia = 2 * Math.PI * r;
   let offsetAcumulado = 0;
 
@@ -160,7 +169,7 @@ function gerarSvgRoscaDistribuicao(ind) {
     .map((f) => {
       const pctNorm = (f.valor / soma) * 100;
       const dash = (pctNorm / 100) * circunferencia;
-      const circle = `<circle cx="64" cy="64" r="${r}" fill="transparent" stroke="${f.cor}" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${circunferencia.toFixed(2)}" stroke-dashoffset="${(-offsetAcumulado).toFixed(2)}" />`;
+      const circle = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="${f.cor}" stroke-width="22" stroke-dasharray="${dash.toFixed(2)} ${circunferencia.toFixed(2)}" stroke-dashoffset="${(-offsetAcumulado).toFixed(2)}" />`;
       offsetAcumulado += dash;
       return circle;
     })
@@ -185,13 +194,13 @@ function gerarSvgRoscaDistribuicao(ind) {
         <span>Aproveitamento de giro e inércia</span>
       </div>
       <div class="rx-donut-body">
-        <svg viewBox="0 0 128 128" class="rx-donut-svg" role="img" aria-label="Gráfico de rosca da condução">
-          <circle cx="64" cy="64" r="${r}" fill="transparent" stroke="#E2E8F0" stroke-width="18" />
-          <g transform="rotate(-90 64 64)">
+        <svg viewBox="0 0 160 160" class="rx-donut-svg" role="img" aria-label="Gráfico de rosca da condução">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#E2E8F0" stroke-width="22" />
+          <g transform="rotate(-90 ${cx} ${cy})">
             ${circulosSvg}
           </g>
-          <text x="64" y="61" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">${fmtNum(verdeTotal, 0)}%</text>
-          <text x="64" y="74" text-anchor="middle" font-size="8" font-weight="700" fill="#64748B">FAIXA VERDE</text>
+          <text x="${cx}" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#0F172A">${fmtNum(verdeTotal, 0)}%</text>
+          <text x="${cx}" y="92" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748B">FAIXA VERDE</text>
         </svg>
         <div class="rx-donut-legend">
           ${legendaHtml}
@@ -211,7 +220,9 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
   const regra = data.regra_aplicada || {};
   const listaEventos = data.historico_infracoes || [];
 
-  const kmValido = Number(res.km_percorrido_valido ?? res.km_total_bruto ?? 0);
+  const kmValido = Number(
+    av.km_rodado ?? res.km_percorrido_valido ?? res.km_total_bruto ?? 0
+  );
   const isSemCondutor = Number(mot.id_motorista) === 0;
   const primeiroNome = isSemCondutor ? 'Equipe' : extrairPrimeiroNomeInstrutor(mot.nome_motorista);
 
