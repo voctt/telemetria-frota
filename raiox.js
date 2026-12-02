@@ -85,16 +85,31 @@ function renderizarRaioX(data, placaFiltro = '') {
   const placasLista = mot.placas_utilizadas || [];
   const placasAnormais = mot.placas_km_anormal || [];
 
+  const isSemCondutor = Number(mot.id_motorista) === 0;
   const tituloPrincipal =
-    placaFiltro && Number(mot.id_motorista) === 0
+    placaFiltro && isSemCondutor
       ? `Auditoria de Veículo: ${placaFiltro} (Sem Condutor Logado)`
       : mot.nome_motorista;
 
+  const partesIdentificacao = [];
+  if (!isSemCondutor) {
+    const metaKmm = formatarMetaMotoristaKmm(mot);
+    if (metaKmm) partesIdentificacao.push(metaKmm);
+    if (mot.cargo_kmm) partesIdentificacao.push(mot.cargo_kmm);
+  }
+
+  const linhaIdentificacao = partesIdentificacao.length > 0 ? `${partesIdentificacao.join(' • ')} • ` : '';
+
   document.getElementById('rxNomeMotorista').textContent = tituloPrincipal;
-  document.getElementById('rxAssinaturaNome').textContent = mot.nome_motorista;
+  document.getElementById('rxAssinaturaNome').textContent =
+    !isSemCondutor && mot.matricula_kmm
+      ? `${mot.nome_motorista} (Mat. ${mot.matricula_kmm})`
+      : mot.nome_motorista;
+
   document.getElementById('rxMetaMotorista').textContent =
+    `${linhaIdentificacao}` +
     `Período: ${data.periodo.inicio.slice(0, 10)} a ${data.periodo.fim.slice(0, 10)} • ` +
-    `Veículo(s) conduzido(s): ${placasLista.join(', ') || '--'} • ` +
+    `Veículo(s): ${placasLista.join(', ') || '--'} • ` +
     `Régua: ${regra.nome_regra}`;
 
   document.getElementById('rxNotaFinal').textContent = fmtNum(pt.nota_final, 1);
