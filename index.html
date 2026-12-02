@@ -47,7 +47,7 @@
     <section id="tab-ranking" class="tab-panel active">
       <!-- BARRA DE FILTROS -->
       <div class="filter-card no-print">
-        <div class="filter-grid">
+        <div class="filter-grid filter-grid-5">
           <div class="field">
             <label for="filtroInicio">Data Inicial</label>
             <input type="date" id="filtroInicio" />
@@ -55,6 +55,12 @@
           <div class="field">
             <label for="filtroFim">Data Final</label>
             <input type="date" id="filtroFim" />
+          </div>
+          <div class="field">
+            <label for="filtroFilial">Filtrar por Filial (KMM)</label>
+            <select id="filtroFilial">
+              <option value="">Todas as filiais</option>
+            </select>
           </div>
           <div class="field">
             <label for="filtroPlaca">Filtrar por Placa (Opcional)</label>
@@ -126,7 +132,7 @@
           <div class="table-tools-right">
             <button type="button" class="btn btn-outline btn-sm" id="btnAbrirMetodologia">Regras de Avaliação</button>
             <div class="search-box">
-              <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista na lista..." />
+              <input type="text" id="buscaMotoristaTabela" placeholder="Buscar motorista, matrícula ou filial..." />
             </div>
           </div>
         </div>
