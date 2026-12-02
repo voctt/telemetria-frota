@@ -1,3 +1,7 @@
+/* ============================================================================
+   STYLES.CSS — IDENTIDADE VISUAL, LAYOUT MODULAR & IMPRESSÃO PDF A4
+   ============================================================================ */
+
 :root {
   --bg-page: #F4F6F9;
   --bg-card: #FFFFFF;
@@ -1058,7 +1062,7 @@ input:focus, select:focus {
 
 .rx-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -1084,7 +1088,7 @@ input:focus, select:focus {
 /* PAINÉIS GRÁFICOS VISUAIS (CONTA-GIROS + ROSCA) */
 .rx-visuals-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -1219,9 +1223,10 @@ input:focus, select:focus {
   color: var(--text-main);
 }
 
+/* GRADE SIMÉTRICA 3x2 PARA OS 6 INDICADORES DE CONDUÇÃO */
 .bars-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 14px;
 }
 
@@ -1235,6 +1240,7 @@ input:focus, select:focus {
 .bar-top {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12.5px;
   font-weight: 600;
   margin-bottom: 6px;
@@ -1265,16 +1271,18 @@ input:focus, select:focus {
   color: var(--text-light);
 }
 
+/* PROPORÇÃO OTIMIZADA: EVENTOS COMPACTOS (34%) + SEMÁFORO AMPLO (66%) */
 .two-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: 34fr 66fr;
+  align-items: start;
   gap: 16px;
 }
 
 .events-summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
   margin-bottom: 12px;
 }
 
@@ -1282,14 +1290,16 @@ input:focus, select:focus {
   background: var(--bg-soft);
   border: 1px solid var(--border);
   border-radius: 7px;
-  padding: 10px;
+  padding: 10px 8px;
   text-align: center;
 }
 
 .ev-chip span {
   display: block;
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-light);
+  line-height: 1.3;
+  margin-bottom: 2px;
 }
 
 .ev-chip strong {
@@ -1636,6 +1646,15 @@ input:focus, select:focus {
   }
   .card-inner, .rx-mini, .bar-item, .rx-visual-card, .rx-sem-card {
     break-inside: avoid;
+  }
+}
+
+@media (max-width: 960px) {
+  .rx-kpis, .bars-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rx-visuals-grid, .two-cols {
+    grid-template-columns: 1fr;
   }
 }
 
