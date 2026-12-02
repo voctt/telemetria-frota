@@ -14,6 +14,9 @@ function inicializarRanking() {
     const d = obterDatasMesAtual();
     document.getElementById('filtroInicio').value = d.inicio;
     document.getElementById('filtroFim').value = d.fim;
+    if (document.getElementById('filtroFilial')) {
+      document.getElementById('filtroFilial').value = '';
+    }
     document.getElementById('filtroPlaca').value = '';
     document.getElementById('filtroModoRegra').value = '0';
     document.getElementById('chkIgnorarParado').checked = true;
@@ -56,6 +59,7 @@ async function carregarRanking(forcarAtualizacao = false) {
   try {
     const inicio = document.getElementById('filtroInicio').value;
     const fim = document.getElementById('filtroFim').value;
+    const filial = document.getElementById('filtroFilial')?.value || '';
     const placa = document.getElementById('filtroPlaca').value;
     const simularAtual = document.getElementById('filtroModoRegra').value;
     const ignorarParado = document.getElementById('chkIgnorarParado').checked ? '1' : '0';
@@ -65,6 +69,7 @@ async function carregarRanking(forcarAtualizacao = false) {
         acao: 'ranking',
         inicio,
         fim,
+        filial,
         placa,
         simular_atual: simularAtual,
         ignorar_parado: ignorarParado
@@ -102,25 +107,32 @@ async function carregarRanking(forcarAtualizacao = false) {
       `${fmtInt(elegiveis.length)} elegíveis (≥ ${fmtInt(regra.distancia_minima_km)} km)`;
 
     document.getElementById('kpiKmIdentificado').textContent = `${fmtNum(kmIdentificado, 1)} km`;
-    document.getElementById('kpiPctIdentificado').textContent =
-      `${fmtNum(pctRastreado, 1)}% da quilometragem com motorista logado`;
+    document.getElementById('kpiPctIdentificado').textContent = filial
+      ? `Filial: ${formatarFilialCurta(filial)}`
+      : `${fmtNum(pctRastreado, 1)}% da quilometragem com motorista logado`;
 
     document.getElementById('kpiNotaMedia').textContent = fmtNum(mediaNotaElegiveis, 1);
     document.getElementById('kpiNomeRegra').textContent = `Régua: ${regra.nome_regra || '--'}`;
 
-    document.getElementById('kpiKmSemMotorista').textContent = `${fmtNum(kmSemMot, 1)} km`;
-    const qtdPlacasSemMot = registroSemMotorista?.placas_utilizadas?.length || 0;
-    document.getElementById('kpiPlacasSemMot').textContent =
-      qtdPlacasSemMot > 0
-        ? `${qtdPlacasSemMot} placa(s) rodando sem login de motorista`
-        : '100% da frota com condutor identificado';
+    if (filial) {
+      document.getElementById('kpiKmSemMotorista').textContent = '--';
+      document.getElementById('kpiPlacasSemMot').textContent = 'Disponível na visão Todas as filiais';
+    } else {
+      document.getElementById('kpiKmSemMotorista').textContent = `${fmtNum(kmSemMot, 1)} km`;
+      const qtdPlacasSemMot = registroSemMotorista?.placas_utilizadas?.length || 0;
+      document.getElementById('kpiPlacasSemMot').textContent =
+        qtdPlacasSemMot > 0
+          ? `${qtdPlacasSemMot} placa(s) rodando sem login de motorista`
+          : '100% da frota com condutor identificado';
+    }
 
+    const sufixoFilial = filial ? ` • ${formatarFilialCurta(filial)}` : '';
     document.getElementById('badgeRegraRanking').textContent =
-      `${regra.nome_regra} • Corte: ${fmtInt(regra.distancia_minima_km)} km / Nota ≥ ${fmtNum(regra.nota_minima, 1)}`;
+      `${regra.nome_regra} • Corte: ${fmtInt(regra.distancia_minima_km)} km / Nota ≥ ${fmtNum(regra.nota_minima, 1)}${sufixoFilial}`;
 
     renderizarPodio(listaMotoristasIdentificados);
     renderizarTabelaRanking(listaMotoristasIdentificados);
-    renderizarBlocoAuditoriaSemMotorista(registroSemMotorista, kmTotalAuditado);
+    renderizarBlocoAuditoriaSemMotorista(filial ? null : registroSemMotorista, kmTotalAuditado);
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="12" class="empty-cell">Erro ao carregar ranking: ${err.message}</td></tr>`;
   }
@@ -300,7 +312,6 @@ function obterSvgTrofeuMedalha(posicao) {
 function renderizarPodio(lista) {
   const container = document.getElementById('podioContainer');
   const grid = document.getElementById('podioGrid');
-  // Sem bloqueio injusto por falha de hardware do rastreador: o KM válido já foi saneado no backend
   const top3 = lista
     .filter((m) => m.pontuacao?.elegivel_premiacao)
     .slice(0, 3);
@@ -319,31 +330,35 @@ function renderizarPodio(lista) {
   if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: '3º Lugar • Bronze' });
 
   grid.innerHTML = ordemOlimpica
-    .map(({ motorista: m, pos, label }) => `
-      <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
-        <div class="podium-medal-row">
-          ${obterSvgTrofeuMedalha(pos)}
-          <span class="podium-medal medal-tag-${pos}">${label}</span>
-        </div>
+    .map(({ motorista: m, pos, label }) => {
+      const metaKmm = formatarMetaMotoristaKmm(m);
+      return `
+        <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
+          <div class="podium-medal-row">
+            ${obterSvgTrofeuMedalha(pos)}
+            <span class="podium-medal medal-tag-${pos}">${label}</span>
+          </div>
 
-        <div class="podium-nota-wrap">
-          <span class="podium-nota-label">NOTA FINAL</span>
-          <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
-        </div>
+          <div class="podium-nota-wrap">
+            <span class="podium-nota-label">NOTA FINAL</span>
+            <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
+          </div>
 
-        <div class="podium-name">${m.nome_motorista}</div>
+          <div class="podium-name">${m.nome_motorista}</div>
+          ${metaKmm ? `<div class="podium-sub-kmm">${metaKmm}</div>` : ''}
 
-        <div class="podium-stats-pills">
-          <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
-          <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
-          <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
-        </div>
+          <div class="podium-stats-pills">
+            <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
+            <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
+            <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
+          </div>
 
-        <div class="podium-pedestal pedestal-${pos}">
-          <span>${pos}º</span>
+          <div class="podium-pedestal pedestal-${pos}">
+            <span>${pos}º</span>
+          </div>
         </div>
-      </div>
-    `)
+      `;
+    })
     .join('');
 }
 
@@ -353,7 +368,11 @@ function renderizarTabelaRanking(lista) {
   const notaMinima = Number(regraAtualRanking.nota_minima || 50);
 
   const filtrada = termo
-    ? lista.filter((m) => m.nome_motorista.toLowerCase().includes(termo))
+    ? lista.filter((m) =>
+        m.nome_motorista.toLowerCase().includes(termo) ||
+        String(m.matricula_kmm || '').toLowerCase().includes(termo) ||
+        String(m.filial_kmm || '').toLowerCase().includes(termo)
+      )
     : lista;
 
   if (filtrada.length === 0) {
@@ -368,6 +387,7 @@ function renderizarTabelaRanking(lista) {
       const ev = m.eventos_risco;
       const pt = m.pontuacao;
       const totalInf = (ev.excesso_velocidade || 0) + (ev.freada_brusca || 0) + (ev.aceleracao_brusca || 0);
+      const metaKmm = formatarMetaMotoristaKmm(m);
 
       // Semáforo do Status: Verde (Elegível) | Vermelho (Abaixo Meta) | Cinza (< KM Mínimo)
       let statusHtml = '<span class="pill pill-neutral">&lt; KM Mínimo</span>';
@@ -401,7 +421,10 @@ function renderizarTabelaRanking(lista) {
       return `
         <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '')">
           <td><strong>#${m.posicao}</strong></td>
-          <td><strong>${m.nome_motorista}</strong></td>
+          <td>
+            <strong>${m.nome_motorista}</strong>
+            ${metaKmm ? `<div class="driver-sub-meta">${metaKmm}</div>` : ''}
+          </td>
           <td class="num">${kmHtml}</td>
           <td class="num">${fmtNum(ind.faixa_economica_pct, 1)}%</td>
           <td class="num">${fmtNum(ind.extra_economica_pct, 1)}%</td>
