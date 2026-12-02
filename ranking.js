@@ -230,9 +230,11 @@ async function carregarRanking(forcarAtualizacao = false) {
           : '100% com condutor';
     }
 
-    const sufixoFilial = filial ? ` • ${formatarFilialCurta(filial)}` : '';
-    document.getElementById('badgeRegraRanking').textContent =
-      `${regra.nome_regra} • Corte: ${fmtInt(regra.distancia_minima_km)} km / Nota ≥ ${fmtNum(regra.nota_minima, 1)}${sufixoFilial}`;
+    // Oculta o card/pílula verde da régua no cabeçalho do pódio
+    const badgeRegra = document.getElementById('badgeRegraRanking');
+    if (badgeRegra) {
+      badgeRegra.style.display = 'none';
+    }
 
     renderizarPodio(listaMotoristasIdentificados);
     renderizarTabelaRanking(listaMotoristasIdentificados);
@@ -367,46 +369,31 @@ function renderizarConteudoModalMetodologia(regra) {
   `;
 }
 
-// Ícone SVG exclusivo: Volante de Caminhão (4 raios) ao fundo + Troféu em destaque
+// Emblema oficial: PNG real do Volante ao fundo + Troféu em primeiro plano
 function obterSvgTrofeuMedalha(posicao) {
   const configs = {
     1: {
-      size: 62,
       titulo: '1º Lugar • Volante de Ouro',
-      classe: 'trophy-gold',
-      bgFill: '#FEF3C7',
-      bgStroke: '#F59E0B',
-      wheelStroke: '#D97706',
-      wheelHub: '#FDE68A',
+      wheelSrc: 'VOLANTE GOLD.png',
       cupFill: '#F59E0B',
-      cupStroke: '#92400E',
-      baseFill: '#78350F',
+      cupStroke: '#78350F',
+      baseFill: '#451A03',
       num: '1º'
     },
     2: {
-      size: 50,
       titulo: '2º Lugar • Volante de Prata',
-      classe: 'trophy-silver',
-      bgFill: '#F1F5F9',
-      bgStroke: '#94A3B8',
-      wheelStroke: '#64748B',
-      wheelHub: '#E2E8F0',
-      cupFill: '#94A3B8',
-      cupStroke: '#334155',
-      baseFill: '#1E293B',
+      wheelSrc: 'VOLANTE PRATA.png',
+      cupFill: '#CBD5E1',
+      cupStroke: '#1E293B',
+      baseFill: '#0F172A',
       num: '2º'
     },
     3: {
-      size: 48,
       titulo: '3º Lugar • Volante de Bronze',
-      classe: 'trophy-bronze',
-      bgFill: '#FFEDD5',
-      bgStroke: '#D97706',
-      wheelStroke: '#B45309',
-      wheelHub: '#FED7AA',
+      wheelSrc: 'VOLANTE BRONZE.png',
       cupFill: '#C26D2D',
-      cupStroke: '#7C2D12',
-      baseFill: '#431407',
+      cupStroke: '#431407',
+      baseFill: '#290C03',
       num: '3º'
     }
   };
@@ -414,31 +401,15 @@ function obterSvgTrofeuMedalha(posicao) {
   const c = configs[posicao] || configs[3];
 
   return `
-    <div class="podium-trophy ${c.classe}" title="${c.titulo}">
-      <svg viewBox="0 0 72 72" width="${c.size}" height="${c.size}" fill="none">
-        <!-- Selo Circular -->
-        <circle cx="36" cy="36" r="34" fill="${c.bgFill}" stroke="${c.bgStroke}" stroke-width="2.2"/>
-
-        <!-- Volante de Caminhão (4 raios pesados) ao fundo -->
-        <g opacity="0.46">
-          <circle cx="36" cy="36" r="24" stroke="${c.wheelStroke}" stroke-width="4.2"/>
-          <circle cx="36" cy="36" r="7.5" fill="${c.wheelHub}" stroke="${c.wheelStroke}" stroke-width="2.5"/>
-          <!-- 4 raios estilo volante pesado -->
-          <line x1="13.5" y1="31" x2="29" y2="34.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
-          <line x1="58.5" y1="31" x2="43" y2="34.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
-          <line x1="21" y1="53" x2="31.5" y2="41.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
-          <line x1="51" y1="53" x2="40.5" y2="41.5" stroke="${c.wheelStroke}" stroke-width="3.6" stroke-linecap="round"/>
-        </g>
-
-        <!-- Troféu em Primeiro Plano -->
-        <path d="M24 19H48V30C48 36.6274 42.6274 42 36 42C29.3726 42 24 36.6274 24 30V19Z" fill="${c.cupFill}" stroke="${c.cupStroke}" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M24 22.5H18.5C18.5 28.5 21 32 24.5 32.8" stroke="${c.cupStroke}" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M48 22.5H53.5C53.5 28.5 51 32 47.5 32.8" stroke="${c.cupStroke}" stroke-width="2.5" stroke-linecap="round"/>
-        <!-- Haste e Base do Troféu -->
-        <rect x="33" y="42" width="6" height="8" fill="${c.cupStroke}"/>
-        <path d="M27 50H45L47 54.5H25L27 50Z" fill="${c.baseFill}"/>
-        <!-- Número da Colocação na Taça -->
-        <text x="36" y="33.5" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" font-family="Inter, sans-serif">${c.num}</text>
+    <div class="podium-emblem-stage pos-${posicao}" title="${c.titulo}">
+      <img src="${encodeURI(c.wheelSrc)}" alt="${c.titulo}" class="podium-wheel-bg" onerror="this.style.display='none'" />
+      <svg class="podium-trophy-front" viewBox="0 0 48 48" fill="none">
+        <path d="M12 8H36V20C36 26.6274 30.6274 32 24 32C17.3726 32 12 26.6274 12 20V8Z" fill="${c.cupFill}" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M12 11.5H6.5C6.5 17.5 9 21 12.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M36 11.5H41.5C41.5 17.5 39 21 35.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="21" y="32" width="6" height="8" fill="${c.cupStroke}"/>
+        <path d="M14 40H34L36.5 45H11.5L14 40Z" fill="${c.baseFill}"/>
+        <text x="24" y="23.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="Inter, sans-serif">${c.num}</text>
       </svg>
     </div>
   `;
