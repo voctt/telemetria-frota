@@ -1,37 +1,37 @@
-// ============================================================================
-// INSTRUTOR.JS — BASE DE CONHECIMENTO, GRÁFICOS VISUAIS & SEMÁFORO DO INSTRUTOR
-// ============================================================================
+/* ============================================================================
+   INSTRUTOR.JS — BASE DE CONHECIMENTO, GRÁFICOS VISUAIS & SEMÁFORO DO INSTRUTOR
+   ============================================================================ */
 
 const BASE_CONHECIMENTO_INSTRUTOR = {
   faixa_verde: {
     titulo: 'Faixa Econômica (Torque Pleno)',
     dica_pratica:
-      'Mantenha o conta-giros na faixa verde (1.200 a 1.600 RPM). Ali o motor entrega força máxima com menor consumo de diesel e preservação mecânica.'
+      'Mantenha o ponteiro do conta-giros dentro da faixa verde do painel. Ali o motor entrega força máxima com menor consumo de diesel e maior preservação mecânica.'
   },
   extra_economica: {
     titulo: 'Ponto Extra Econômico (1º Terço do Verde)',
     dica_pratica:
-      'Divida mentalmente a faixa verde em três partes e mantenha o ponteiro no 1º terço em cruzeiro — é nessa faixa inicial que sai a melhor média na bomba.'
+      'Divida mentalmente a área verde do painel em três partes e mantenha o ponteiro no 1º terço em velocidade de cruzeiro. É nessa faixa inicial que sai a melhor média na bomba.'
   },
   embalo: {
     titulo: 'Aproveitamento de Embalo / Inércia (Cut-Off)',
     dica_pratica:
-      'Ao avistar lombadas, rotatórias, semáforos ou descidas, tire o pé do acelerador com antecedência mantendo a marcha engatada (injeção zero). Nunca use banguela.'
+      'Ao avistar lombadas, rotatórias, semáforos ou descidas, tire o pé do acelerador com antecedência mantendo a marcha engatada (injeção zero). Nunca utilize banguela.'
   },
   amarela_com_acel: {
     titulo: 'Não Esticar a Marcha (Mito do Torque)',
     dica_pratica:
-      'Passou do verde acelerando, o torque cai: o caminhão só faz barulho, perde força e bebe diesel. Passe a marcha suavemente antes de entrar no amarelo.'
+      'Passou da faixa verde acelerando, o torque cai: o caminhão só faz barulho, perde força e bebe diesel. Passe a marcha suavemente antes de entrar na faixa amarela.'
   },
   amarela_sem_acel: {
     titulo: 'Dosagem de Giro no Freio Motor',
     dica_pratica:
-      'Em descidas longas, inicie a redução antes de o giro subir demais para aproveitar o freio motor na rotação segura.'
+      'Em descidas longas, inicie a redução antes de o giro subir demais para aproveitar o freio motor dentro da rotação segura.'
   },
   parado_ligado: {
     titulo: 'Veículo Parado e Ligado',
     dica_pratica:
-      'Motor diesel parado ligado consome cerca de 1 a 1,5 L/h sem gerar KM. Sempre que a operação não exigir refrigeração do baú, desligue em paradas longas.'
+      'Motor diesel parado ligado consome combustível sem gerar quilometragem. Sempre que a operação não exigir refrigeração do baú, desligue em paradas longas.'
   },
   velocidade: {
     titulo: 'Velocidade de Cruzeiro Controlada',
@@ -69,17 +69,15 @@ function descreverArcoSvg(cx, cy, r, inicioGraus, fimGraus) {
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-// Painel Conta-Giros SVG (Zonas de RPM inspiradas no guia oficial Cargosoft)
+// Painel Conta-Giros SVG (Zonas visuais de operação sem valores fixos por modelo)
 function gerarSvgContaGirosRpm(ind) {
   const pctVerde = Math.max(0, Math.min(100, Number(ind.faixa_economica_pct || 0)));
   const pctExtra = Math.max(0, Math.min(100, Number(ind.extra_economica_pct || 0)));
   const pctAmarela = Math.max(0, Math.min(100, Number(ind.faixa_amarela_pct || 0)));
   const pctTransicao = Math.max(0, Math.min(100, 100 - pctVerde - pctAmarela));
 
-  // Ângulo do ponteiro (-90° = esquerda/0 RPM, 0° = topo/1500 RPM, +90° = direita/3000 RPM)
-  // Quanto maior o domínio na faixa extra econômica e verde, mais o ponteiro fica na zona ideal (-35° a -10°)
   let anguloPonteiro = -22;
-  let zonaTexto = 'ZONA IDEAL (TORQUE PLENO)';
+  let zonaTexto = 'ZONA IDEAL (FAIXA VERDE)';
   let corBadgeZona = '#15803D';
   let bgBadgeZona = '#DCFCE7';
 
@@ -95,7 +93,7 @@ function gerarSvgContaGirosRpm(ind) {
     bgBadgeZona = '#FEF3C7';
   } else if (pctExtra >= 35) {
     anguloPonteiro = -34;
-    zonaTexto = 'PONTO EXTRA ECONÔMICO';
+    zonaTexto = '1º TERÇO DA FAIXA VERDE';
     corBadgeZona = '#15803D';
     bgBadgeZona = '#DCFCE7';
   }
@@ -104,13 +102,12 @@ function gerarSvgContaGirosRpm(ind) {
   const cy = 118;
   const r = 84;
 
-  // Zonas do tacômetro: -90° a +90° (180° totais)
-  const arcoBaixa = descreverArcoSvg(cx, cy, r, -90, -45);      // 0 a 1000 RPM (cinza)
-  const arcoExtra = descreverArcoSvg(cx, cy, r, -45, -25);      // 1000 a 1300 RPM (verde escuro - 1º terço)
-  const arcoVerde = descreverArcoSvg(cx, cy, r, -25, 5);        // 1300 a 1600 RPM (verde vibrante)
-  const arcoBranca = descreverArcoSvg(cx, cy, r, 5, 35);        // 1600 a 2000 RPM (transição)
-  const arcoAmarela = descreverArcoSvg(cx, cy, r, 35, 70);      // 2000 a 2500 RPM (amarela)
-  const arcoVermelha = descreverArcoSvg(cx, cy, r, 70, 90);     // > 2500 RPM (vermelha)
+  const arcoBaixa = descreverArcoSvg(cx, cy, r, -90, -45);
+  const arcoExtra = descreverArcoSvg(cx, cy, r, -45, -25);
+  const arcoVerde = descreverArcoSvg(cx, cy, r, -25, 5);
+  const arcoBranca = descreverArcoSvg(cx, cy, r, 5, 35);
+  const arcoAmarela = descreverArcoSvg(cx, cy, r, 35, 70);
+  const arcoVermelha = descreverArcoSvg(cx, cy, r, 70, 90);
 
   const pontaPonteiro = polarParaCartesiano(cx, cy, 68, anguloPonteiro);
 
@@ -129,12 +126,10 @@ function gerarSvgContaGirosRpm(ind) {
           <path d="${arcoAmarela}" fill="none" stroke="#F59E0B" stroke-width="18" />
           <path d="${arcoVermelha}" fill="none" stroke="#DC2626" stroke-width="18" />
 
-          <text x="34" y="122" font-size="9" font-weight="700" fill="#64748B" text-anchor="middle">0</text>
-          <text x="64" y="54" font-size="9" font-weight="700" fill="#15803D" text-anchor="middle">10</text>
-          <text x="130" y="25" font-size="9" font-weight="700" fill="#15803D" text-anchor="middle">15</text>
-          <text x="196" y="54" font-size="9" font-weight="700" fill="#B45309" text-anchor="middle">20</text>
-          <text x="226" y="122" font-size="9" font-weight="700" fill="#DC2626" text-anchor="middle">30</text>
-          <text x="130" y="92" font-size="8.5" font-weight="600" fill="#64748B" text-anchor="middle">RPM x 100</text>
+          <text x="64" y="54" font-size="8.5" font-weight="700" fill="#15803D" text-anchor="middle">1º TERÇO</text>
+          <text x="130" y="25" font-size="8.5" font-weight="700" fill="#15803D" text-anchor="middle">VERDE</text>
+          <text x="196" y="54" font-size="8.5" font-weight="700" fill="#B45309" text-anchor="middle">AMARELA</text>
+          <text x="130" y="92" font-size="8.5" font-weight="600" fill="#64748B" text-anchor="middle">ZONAS DO PAINEL</text>
 
           <line x1="${cx}" y1="${cy}" x2="${pontaPonteiro.x.toFixed(1)}" y2="${pontaPonteiro.y.toFixed(1)}" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" />
           <circle cx="${cx}" cy="${cy}" r="7" fill="#0F172A" />
@@ -161,7 +156,6 @@ function gerarSvgRoscaDistribuicao(ind) {
   const embalo = Math.max(0, Number(ind.embalo_pct || 0));
   const amarela = Math.max(0, Number(ind.faixa_amarela_pct || 0));
 
-  // Embalo na Sascar faz parte da faixa verde com inércia; separamos para visualização didática
   const verdeSemInercia = Math.max(0, verdeTotal - embalo);
   const extraCap = Math.min(extra, verdeSemInercia);
   const verdeComum = Math.max(0, verdeSemInercia - extraCap);
@@ -239,7 +233,6 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
   const primeiroNome = isSemCondutor ? 'Equipe' : extrairPrimeiroNomeInstrutor(mot.nome_motorista);
 
   const metaAmarelaComAcel = Number(ind.meta_faixa_amarela_com_acel_max_pct ?? regra.meta_faixa_amarela_com_acel_max_pct ?? 1);
-  const metaAmarelaSemAcel = Number(ind.meta_faixa_amarela_sem_acel_max_pct ?? regra.meta_faixa_amarela_sem_acel_max_pct ?? 3);
 
   const saudacao = isSemCondutor
     ? 'Auditoria Técnica de Veículo Sem Condutor Logado'
@@ -261,7 +254,6 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
     resumoGeral = `Preparamos este painel para te apoiar na condução do dia a dia (nota atual ${fmtNum(pt.nota_final, 1)}${textoPosicao}). Siga o semáforo abaixo para usar a força inteligente da Faixa Verde e o embalo do caminhão.`;
   }
 
-  // Monta cards de semáforo (verde = No Alvo | amarelo = Ajustar Pedal | vermelho = Foco Imediato)
   const cardsSemaforo = [];
 
   // 1. Faixa Econômica
@@ -270,7 +262,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
       nivel: 'verde',
       badge: 'NO ALVO',
       titulo: `Faixa Econômica: ${fmtNum(ind.faixa_economica_pct, 1)}% (Meta ≥ ${regra.meta_faixa_economica_pct}%)`,
-      texto: 'Excelente! Você manteve o motor na zona de torque pleno, extraindo força com menor consumo de diesel.'
+      texto: 'Excelente! Você manteve o motor na zona de torque pleno do painel, extraindo força com menor consumo de diesel.'
     });
   } else {
     const isTransicao = (ind.faixa_amarela_com_acel_pct ?? 0) <= metaAmarelaComAcel;
@@ -279,7 +271,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
       badge: 'AJUSTAR MARCHA',
       titulo: `Faixa Econômica: ${fmtNum(ind.faixa_economica_pct, 1)}% (Meta ≥ ${regra.meta_faixa_economica_pct}%)`,
       texto: isTransicao
-        ? 'Você não esticou na amarela, mas rodou muito na faixa branca de transição. Antecipe a troca para marchas mais altas e estabilize entre 1.200 e 1.600 RPM.'
+        ? 'Você não esticou na faixa amarela, mas rodou bastante na faixa branca de transição. Antecipe a troca para marchas mais altas e estabilize o ponteiro dentro da faixa verde do painel.'
         : BASE_CONHECIMENTO_INSTRUTOR.faixa_verde.dica_pratica
     });
   }
@@ -290,7 +282,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
       nivel: 'verde',
       badge: 'FAIXA DE OURO',
       titulo: `1º Terço do Verde: ${fmtNum(ind.extra_economica_pct, 1)}% (Meta ≥ ${regra.meta_extra_economica_pct}%)`,
-      texto: 'Ótimo controle do acelerador em cruzeiro, trabalhando no início da faixa verde.'
+      texto: 'Ótimo controle do acelerador em cruzeiro, trabalhando logo no início da faixa verde.'
     });
   } else {
     cardsSemaforo.push({
@@ -350,7 +342,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
         Number(e.velocidade_maxima) > Number(e.velocidade_referencia || 0)
     );
     const picoVel = excessosReais.reduce((max, e) => Math.max(max, Number(e.velocidade_maxima || 0)), 0);
-    const detalhePico = picoVel > 0 ? ` • Pico ${picoVel} km/h` : '';
+    const detalhePico = picoVel > 0 ? ` (pico de ${picoVel} km/h)` : '';
     cardsSemaforo.push({
       nivel: 'vermelho',
       badge: `-${fmtNum(regra.desconto_excesso_velocidade, 0)} PTS NA NOTA`,
@@ -359,7 +351,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
     });
   }
 
-  // 6. Direção Preventiva (Freadas / Arrancadas)
+  // 6. Direção Preventiva
   if (ev.freada_brusca === 0 && ev.aceleracao_brusca === 0) {
     cardsSemaforo.push({
       nivel: 'verde',
@@ -376,7 +368,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
     });
   }
 
-  // 7. Lembrete de Cinto (se houver alertas)
+  // 7. Lembrete de Cinto
   const qtdCinto = listaEventos.filter((e) => Number(e.id_evento) === 211).length;
   if (qtdCinto > 0) {
     cardsSemaforo.push({
