@@ -4,6 +4,7 @@
 
 let listaMotoristasIdentificados = [];
 let regraAtualRanking = { distancia_minima_km: 500, nota_minima: 50 };
+let filtroFaixaNotaAtivo = 'TODOS';
 
 function inicializarRanking() {
   document.getElementById('btnAtualizarRanking').addEventListener('click', () => {
@@ -20,11 +21,26 @@ function inicializarRanking() {
     document.getElementById('filtroPlaca').value = '';
     document.getElementById('filtroModoRegra').value = '0';
     document.getElementById('chkIgnorarParado').checked = true;
+    filtroFaixaNotaAtivo = 'TODOS';
+    document.querySelectorAll('#tierFilterBar .tier-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tier === 'TODOS');
+    });
     carregarRanking(false);
   });
 
   document.getElementById('buscaMotoristaTabela').addEventListener('input', () => {
     renderizarTabelaRanking(listaMotoristasIdentificados);
+  });
+
+  // Filtros rápidos por faixa de desempenho
+  document.querySelectorAll('#tierFilterBar .tier-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filtroFaixaNotaAtivo = btn.dataset.tier || 'TODOS';
+      document.querySelectorAll('#tierFilterBar .tier-pill').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderizarTabelaRanking(listaMotoristasIdentificados);
+    });
   });
 
   // Controles do Modal de Metodologia
@@ -50,6 +66,66 @@ function inicializarRanking() {
       fecharModal();
     }
   });
+}
+
+function classificarFaixaNota(nota) {
+  const n = Number(nota || 0);
+  if (n >= 80) return 'EXCELENTE';
+  if (n >= 65) return 'REGULAR';
+  if (n >= 50) return 'ATENCAO';
+  return 'CRITICO';
+}
+
+function atualizarContadoresFaixasNota(lista) {
+  const contagens = {
+    TODOS: lista.length,
+    EXCELENTE: 0,
+    REGULAR: 0,
+    ATENCAO: 0,
+    CRITICO: 0
+  };
+  lista.forEach((m) => {
+    const tier = classificarFaixaNota(m.pontuacao?.nota_final);
+    contagens[tier] = (contagens[tier] || 0) + 1;
+  });
+
+  const elTodos = document.getElementById('cntTierTodos');
+  const elExc = document.getElementById('cntTierExcelente');
+  const elReg = document.getElementById('cntTierRegular');
+  const elAte = document.getElementById('cntTierAtencao');
+  const elCri = document.getElementById('cntTierCritico');
+
+  if (elTodos) elTodos.textContent = fmtInt(contagens.TODOS);
+  if (elExc) elExc.textContent = fmtInt(contagens.EXCELENTE);
+  if (elReg) elReg.textContent = fmtInt(contagens.REGULAR);
+  if (elAte) elAte.textContent = fmtInt(contagens.ATENCAO);
+  if (elCri) elCri.textContent = fmtInt(contagens.CRITICO);
+}
+
+function renderizarCelulaBarraMeta(valorPct, metaPct, tipo = 'maior', tituloTooltip = '') {
+  const val = Math.max(0, Number(valorPct || 0));
+  const meta = Math.max(0.1, Number(metaPct || 0));
+  const largura = Math.min(100, Math.max(4, val));
+
+  let classeCor = 'ok';
+  if (tipo === 'maior') {
+    if (val >= meta) classeCor = 'ok';
+    else if (val >= meta * 0.7) classeCor = 'warn';
+    else classeCor = 'danger';
+  } else {
+    if (val <= meta) classeCor = 'ok';
+    else if (val <= meta * 1.8) classeCor = 'warn';
+    else classeCor = 'danger';
+  }
+
+  return `
+    <div class="cell-bar-wrap" ${tituloTooltip ? `title="${tituloTooltip}"` : ''}>
+      <div class="cell-bar-track">
+        <div class="cell-bar-fill ${classeCor}" style="width:${largura.toFixed(0)}%"></div>
+      </div>
+      <span class="cell-bar-val">${fmtNum(val, 1)}%</span>
+    </div>
+  `;
 }
 
 async function carregarRanking(forcarAtualizacao = false) {
@@ -89,6 +165,8 @@ async function carregarRanking(forcarAtualizacao = false) {
     listaMotoristasIdentificados = brutoRanking
       .filter((m) => Number(m.id_motorista) > 0)
       .map((item, idx) => ({ ...item, posicao: idx + 1 }));
+
+    atualizarContadoresFaixasNota(listaMotoristasIdentificados);
 
     const kmIdentificado = listaMotoristasIdentificados.reduce((acc, m) => acc + Number(m.km_rodado || 0), 0);
     const kmSemMot = registroSemMotorista ? Number(registroSemMotorista.km_rodado || 0) : 0;
@@ -323,7 +401,6 @@ function renderizarPodio(lista) {
 
   container.style.display = 'block';
 
-  // Ordem Olímpica: [2º Lugar (Prata - Esquerda), 1º Lugar (Ouro - Centro), 3º Lugar (Bronze - Direita)]
   const ordemOlimpica = [];
   if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: '2º Lugar • Prata' });
   if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: '1º Lugar • Ouro' });
@@ -368,13 +445,26 @@ function renderizarTabelaRanking(lista) {
   const termo = (document.getElementById('buscaMotoristaTabela').value || '').trim().toLowerCase();
   const notaMinima = Number(regraAtualRanking.nota_minima || 50);
 
-  const filtrada = termo
-    ? lista.filter((m) =>
+  const metaFxEcon = Number(regraAtualRanking.meta_faixa_economica_pct || 70);
+  const metaExtraEcon = Number(regraAtualRanking.meta_extra_economica_pct || 40);
+  const metaEmbalo = Number(regraAtualRanking.meta_embalo_pct || 35);
+  const metaAmarelaTotal =
+    Number(regraAtualRanking.meta_faixa_amarela_com_acel_max_pct ?? 1) +
+    Number(regraAtualRanking.meta_faixa_amarela_sem_acel_max_pct ?? 3);
+  const metaParado = Number(regraAtualRanking.meta_parado_ligado_max_pct || 10);
+
+  let filtrada = lista;
+  if (filtroFaixaNotaAtivo && filtroFaixaNotaAtivo !== 'TODOS') {
+    filtrada = filtrada.filter((m) => classificarFaixaNota(m.pontuacao?.nota_final) === filtroFaixaNotaAtivo);
+  }
+  if (termo) {
+    filtrada = filtrada.filter(
+      (m) =>
         m.nome_motorista.toLowerCase().includes(termo) ||
         String(m.matricula_kmm || '').toLowerCase().includes(termo) ||
         String(m.filial_kmm || '').toLowerCase().includes(termo)
-      )
-    : lista;
+    );
+  }
 
   if (filtrada.length === 0) {
     tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Nenhum motorista encontrado para este filtro.</td></tr>';
@@ -426,11 +516,11 @@ function renderizarTabelaRanking(lista) {
             ${metaKmm ? `<div class="driver-sub-meta">${metaKmm}</div>` : ''}
           </td>
           <td class="num">${kmHtml}</td>
-          <td class="num">${fmtNum(ind.faixa_economica_pct, 1)}%</td>
-          <td class="num">${fmtNum(ind.extra_economica_pct, 1)}%</td>
-          <td class="num">${fmtNum(ind.embalo_pct, 1)}%</td>
-          <td class="num" title="${tooltipAmarela}">${fmtNum(ind.faixa_amarela_pct, 1)}%</td>
-          <td class="num">${fmtNum(ind.parado_ligado_pct, 1)}%</td>
+          <td>${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta ≥ ${metaFxEcon}%`)}</td>
+          <td>${renderizarCelulaBarraMeta(ind.extra_economica_pct, metaExtraEcon, 'maior', `Meta ≥ ${metaExtraEcon}%`)}</td>
+          <td>${renderizarCelulaBarraMeta(ind.embalo_pct, metaEmbalo, 'maior', `Meta ≥ ${metaEmbalo}%`)}</td>
+          <td>${renderizarCelulaBarraMeta(ind.faixa_amarela_pct, metaAmarelaTotal, 'menor', tooltipAmarela)}</td>
+          <td>${renderizarCelulaBarraMeta(ind.parado_ligado_pct, metaParado, 'menor', `Limite ≤ ${metaParado}%`)}</td>
           <td class="num">${totalInf > 0 ? `<strong>${totalInf}</strong>` : '0'}</td>
           <td class="num"><span class="nota-badge ${classeNota(pt.nota_final, notaMinima)}">${fmtNum(pt.nota_final, 1)}</span></td>
           <td class="num"><strong>${fmtInt(pt.pontos_premiacao)}</strong></td>
