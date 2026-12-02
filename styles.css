@@ -1,5 +1,5 @@
 /* ============================================================================
-   STYLES.CSS — IDENTIDADE VISUAL, LAYOUT MODULAR & IMPRESSÃO PDF A4
+   STYLES.CSS — IDENTIDADE VISUAL, GOVERNANÇA DE ABAS & IMPRESSÃO PDF A4
    ============================================================================ */
 
 :root {
@@ -98,7 +98,8 @@ body {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .brand-logo-voctt {
@@ -106,6 +107,40 @@ body {
   width: auto;
   object-fit: contain;
   opacity: 0.92;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.role-pill.role-operacional {
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  color: #475569;
+}
+
+.role-pill.role-operacional:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.role-pill.role-diretoria {
+  background: #0F172A;
+  border: 1px solid #334155;
+  color: #FFFFFF;
+}
+
+.role-pill.role-diretoria:hover {
+  background: #1E293B;
 }
 
 .status-pill {
@@ -128,6 +163,7 @@ body {
   background: #16A34A;
 }
 
+/* BARRA DE ABAS: OPERACIONAIS CLARAS + EXECUTIVAS DIRETORIA ESCURAS */
 .tabs-bar {
   background: var(--bg-soft);
   border-top: 1px solid var(--border);
@@ -138,14 +174,30 @@ body {
   margin: 0 auto;
   padding: 0 24px;
   display: flex;
-  gap: 6px;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
   overflow-x: auto;
+}
+
+.tabs-group-op {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.tabs-group-exec {
+  display: flex;
+  align-items: stretch;
+  background: #0F172A;
+  border-left: 1px solid #1E293B;
+  border-right: 1px solid #1E293B;
 }
 
 .tab-btn {
   border: none;
   background: transparent;
-  padding: 12px 16px;
+  padding: 12px 15px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -154,6 +206,9 @@ body {
   border-bottom: 2px solid transparent;
   white-space: nowrap;
   transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tab-btn:hover {
@@ -164,6 +219,86 @@ body {
   color: var(--primary);
   border-bottom-color: var(--primary);
   background: rgba(30, 58, 138, 0.04);
+}
+
+/* ABAS RESTRITAS DA DIRETORIA (FUNDO ESCURO) */
+.tab-btn.tab-exec {
+  background: #0F172A;
+  color: #FFFFFF;
+  border-bottom: 3px solid transparent;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tab-btn.tab-exec:last-child {
+  border-right: none;
+}
+
+.tab-btn.tab-exec:hover:not(.locked) {
+  background: #1E293B;
+  color: #F8FAFC;
+}
+
+.tab-btn.tab-exec.active {
+  background: #1E293B;
+  color: #FFFFFF;
+  border-bottom-color: #F59E0B;
+}
+
+.tab-btn.tab-exec.locked {
+  background: #111827;
+  color: #64748B;
+  cursor: not-allowed;
+}
+
+.tab-btn.tab-exec.locked:hover {
+  background: #172033;
+  color: #94A3B8;
+}
+
+.tab-lock-ico {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* BANNER EXECUTIVO DAS ABAS RESTRITAS */
+.exec-banner {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow);
+}
+
+.exec-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #FBBF24;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.exec-banner h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+
+.exec-banner p {
+  font-size: 12.5px;
+  color: #CBD5E1;
+  max-width: 780px;
 }
 
 /* LAYOUT PRINCIPAL */
@@ -218,6 +353,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="date"],
 input[type="month"],
 input[type="number"],
@@ -356,6 +492,106 @@ input:focus, select:focus {
 .kpi-foot {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* FILTROS RÁPIDOS POR FAIXA DE DESEMPENHO (ABA 1) */
+.tier-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.tier-pill span {
+  background: #E2E8F0;
+  color: #334155;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tier-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.tier-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.tier-pill.active span {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.dot-tier {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-tier.green { background: #16A34A; }
+.dot-tier.blue { background: #0284C7; }
+.dot-tier.amber { background: #D97706; }
+.dot-tier.red { background: #DC2626; }
+
+/* MINI-BARRAS HORIZONTAIS NAS CÉLULAS DA TABELA DE RANKING */
+.cell-bar-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 96px;
+}
+
+.cell-bar-track {
+  flex: 1;
+  height: 6px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+  min-width: 44px;
+}
+
+.cell-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.cell-bar-fill.ok { background: #16A34A; }
+.cell-bar-fill.warn { background: #F59E0B; }
+.cell-bar-fill.danger { background: #EA580C; }
+
+.cell-bar-val {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: right;
+  color: var(--text-main);
 }
 
 /* PÓDIO OLÍMPICO */
@@ -1004,7 +1240,6 @@ input:focus, select:focus {
   margin-bottom: 8px;
 }
 
-/* CHIPS LIMPOS DE METADADOS ABAIXO DO NOME DO MOTORISTA */
 .rx-meta-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1228,7 +1463,6 @@ input:focus, select:focus {
   align-items: center;
 }
 
-/* MOSTRADOR ANALÓGICO HÍBRIDO (GAUGE.PNG ESPELHADO: VERDE ESQ -> VERMELHO DIR) */
 .rx-png-gauge-stage {
   position: relative;
   width: 204px;
@@ -1276,10 +1510,11 @@ input:focus, select:focus {
 .rx-zone-pill {
   font-size: 10.5px;
   font-weight: 800;
-  padding: 3px 10px;
+  padding: 3px 11px;
   border-radius: 999px;
   letter-spacing: 0.3px;
   margin-bottom: 8px;
+  border: 1px solid transparent;
 }
 
 .rx-rpm-legend {
@@ -1497,7 +1732,6 @@ input:focus, select:focus {
   color: #B91C1C;
 }
 
-/* BLOCO COMPLEMENTAR DE STATUS DE SEGURANÇA NO CARD DE EVENTOS */
 .rx-safety-status-box {
   margin-top: auto;
   background: var(--bg-soft);
@@ -1701,7 +1935,7 @@ input:focus, select:focus {
   justify-content: flex-end;
 }
 
-/* MODAL DE METODOLOGIA */
+/* MODAL DE METODOLOGIA & ACESSO */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1927,7 +2161,6 @@ input:focus, select:focus {
     font-size: 14.5px;
   }
 
-  /* MANTÉM GAUGE E ROSCA LADO A LADO NA IMPRESSÃO */
   .rx-visuals-grid {
     grid-template-columns: 1fr 1fr !important;
     gap: 10px;
@@ -1985,7 +2218,6 @@ input:focus, select:focus {
     font-size: 11px;
   }
 
-  /* QUEBRA LIMPA PARA A PÁGINA 2 ANTES DO BLOCO DE EVENTOS + SEMÁFORO */
   .two-cols {
     grid-template-columns: 34fr 66fr !important;
     gap: 10px;
