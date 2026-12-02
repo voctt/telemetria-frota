@@ -1,0 +1,253 @@
+/* ==========================================================================
+   LOGIN.CSS — TELA DE ACESSO & AUTENTICAÇÃO (VOCTT / CARGOSOFT TELEMETRIA)
+   Controla os estilos da tela de bloqueio, card de login, inputs, feedback
+   de erro e botão de encerramento de sessão no cabeçalho.
+   ========================================================================== */
+
+#telaBloqueioLogin {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #070d12;
+  background-image: url('./fundo_tela_login.jpeg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+  overflow: hidden;
+}
+
+/* Camada de desfoque acentuado no fundo com gradiente escuro executivo */
+#telaBloqueioLogin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.52) 0%, rgba(2, 6, 23, 0.84) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1;
+}
+
+/* Card centralizado com efeito glassmorphism executivo */
+.card-login-voctt {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 410px;
+  margin: 16px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 30px 28px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  text-align: center;
+}
+
+/* Logo VOCTT central */
+.card-login-voctt .brand-logo-central {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  border: 2px solid rgba(34, 197, 94, 0.8);
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.38);
+  object-fit: cover;
+  background: #0f172a;
+  margin: 0 auto 14px auto;
+  display: block;
+}
+
+.login-titulo-sistema {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  margin: 0 0 4px 0;
+}
+
+.login-subtitulo-marca {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94a3b8;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+
+/* Estilização dos campos de input */
+.form-floating-custom {
+  position: relative;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.form-floating-custom label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 5px;
+  display: block;
+}
+
+.input-login-voctt {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(2, 6, 23, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 10px 14px;
+  transition: all 0.2s ease;
+}
+
+.input-login-voctt:focus {
+  outline: none;
+  border-color: #22c55e;
+  background: rgba(2, 6, 23, 0.92);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+}
+
+.input-login-voctt::placeholder {
+  color: #475569;
+}
+
+/* Botão de ação */
+.btn-login-entrar {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 11px 16px;
+  margin-top: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+  cursor: pointer;
+}
+
+.btn-login-entrar:hover:not(:disabled) {
+  background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.45);
+  transform: translateY(-1px);
+}
+
+.btn-login-entrar:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Spinner puro CSS (sem dependência de Bootstrap) */
+.login-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: loginSpin 0.75s linear infinite;
+}
+
+@keyframes loginSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Mensagens de feedback e rodapé */
+#msgErroLogin {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  display: none;
+  text-align: center;
+}
+
+.login-rodape-privacidade {
+  font-size: 0.64rem;
+  line-height: 1.45;
+  color: #64748b;
+  margin-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 12px;
+}
+
+/* Pílula de usuário autenticado e botão Sair no cabeçalho */
+.user-session-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 4px 6px 4px 12px;
+  font-size: 12px;
+  color: #1e293b;
+}
+
+.user-session-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.user-session-nome {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.user-session-perfil {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.btn-logout-topbar {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-logout-topbar:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+@media print {
+  #telaBloqueioLogin {
+    display: none !important;
+  }
+}
