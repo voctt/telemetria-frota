@@ -62,79 +62,60 @@ function polarParaCartesiano(cx, cy, r, anguloGraus) {
   };
 }
 
-function descreverArcoSvg(cx, cy, r, inicioGraus, fimGraus) {
-  const start = polarParaCartesiano(cx, cy, r, fimGraus);
-  const end = polarParaCartesiano(cx, cy, r, inicioGraus);
-  const largeArcFlag = fimGraus - inicioGraus <= 180 ? '0' : '1';
-  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
-}
-
-// Painel Conta-Giros SVG (Zonas visuais de operação sem valores fixos por modelo)
-function gerarSvgContaGirosRpm(ind) {
+// Painel Mostrador Híbrido (GAUGE.png + Ponteiro Dinâmico + Hodômetro KM)
+// Escala do GAUGE.png: Vermelho à esquerda (-135°), Amarelo no topo (0°), Verde à direita (+135°)
+function gerarSvgContaGirosRpm(ind, kmValido = 0) {
   const pctVerde = Math.max(0, Math.min(100, Number(ind.faixa_economica_pct || 0)));
   const pctExtra = Math.max(0, Math.min(100, Number(ind.extra_economica_pct || 0)));
   const pctAmarela = Math.max(0, Math.min(100, Number(ind.faixa_amarela_pct || 0)));
+  const pctAmarelaComAcel = Math.max(0, Math.min(100, Number(ind.faixa_amarela_com_acel_pct ?? pctAmarela)));
   const pctTransicao = Math.max(0, Math.min(100, 100 - pctVerde - pctAmarela));
 
-  let anguloPonteiro = -22;
+  let anguloPonteiro = 78;
   let zonaTexto = 'ZONA IDEAL (FAIXA VERDE)';
   let corBadgeZona = '#15803D';
   let bgBadgeZona = '#DCFCE7';
 
-  if (pctAmarela > 5) {
-    anguloPonteiro = 48;
+  if (pctAmarelaComAcel > 2 || pctAmarela > 6) {
+    anguloPonteiro = -86;
     zonaTexto = 'ATENÇÃO: GIRO ALTO (AMARELA)';
     corBadgeZona = '#B91C1C';
     bgBadgeZona = '#FEE2E2';
   } else if (pctVerde < 55) {
-    anguloPonteiro = 14;
-    zonaTexto = 'FAIXA BRANCA (TRANSIÇÃO)';
+    anguloPonteiro = 8;
+    zonaTexto = 'FAIXA DE TRANSIÇÃO (ATENÇÃO)';
     corBadgeZona = '#B45309';
     bgBadgeZona = '#FEF3C7';
   } else if (pctExtra >= 35) {
-    anguloPonteiro = -34;
+    anguloPonteiro = 106;
     zonaTexto = '1º TERÇO DA FAIXA VERDE';
     corBadgeZona = '#15803D';
     bgBadgeZona = '#DCFCE7';
   }
 
-  const cx = 130;
-  const cy = 118;
-  const r = 84;
-
-  const arcoBaixa = descreverArcoSvg(cx, cy, r, -90, -45);
-  const arcoExtra = descreverArcoSvg(cx, cy, r, -45, -25);
-  const arcoVerde = descreverArcoSvg(cx, cy, r, -25, 5);
-  const arcoBranca = descreverArcoSvg(cx, cy, r, 5, 35);
-  const arcoAmarela = descreverArcoSvg(cx, cy, r, 35, 70);
-  const arcoVermelha = descreverArcoSvg(cx, cy, r, 70, 90);
-
-  const pontaPonteiro = polarParaCartesiano(cx, cy, 68, anguloPonteiro);
+  const cx = 100;
+  const cy = 100;
+  const ponta = polarParaCartesiano(cx, cy, 66, anguloPonteiro);
+  const contrapeso = polarParaCartesiano(cx, cy, 16, anguloPonteiro + 180);
+  const kmTexto = `${fmtNum(kmValido, 1)} km`;
 
   return `
     <div class="rx-visual-card">
       <div class="rx-visual-title">
-        <strong>Painel de Operação de RPM</strong>
-        <span>Onde o ponteiro trabalhou na rota</span>
+        <strong>Painel de Eficiência de RPM</strong>
+        <span>Índice visual de operação</span>
       </div>
       <div class="rx-gauge-wrap">
-        <svg viewBox="0 0 260 145" class="rx-gauge-svg" role="img" aria-label="Conta-giros de zonas de RPM">
-          <path d="${arcoBaixa}" fill="none" stroke="#CBD5E1" stroke-width="18" />
-          <path d="${arcoExtra}" fill="none" stroke="#15803D" stroke-width="18" />
-          <path d="${arcoVerde}" fill="none" stroke="#22C55E" stroke-width="18" />
-          <path d="${arcoBranca}" fill="none" stroke="#94A3B8" stroke-width="18" />
-          <path d="${arcoAmarela}" fill="none" stroke="#F59E0B" stroke-width="18" />
-          <path d="${arcoVermelha}" fill="none" stroke="#DC2626" stroke-width="18" />
-
-          <text x="64" y="54" font-size="8.5" font-weight="700" fill="#15803D" text-anchor="middle">1º TERÇO</text>
-          <text x="130" y="25" font-size="8.5" font-weight="700" fill="#15803D" text-anchor="middle">VERDE</text>
-          <text x="196" y="54" font-size="8.5" font-weight="700" fill="#B45309" text-anchor="middle">AMARELA</text>
-          <text x="130" y="92" font-size="8.5" font-weight="600" fill="#64748B" text-anchor="middle">ZONAS DO PAINEL</text>
-
-          <line x1="${cx}" y1="${cy}" x2="${pontaPonteiro.x.toFixed(1)}" y2="${pontaPonteiro.y.toFixed(1)}" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" />
-          <circle cx="${cx}" cy="${cy}" r="7" fill="#0F172A" />
-          <circle cx="${cx}" cy="${cy}" r="3" fill="#FFFFFF" />
-        </svg>
+        <div class="rx-png-gauge-stage">
+          <img src="./GAUGE.png" alt="Mostrador de eficiência RPM" class="rx-png-gauge-bg" />
+          <svg viewBox="0 0 200 200" class="rx-png-gauge-needle-svg" role="img" aria-label="Ponteiro do mostrador de RPM">
+            <line x1="${contrapeso.x.toFixed(1)}" y1="${contrapeso.y.toFixed(1)}" x2="${ponta.x.toFixed(1)}" y2="${ponta.y.toFixed(1)}" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" />
+            <line x1="${cx}" y1="${cy}" x2="${ponta.x.toFixed(1)}" y2="${ponta.y.toFixed(1)}" stroke="#F8FAFC" stroke-width="1.4" stroke-linecap="round" opacity="0.85" />
+            <circle cx="${cx}" cy="${cy}" r="8.5" fill="#0F172A" />
+            <circle cx="${cx}" cy="${cy}" r="4" fill="#E2E8F0" />
+          </svg>
+          <div class="rx-png-gauge-odo" title="KM válido auditado no período">${kmTexto}</div>
+        </div>
         <div class="rx-zone-pill" style="background:${bgBadgeZona}; color:${corBadgeZona};">
           ${zonaTexto}
         </div>
@@ -223,12 +204,14 @@ function gerarSvgRoscaDistribuicao(ind) {
 function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoRanking = null) {
   const mot = data.motorista || {};
   const av = data.avaliacao || {};
+  const res = av.resumo_operacional || {};
   const ind = av.indicadores || {};
   const ev = av.eventos_risco || {};
   const pt = av.pontuacao || {};
   const regra = data.regra_aplicada || {};
   const listaEventos = data.historico_infracoes || [];
 
+  const kmValido = Number(res.km_percorrido_valido ?? res.km_total_bruto ?? 0);
   const isSemCondutor = Number(mot.id_motorista) === 0;
   const primeiroNome = isSemCondutor ? 'Equipe' : extrairPrimeiroNomeInstrutor(mot.nome_motorista);
 
@@ -385,7 +368,7 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
     cards_semaforo: cardsSemaforo,
     html_paineis_visuais: `
       <div class="rx-visuals-grid">
-        ${gerarSvgContaGirosRpm(ind)}
+        ${gerarSvgContaGirosRpm(ind, kmValido)}
         ${gerarSvgRoscaDistribuicao(ind)}
       </div>
     `
