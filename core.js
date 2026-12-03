@@ -1,11 +1,13 @@
 // ============================================================================
-// CORE.JS — INFRAESTRUTURA COMPARTILHADA, CACHE DE SESSÃO E GOVERNANÇA DE ABAS
+// CORE.JS — INFRAESTRUTURA COMPARTILHADA, CACHE E MOTOR DE RÉGUAS POR PERFIL
 // ============================================================================
 
 const API_BASE = 'https://api-telemetria-sascar.klapowsko.workers.dev';
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de cache na sessão para navegação instantânea
+const MARCADOR_REGRA_TRANSF = '||TRANSF:';
 
 let aplicacaoInicializada = false;
+let cacheRegrasPorPerfil = null;
 
 function isAcessoDiretoriaLiberado() {
   if (typeof obterSessaoAutenticada === 'function') {
@@ -72,6 +74,7 @@ function classeNota(nota, notaMinima = 50) {
 }
 
 function limparCacheApi() {
+  cacheRegrasPorPerfil = null;
   try {
     const chaves = [];
     for (let i = 0; i < sessionStorage.length; i++) {
@@ -132,6 +135,290 @@ async function apiPost(acao, bodyObj) {
   }
   limparCacheApi();
   return json;
+}
+
+// ============================================================================
+// MOTOR DE RÉGUAS POR PERFIL OPERACIONAL (DISTRIBUIÇÃO VS. TRANSFERÊNCIA)
+// ============================================================================
+function normalizarObjetoRegra(raw = {}, fallback = {}) {
+  const base = {
+    id_regra: raw.id_regra ?? fallback.id_regra ?? null,
+    nome_regra_limpo: raw.nome_regra_limpo ?? fallback.nome_regra_limpo ?? 'Régua Padrão',
+    vigencia_inicio: raw.vigencia_inicio ?? fallback.vigencia_inicio ?? '',
+    vigencia_fim: raw.vigencia_fim ?? fallback.vigencia_fim ?? null,
+    distancia_minima_km: Number(raw.distancia_minima_km ?? fallback.distancia_minima_km ?? 500),
+    nota_minima: Number(raw.nota_minima ?? fallback.nota_minima ?? 50),
+    pontos_premiacao_max: Number(raw.pontos_premiacao_max ?? fallback.pontos_premiacao_max ?? 1000),
+    meta_faixa_economica_pct: Number(raw.meta_faixa_economica_pct ?? fallback.meta_faixa_economica_pct ?? 70),
+    peso_faixa_economica: Number(raw.peso_faixa_economica ?? fallback.peso_faixa_economica ?? 35),
+    meta_embalo_pct: Number(raw.meta_embalo_pct ?? fallback.meta_embalo_pct ?? 35),
+    peso_embalo: Number(raw.peso_embalo ?? fallback.peso_embalo ?? 20),
+    meta_extra_economica_pct: Number(raw.meta_extra_economica_pct ?? fallback.meta_extra_economica_pct ?? 40),
+    peso_extra_economica: Number(raw.peso_extra_economica ?? fallback.peso_extra_economica ?? 20),
+    meta_faixa_amarela_com_acel_max_pct: Number(
+      raw.meta_faixa_amarela_com_acel_max_pct ?? fallback.meta_faixa_amarela_com_acel_max_pct ?? 1
+    ),
+    peso_faixa_amarela_com_acel: Number(
+      raw.peso_faixa_amarela_com_acel ?? fallback.peso_faixa_amarela_com_acel ?? 10
+    ),
+    meta_faixa_amarela_sem_acel_max_pct: Number(
+      raw.meta_faixa_amarela_sem_acel_max_pct ?? fallback.meta_faixa_amarela_sem_acel_max_pct ?? 3
+    ),
+    peso_faixa_amarela_sem_acel: Number(
+      raw.peso_faixa_amarela_sem_acel ?? fallback.peso_faixa_amarela_sem_acel ?? 5
+    ),
+    meta_parado_ligado_max_pct: Number(
+      raw.meta_parado_ligado_max_pct ?? fallback.meta_parado_ligado_max_pct ?? 10
+    ),
+    peso_parado_ligado: Number(raw.peso_parado_ligado ?? fallback.peso_parado_ligado ?? 10),
+    limite_excesso_velocidade: Number(
+      raw.limite_excesso_velocidade ?? fallback.limite_excesso_velocidade ?? 10
+    ),
+    desconto_excesso_velocidade: Number(
+      raw.desconto_excesso_velocidade ?? fallback.desconto_excesso_velocidade ?? 10
+    ),
+    limite_freada_brusca: Number(raw.limite_freada_brusca ?? fallback.limite_freada_brusca ?? 5),
+    desconto_freada_brusca: Number(raw.desconto_freada_brusca ?? fallback.desconto_freada_brusca ?? 5),
+    limite_aceleracao_brusca: Number(
+      raw.limite_aceleracao_brusca ?? fallback.limite_aceleracao_brusca ?? 5
+    ),
+    desconto_aceleracao_brusca: Number(
+      raw.desconto_aceleracao_brusca ?? fallback.desconto_aceleracao_brusca ?? 5
+    )
+  };
+  base.meta_faixa_amarela_max_pct =
+    base.meta_faixa_amarela_com_acel_max_pct + base.meta_faixa_amarela_sem_acel_max_pct;
+  base.peso_faixa_amarela =
+    base.peso_faixa_amarela_com_acel + base.peso_faixa_amarela_sem_acel;
+  return base;
+}
+
+function extrairRegrasPorPerfil(regraBruta) {
+  const raw = regraBruta || {};
+  const nomeCompleto = String(raw.nome_regra || 'Régua Padrão');
+  const idxMarcador = nomeCompleto.indexOf(MARCADOR_REGRA_TRANSF);
+
+  let nomeLimpo = nomeCompleto.trim();
+  let jsonTransf = null;
+
+  if (idxMarcador !== -1) {
+    nomeLimpo = nomeCompleto.slice(0, idxMarcador).trim();
+    const parteJson = nomeCompleto.slice(idxMarcador + MARCADOR_REGRA_TRANSF.length).trim();
+    try {
+      jsonTransf = JSON.parse(parteJson);
+    } catch (_) {
+      jsonTransf = null;
+    }
+  }
+
+  const dist = normalizarObjetoRegra({
+    ...raw,
+    nome_regra_limpo: nomeLimpo
+  });
+  dist.nome_regra = nomeLimpo;
+  dist.perfil_operacao = 'DISTRIBUICAO';
+  dist.perfil_label = 'Distribuição';
+
+  const transf = normalizarObjetoRegra(
+    {
+      ...(jsonTransf || {}),
+      id_regra: dist.id_regra,
+      nome_regra_limpo: nomeLimpo,
+      vigencia_inicio: dist.vigencia_inicio,
+      vigencia_fim: dist.vigencia_fim
+    },
+    dist
+  );
+  transf.nome_regra = nomeLimpo;
+  transf.perfil_operacao = 'TRANSFERENCIA';
+  transf.perfil_label = 'Transferência';
+
+  return {
+    nome_regra_limpo: nomeLimpo,
+    possui_config_transferencia: Boolean(jsonTransf),
+    DISTRIBUICAO: dist,
+    TRANSFERENCIA: transf
+  };
+}
+
+async function carregarRegrasPorPerfilGlobais(forcarAtualizacao = false) {
+  if (cacheRegrasPorPerfil && !forcarAtualizacao) {
+    return cacheRegrasPorPerfil;
+  }
+  const resp = await apiGet({ acao: 'regras' }, true, forcarAtualizacao);
+  const extraido = extrairRegrasPorPerfil(resp?.regra_ativa || {});
+  extraido.historico_regras = (resp?.historico_regras || []).map((item) => ({
+    ...item,
+    perfis: extrairRegrasPorPerfil(item)
+  }));
+  cacheRegrasPorPerfil = extraido;
+  return extraido;
+}
+
+function identificarPerfilOperacaoMotorista(reg = {}, placaFiltro = '', mapaVeiculos = null) {
+  const portePred = String(reg.porte_veiculo_predominante || reg.porte_veiculo || '')
+    .trim()
+    .toUpperCase();
+  if (portePred.includes('CARRETA')) return 'TRANSFERENCIA';
+  if (portePred.includes('TRUCK') || portePred.includes('TOCO') || portePred.includes('3/4')) {
+    return 'DISTRIBUICAO';
+  }
+
+  if (placaFiltro && mapaVeiculos instanceof Map) {
+    const metaPlaca = mapaVeiculos.get(String(placaFiltro).trim().toUpperCase());
+    const portePlaca = String(metaPlaca?.porte_veiculo || '').trim().toUpperCase();
+    if (portePlaca.includes('CARRETA')) return 'TRANSFERENCIA';
+    if (portePlaca) return 'DISTRIBUICAO';
+  }
+
+  const placas = Array.isArray(reg.placas_utilizadas) ? reg.placas_utilizadas : [];
+  if (placas.length > 0 && mapaVeiculos instanceof Map) {
+    for (const p of placas) {
+      const metaV = mapaVeiculos.get(String(p || '').trim().toUpperCase());
+      if (String(metaV?.porte_veiculo || '').toUpperCase().includes('CARRETA')) {
+        return 'TRANSFERENCIA';
+      }
+    }
+  }
+
+  const cargo = String(reg.cargo_kmm || '').trim().toUpperCase();
+  if (cargo.includes('CARRET')) return 'TRANSFERENCIA';
+
+  return 'DISTRIBUICAO';
+}
+
+function calcularPontosIndicadorMenorMelhor(realPct, limiteMaxPct, pesoMax) {
+  const real = Math.max(0, Number(realPct || 0));
+  const limite = Math.max(0, Number(limiteMaxPct || 0));
+  const peso = Math.max(0, Number(pesoMax || 0));
+  if (peso <= 0) return 0;
+  if (real <= limite) return peso;
+  const tetoZero = limite > 0 ? limite * 3 : 5;
+  if (real >= tetoZero) return 0;
+  const fator = 1 - (real - limite) / (tetoZero - limite);
+  return Math.max(0, peso * fator);
+}
+
+function recalcularAvaliacaoPorPerfil(indicadores = {}, eventosRisco = {}, kmRodado = 0, regraPerfil = {}, ignorarParado = true) {
+  const r = normalizarObjetoRegra(regraPerfil);
+  const ind = indicadores || {};
+  const ev = eventosRisco || {};
+  const km = Number(kmRodado || 0);
+
+  const fxEcon = Number(ind.faixa_economica_pct || 0);
+  const embalo = Number(ind.embalo_pct || 0);
+  const extraEcon = Number(ind.extra_economica_pct || 0);
+  const amarelaCom = Number(ind.faixa_amarela_com_acel_pct ?? 0);
+  const amarelaSem = Number(ind.faixa_amarela_sem_acel_pct ?? 0);
+  const parado = Number(ind.parado_ligado_pct || 0);
+
+  const ptsFxEcon =
+    r.meta_faixa_economica_pct > 0
+      ? Math.min(1, Math.max(0, fxEcon / r.meta_faixa_economica_pct)) * r.peso_faixa_economica
+      : r.peso_faixa_economica;
+
+  const ptsEmbalo =
+    r.meta_embalo_pct > 0
+      ? Math.min(1, Math.max(0, embalo / r.meta_embalo_pct)) * r.peso_embalo
+      : r.peso_embalo;
+
+  const ptsExtraEcon =
+    r.meta_extra_economica_pct > 0
+      ? Math.min(1, Math.max(0, extraEcon / r.meta_extra_economica_pct)) * r.peso_extra_economica
+      : r.peso_extra_economica;
+
+  const ptsAmarelaCom = calcularPontosIndicadorMenorMelhor(
+    amarelaCom,
+    r.meta_faixa_amarela_com_acel_max_pct,
+    r.peso_faixa_amarela_com_acel
+  );
+
+  const ptsAmarelaSem = calcularPontosIndicadorMenorMelhor(
+    amarelaSem,
+    r.meta_faixa_amarela_sem_acel_max_pct,
+    r.peso_faixa_amarela_sem_acel
+  );
+
+  const ptsParado = ignorarParado
+    ? r.peso_parado_ligado
+    : calcularPontosIndicadorMenorMelhor(parado, r.meta_parado_ligado_max_pct, r.peso_parado_ligado);
+
+  const somaPesos =
+    r.peso_faixa_economica +
+    r.peso_embalo +
+    r.peso_extra_economica +
+    r.peso_faixa_amarela_com_acel +
+    r.peso_faixa_amarela_sem_acel +
+    r.peso_parado_ligado;
+
+  const somaPtsBruta =
+    ptsFxEcon + ptsEmbalo + ptsExtraEcon + ptsAmarelaCom + ptsAmarelaSem + ptsParado;
+  const notaBase = somaPesos > 0 ? Math.min(100, (somaPtsBruta / somaPesos) * 100) : 0;
+
+  let descontos = 0;
+  const alertasPenalidade = [];
+
+  const qtdVel = Number(ev.excesso_velocidade || 0);
+  if (qtdVel > r.limite_excesso_velocidade) {
+    descontos += r.desconto_excesso_velocidade;
+    alertasPenalidade.push(
+      `Excesso de velocidade (${qtdVel} > ${r.limite_excesso_velocidade}): -${fmtNum(r.desconto_excesso_velocidade, 1)} pts`
+    );
+  }
+
+  const qtdFreada = Number(ev.freada_brusca || 0);
+  if (qtdFreada > r.limite_freada_brusca) {
+    descontos += r.desconto_freada_brusca;
+    alertasPenalidade.push(
+      `Freada brusca (${qtdFreada} > ${r.limite_freada_brusca}): -${fmtNum(r.desconto_freada_brusca, 1)} pts`
+    );
+  }
+
+  const qtdAcel = Number(ev.aceleracao_brusca || 0);
+  if (qtdAcel > r.limite_aceleracao_brusca) {
+    descontos += r.desconto_aceleracao_brusca;
+    alertasPenalidade.push(
+      `Aceleração brusca / Força G (${qtdAcel} > ${r.limite_aceleracao_brusca}): -${fmtNum(r.desconto_aceleracao_brusca, 1)} pts`
+    );
+  }
+
+  const notaFinal = Math.max(0, Math.min(100, notaBase - descontos));
+  const atingiuKmMinimo = km >= r.distancia_minima_km;
+  const elegivelPremiacao = atingiuKmMinimo && notaFinal >= r.nota_minima;
+  const pontosPremiacao = elegivelPremiacao
+    ? Math.round((notaFinal / 100) * r.pontos_premiacao_max)
+    : 0;
+
+  return {
+    indicadores: {
+      ...ind,
+      meta_faixa_economica_pct: r.meta_faixa_economica_pct,
+      meta_embalo_pct: r.meta_embalo_pct,
+      meta_extra_economica_pct: r.meta_extra_economica_pct,
+      meta_faixa_amarela_com_acel_max_pct: r.meta_faixa_amarela_com_acel_max_pct,
+      meta_faixa_amarela_sem_acel_max_pct: r.meta_faixa_amarela_sem_acel_max_pct,
+      meta_faixa_amarela_max_pct: r.meta_faixa_amarela_max_pct,
+      meta_parado_ligado_max_pct: r.meta_parado_ligado_max_pct,
+      parado_ligado_ignorado: Boolean(ignorarParado)
+    },
+    pontuacao: {
+      pts_faixa_economica: ptsFxEcon,
+      pts_embalo: ptsEmbalo,
+      pts_extra_economica: ptsExtraEcon,
+      pts_faixa_amarela_com_acel: ptsAmarelaCom,
+      pts_faixa_amarela_sem_acel: ptsAmarelaSem,
+      pts_faixa_amarela: ptsAmarelaCom + ptsAmarelaSem,
+      pts_parado_ligado: ptsParado,
+      nota_base: notaBase,
+      descontos_aplicados: descontos,
+      alertas_penalidade: alertasPenalidade,
+      nota_final: notaFinal,
+      atingiu_km_minimo: atingiuKmMinimo,
+      elegivel_premiacao: elegivelPremiacao,
+      pontos_premiacao: pontosPremiacao
+    },
+    regra_aplicada: r
+  };
 }
 
 function ativarAba(tabId) {
