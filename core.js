@@ -212,13 +212,26 @@ async function carregarBaseInicial() {
       });
     }
 
+    const selPorte = document.getElementById('filtroPorte');
+    if (selPorte) {
+      const portesLista = Array.isArray(filtrosData.portes) && filtrosData.portes.length > 0
+        ? filtrosData.portes
+        : ['CARRETA', 'TRUCK / TOCO', '3/4'];
+      portesLista.forEach((porte) => {
+        selPorte.add(new Option(porte, porte));
+      });
+    }
+
     const selPlaca = document.getElementById('filtroPlaca');
     const selRxPlaca = document.getElementById('raioxPlaca');
     (filtrosData.veiculos || []).forEach((v) => {
-      const opt1 = new Option(`${v.placa} — ${v.descricao_equipamento || 'Frota'}`, v.placa);
-      const opt2 = new Option(`${v.placa} — ${v.descricao_equipamento || 'Frota'}`, v.placa);
-      selPlaca.add(opt1);
-      selRxPlaca.add(opt2);
+      const modeloKmm = [v.marca_kmm, v.modelo_kmm].filter(Boolean).join(' ');
+      const descVeiculo = modeloKmm
+        ? `${modeloKmm}${v.porte_veiculo ? ` (${v.porte_veiculo})` : ''}`
+        : (v.descricao_equipamento || 'Frota');
+      const labelPlaca = `${v.placa} — ${descVeiculo}`;
+      selPlaca.add(new Option(labelPlaca, v.placa));
+      selRxPlaca.add(new Option(labelPlaca, v.placa));
     });
 
     const selRxMot = document.getElementById('raioxMotorista');
