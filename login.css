@@ -19,7 +19,7 @@
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  transition: opacity 0.35s ease, visibility 0.35s ease;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
   overflow: hidden;
 }
 
@@ -40,6 +40,7 @@
   z-index: 2;
   width: 100%;
   max-width: 410px;
+  box-sizing: border-box;
   margin: 16px;
   background: rgba(244, 246, 249, 0.96);
   backdrop-filter: blur(16px);
@@ -63,18 +64,9 @@
 }
 
 .login-subtitulo-marca {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #334155;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 3px;
-}
-
-.login-subtitulo-secundario {
-  font-size: 0.62rem;
-  font-weight: 600;
-  color: #64748b;
+  font-size: 0.70rem;
+  font-weight: 700;
+  color: #475569;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 22px;
@@ -146,6 +138,13 @@
   cursor: pointer;
 }
 
+.btn-login-conteudo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .btn-login-entrar:hover:not(:disabled) {
   background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
   box-shadow: 0 6px 16px rgba(21, 128, 61, 0.36);
@@ -175,7 +174,7 @@
 
 /* Mensagens de feedback e rodapé */
 #msgErroLogin {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #b91c1c;
   background: #fef2f2;
@@ -188,7 +187,7 @@
 }
 
 .login-rodape-privacidade {
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   line-height: 1.45;
   color: #64748b;
   margin-top: 20px;
