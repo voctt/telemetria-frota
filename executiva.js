@@ -444,14 +444,18 @@ function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
   const litrosConsumidos = Number(v.litros_consumidos || 0);
   const kmlReal = (litrosConsumidos > 0 && kmRodado > 0) ? (kmRodado / litrosConsumidos) : 0;
 
+  // Identifica se o veículo possui vínculo validado na frota própria do KMM
+  const vinculadoKmm = Boolean(String(v.marca_kmm || '').trim() && String(v.modelo_kmm || '').trim());
+
   // Veículo é considerado auditável para meta se rodou >= 100 km e possui tempo de movimento válido
   const auditavel = kmRodado >= 100 && tempoMov > 0;
   const abaixoMeta = auditavel && fxEconPct < metaFxEcon;
 
   return {
     ...v,
+    vinculado_kmm: vinculadoKmm,
     placa_exibicao: String(v.placa_kmm || v.placa || 'SEM-PLACA').trim().toUpperCase(),
-    marca_exibicao: String(v.marca_kmm || 'NÃO VINCULADA').trim().toUpperCase(),
+    marca_exibicao: String(v.marca_kmm || 'NÃO VINCULADO').trim().toUpperCase(),
     modelo_exibicao: String(v.modelo_kmm || 'SEM MODELO KMM').trim().toUpperCase(),
     porte_exibicao: String(v.porte_veiculo || 'NÃO CLASSIFICADO').trim().toUpperCase(),
     filial_alocacao: v.filial_veiculo_kmm ? formatarFilialCurta(v.filial_veiculo_kmm) : 'Sem Filial Frota',
@@ -488,6 +492,7 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
         marca: v.marca_exibicao,
         modelo: v.modelo_exibicao,
         porte: v.porte_exibicao,
+        placas_lista: [],
         placas_totais: 0,
         placas_auditaveis: 0,
         placas_abaixo_meta: 0,
@@ -505,6 +510,12 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
     }
 
     const g = mapa.get(chave);
+    g.placas_lista.push({
+      placa: v.placa_exibicao,
+      km: v.km_rodado,
+      fx_econ: v.fx_econ_pct,
+      filial: v.filial_alocacao
+    });
     g.placas_totais += 1;
     if (v.auditavel) g.placas_auditaveis += 1;
     if (v.abaixo_meta) g.placas_abaixo_meta += 1;
@@ -534,8 +545,16 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
       const wilsonCriticidade = calcularWilsonScore(g.placas_abaixo_meta, g.placas_auditaveis);
       const pctAbaixoBruto = g.placas_auditaveis > 0 ? (g.placas_abaixo_meta / g.placas_auditaveis) * 100 : 0;
 
+      // Ordena as placas do grupo por maior KM rodado para o tooltip ficar claro e direto
+      const placasOrdenadas = [...g.placas_lista].sort((a, b) => b.km - a.km);
+      const tooltipPlacas = placasOrdenadas
+        .map((p) => `${p.placa} (${fmtNum(p.km, 0)} km • Fx.Econ ${fmtNum(p.fx_econ, 1)}%)`)
+        .join(' | ');
+
       return {
         ...g,
+        placas_ordenadas: placasOrdenadas,
+        tooltip_placas: tooltipPlacas,
         fx_econ_pct: fxEconPct,
         fx_extra_econ_pct: fxExtraEconPct,
         embalo_pct: embaloPct,
@@ -564,6 +583,8 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
   // Preserva filtros locais caso o usuário esteja interagindo na própria Aba 5
   const porteSelecionado = document.getElementById('econFiltroPorte')?.value || '';
   const buscaTexto = (document.getElementById('econBuscaModelo')?.value || '').trim().toUpperCase();
+  const chkOcultarNaoVinc = document.getElementById('econOcultarNaoVinculados');
+  const ocultarNaoVinculados = chkOcultarNaoVinc ? chkOcultarNaoVinc.checked : true;
 
   let dadosBrutosFrota = null;
 
@@ -611,9 +632,19 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
   }
 
   const todosVeiculos = dadosBrutosFrota.map((v) => calcularIndicadoresVeiculoBruto(v, metaFxEcon));
-  const portesDisponiveis = Array.from(new Set(todosVeiculos.map((v) => v.porte_exibicao))).sort();
+  const veiculosNaoVinculados = todosVeiculos.filter((v) => !v.vinculado_kmm);
+  const tooltipNaoVinculados = veiculosNaoVinculados
+    .map((v) => `${v.placa_exibicao} (${fmtNum(v.km_rodado, 1)} km)`)
+    .join(' | ');
 
-  const veiculosFiltrados = todosVeiculos.filter((v) => {
+  // Aplica filtro de frota própria KMM antes de montar as opções e métricas
+  const baseFrotaAtiva = ocultarNaoVinculados
+    ? todosVeiculos.filter((v) => v.vinculado_kmm)
+    : todosVeiculos;
+
+  const portesDisponiveis = Array.from(new Set(baseFrotaAtiva.map((v) => v.porte_exibicao))).sort();
+
+  const veiculosFiltrados = baseFrotaAtiva.filter((v) => {
     if (porteSelecionado && v.porte_exibicao !== porteSelecionado) return false;
     if (buscaTexto) {
       const alvo = `${v.placa_exibicao} ${v.marca_exibicao} ${v.modelo_exibicao} ${v.filial_alocacao}`;
@@ -668,10 +699,18 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
         <div>
           <h3>Rendimento Técnico por Marca &amp; Modelo (Cadastro KMM)</h3>
           <p class="section-desc">
-            Indicadores ponderados pelo tempo real de condução. O <strong>Wilson Score de Criticidade</strong> equilibra a proporção de placas abaixo da meta (&lt; ${fmtNum(metaFxEcon, 0)}%) pelo tamanho da frota de cada modelo.
+            Indicadores ponderados pelo tempo real de condução. Passe o mouse sobre o <strong>número de placas</strong> para ver as placas de cada modelo.
           </p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          ${
+            veiculosNaoVinculados.length > 0
+              ? `<label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#475569; background:#F8FAFC; border:1px solid #CBD5E1; padding:6px 10px; border-radius:8px; cursor:pointer;" title="Placas fora da frota própria KMM (possíveis terceiros): ${tooltipNaoVinculados}">
+                  <input type="checkbox" id="econOcultarNaoVinculados" ${ocultarNaoVinculados ? 'checked' : ''} onchange="filtrarTabelaFrotaExecutiva()" />
+                  <span>Ocultar não vinculados KMM (${veiculosNaoVinculados.length})</span>
+                </label>`
+              : ''
+          }
           <select id="econFiltroPorte" onchange="filtrarTabelaFrotaExecutiva()" style="min-width:165px;">
             <option value="">Todos os Portes</option>
             ${portesDisponiveis
@@ -723,14 +762,20 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
                           ? `<strong>${fmtNum(g.litros_consumidos, 0)} L</strong><div class="driver-sub-meta">${fmtNum(g.kml_real, 2)} km/l</div>`
                           : `<span style="color:#64748B;">--</span>`;
 
+                      const tooltipSeguro = g.tooltip_placas.replace(/"/g, '&quot;');
+
                       return `
                         <tr>
-                          <td>
+                          <td title="Placas neste grupo: ${tooltipSeguro}">
                             <strong>${g.marca}</strong>
                             <div class="driver-sub-meta">${g.modelo}</div>
                           </td>
                           <td><span class="badge-info">${g.porte}</span></td>
-                          <td class="num"><strong>${fmtInt(g.placas_totais)}</strong></td>
+                          <td class="num" title="Placas neste grupo: ${tooltipSeguro}">
+                            <span style="display:inline-block; padding:2px 8px; border-radius:999px; background:#F1F5F9; border:1px solid #CBD5E1; font-weight:700; cursor:help;">
+                              ${fmtInt(g.placas_totais)}
+                            </span>
+                          </td>
                           <td class="num">${fmtNum(g.km_rodado, 1)} km</td>
                           <td class="num">
                             <strong style="color:${g.fx_econ_pct >= metaFxEcon ? '#15803D' : '#DC2626'};">
