@@ -12,6 +12,37 @@ function inicializarExecutiva() {
   });
 }
 
+function sincronizarOpcoesAnoExecutivo(competenciasFechadas = []) {
+  const selectAno = document.getElementById('execAnoFiltro');
+  if (!selectAno) return;
+
+  const anoAtualSistema = new Date(Date.now() - 3 * 60 * 60 * 1000).getUTCFullYear();
+  const anosSet = new Set(['2026', String(anoAtualSistema), String(anoAtualSistema + 1)]);
+
+  competenciasFechadas.forEach((c) => {
+    const anoCompetencia = String(c?.competencia || '').slice(0, 4);
+    if (/^\d{4}$/.test(anoCompetencia)) {
+      anosSet.add(anoCompetencia);
+    }
+  });
+
+  const anosOrdenados = Array.from(anosSet).sort((a, b) => Number(a) - Number(b));
+  const valorAtual = selectAno.value;
+  const valorEscolhido =
+    valorAtual && anosOrdenados.includes(valorAtual)
+      ? valorAtual
+      : anosOrdenados.includes(String(anoAtualSistema))
+        ? String(anoAtualSistema)
+        : anosOrdenados[anosOrdenados.length - 1];
+
+  selectAno.innerHTML = anosOrdenados
+    .map((ano) => `<option value="${ano}">${ano}</option>`)
+    .join('');
+  selectAno.value = valorEscolhido;
+
+  return valorEscolhido;
+}
+
 function agruparDesempenhoPorFilial(lista) {
   const mapa = new Map();
 
@@ -74,7 +105,14 @@ async function renderizarCentralExecutiva() {
   if (!container) return;
 
   const lista = Array.isArray(listaMotoristasIdentificados) ? listaMotoristasIdentificados : [];
-  const anoFiltro = document.getElementById('execAnoFiltro')?.value || '2027';
+
+  let todasCompetencias = [];
+  try {
+    const respFech = await apiGet({ acao: 'fechamentos' }, true, false);
+    todasCompetencias = respFech.competencias_fechadas || [];
+  } catch (_) {}
+
+  const anoFiltro = sincronizarOpcoesAnoExecutivo(todasCompetencias);
 
   if (lista.length === 0) {
     container.innerHTML = `
@@ -110,14 +148,9 @@ async function renderizarCentralExecutiva() {
   };
   const totalMot = Math.max(1, lista.length);
 
-  // Busca fechamentos mensais congelados para a série anual Jan-Dez
-  let fechamentosAno = [];
-  try {
-    const respFech = await apiGet({ acao: 'fechamentos_lista' }, true, false);
-    fechamentosAno = (respFech.competencias || []).filter((c) =>
-      String(c.competencia || '').startsWith(`${anoFiltro}-`)
-    );
-  } catch (_) {}
+  const fechamentosAno = todasCompetencias.filter((c) =>
+    String(c.competencia || '').startsWith(`${anoFiltro}-`)
+  );
 
   const mesesLabels = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
   const mapaMeses = new Map();
@@ -129,7 +162,7 @@ async function renderizarCentralExecutiva() {
   const barrasAnuaisHtml = mesesLabels
     .map((sigla, idx) => {
       const reg = mapaMeses.get(idx);
-      const nota = reg ? Number(reg.nota_media_elegiveis || 0) : 0;
+      const nota = reg ? Number(reg.nota_media || 0) : 0;
       const alturaPct = reg ? Math.min(100, Math.max(12, nota)) : 0;
       return `
         <div style="display:flex; flex-direction:column; align-items:center; flex:1; gap:6px;">
