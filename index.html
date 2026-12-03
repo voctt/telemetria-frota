@@ -515,13 +515,32 @@
       <!-- ABA 6 (DIRETORIA): PARAMETRIZAÇÃO & RÉGUA DE PONTUAÇÃO                -->
       <!-- ===================================================================== -->
       <section id="tab-parametros" class="tab-panel">
+        <!-- RESUMO COMPARATIVO DAS RÉGUAS ATIVAS (DISTRIBUIÇÃO VS. TRANSFERÊNCIA) -->
+        <div class="card" id="cardResumoReguasAtivas">
+          <div class="section-header">
+            <div>
+              <h2>Réguas Operacionais Vigentes (Distribuição vs. Transferência)</h2>
+              <p class="section-desc">Todos os motoristas disputam o mesmo Ranking Geral unificado (0 a 100 pts), porém cada perfil é avaliado contra o limite técnico real do seu equipamento.</p>
+            </div>
+            <span class="badge-info" id="badgeRegraAtivaParam">Regra Ativa: --</span>
+          </div>
+          <div id="resumoPerfisRegraGrid" class="param-resumo-perfis-grid"></div>
+        </div>
+
         <div class="card">
           <div class="section-header">
             <div>
-              <h2>Parametrização da Régua de Avaliação (Versionada)</h2>
-              <p class="section-desc">Ao salvar uma nova configuração, a régua anterior é encerrada automaticamente e o histórico dos meses passados permanece intacto.</p>
+              <h2>Editar Régua de Avaliação por Perfil Operacional</h2>
+              <p class="section-desc">Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo e clique em salvar para ativar ambos simultaneamente.</p>
             </div>
-            <span class="badge-info" id="badgeRegraAtivaParam">Regra Ativa: --</span>
+            <div class="param-perfil-switcher" id="paramPerfilSwitcher" role="tablist" aria-label="Selecionar perfil operacional">
+              <button type="button" class="perfil-tab-btn active" data-perfil="DISTRIBUICAO">
+                🚚 Distribuição <small>(Truck / Toco / 3/4)</small>
+              </button>
+              <button type="button" class="perfil-tab-btn" data-perfil="TRANSFERENCIA">
+                🚛 Transferência <small>(Carreta / Cavalo Mec.)</small>
+              </button>
+            </div>
           </div>
 
           <form id="formRegra">
@@ -529,7 +548,7 @@
               <h3>1. Regras Gerais de Elegibilidade e Premiação</h3>
               <div class="filter-grid">
                 <div class="field field-wide">
-                  <label for="paramNome">Nome / Identificação da Régua</label>
+                  <label for="paramNome">Nome / Identificação da Régua (Geral)</label>
                   <input type="text" id="paramNome" required />
                 </div>
                 <div class="field">
@@ -537,22 +556,22 @@
                   <input type="date" id="paramVigencia" required />
                 </div>
                 <div class="field">
-                  <label for="paramDistMin">Distância Mínima (KM)</label>
+                  <label for="paramDistMin" id="lblParamDistMin">Distância Mínima (KM) — Distribuição</label>
                   <input type="number" id="paramDistMin" min="0" step="10" required />
                 </div>
                 <div class="field">
-                  <label for="paramNotaMin">Nota Mínima de Corte</label>
+                  <label for="paramNotaMin" id="lblParamNotaMin">Nota Mínima de Corte — Distribuição</label>
                   <input type="number" id="paramNotaMin" min="0" max="100" step="0.5" required />
                 </div>
                 <div class="field">
-                  <label for="paramPontosMax">Pontuação Máxima (Nota 100)</label>
+                  <label for="paramPontosMax" id="lblParamPontosMax">Pontuação Máxima — Distribuição</label>
                   <input type="number" id="paramPontosMax" min="100" step="50" required />
                 </div>
               </div>
             </div>
 
             <div class="param-group">
-              <h3>2. Metas de Condução e Pesos — 6 Pilares (Soma dos Pesos = 100 pts)</h3>
+              <h3 id="tituloPilaresPerfil">2. Metas de Condução e Pesos — Distribuição (Soma = 100 pts)</h3>
               <div class="param-table-grid">
                 <div class="param-row">
                   <span>Faixa Econômica Total (Meta ≥ %)</span>
@@ -592,12 +611,12 @@
                 </div>
               </div>
               <div class="peso-total-bar">
-                Soma atual dos pesos: <strong id="somaPesosLabel">100</strong> pontos
+                Soma atual dos pesos (<span id="nomePerfilSomaLabel">Distribuição</span>): <strong id="somaPesosLabel">100</strong> pontos
               </div>
             </div>
 
             <div class="param-group">
-              <h3>3. Tolerância e Descontos por Eventos de Risco</h3>
+              <h3 id="tituloEventosPerfil">3. Tolerância e Descontos por Eventos de Risco — Distribuição</h3>
               <div class="param-table-grid">
                 <div class="param-row">
                   <span>Excesso de Velocidade (Tolerância até qtd)</span>
@@ -621,7 +640,7 @@
             </div>
 
             <div class="form-footer">
-              <button type="submit" class="btn btn-primary">Salvar Nova Versão da Régua</button>
+              <button type="submit" class="btn btn-primary">Salvar Nova Versão da Régua (Distribuição + Transferência)</button>
             </div>
           </form>
         </div>
@@ -636,7 +655,7 @@
                   <th>Nome da Régua</th>
                   <th>Início Vigência</th>
                   <th>Fim Vigência</th>
-                  <th class="num">KM Mín.</th>
+                  <th class="num">KM Dist. / Transf.</th>
                   <th class="num">Nota Corte</th>
                   <th class="num">Pts Máx.</th>
                 </tr>
