@@ -40,11 +40,15 @@ function obterPeriodoFiltroExecutiva() {
   return { inicio, fim };
 }
 
-function obterMetaFaixaEconomicaAtiva() {
-  if (typeof regrasAtivas !== 'undefined' && regrasAtivas && regrasAtivas.meta_faixa_economica_pct != null) {
-    return Number(regrasAtivas.meta_faixa_economica_pct);
-  }
-  return 70;
+function obterMetasRegraAtiva() {
+  const r = (typeof regrasAtivas !== 'undefined' && regrasAtivas) ? regrasAtivas : {};
+  return {
+    metaFxEcon: r.meta_faixa_economica_pct != null ? Number(r.meta_faixa_economica_pct) : 70,
+    metaEmbalo: r.meta_embalo_pct != null ? Number(r.meta_embalo_pct) : 35,
+    metaAmarelaAcel: r.meta_faixa_amarela_com_acel_pct != null ? Number(r.meta_faixa_amarela_com_acel_pct) : 1,
+    metaParadoLigado: r.meta_parado_ligado_pct != null ? Number(r.meta_parado_ligado_pct) : 10,
+    notaMinima: r.nota_minima_elegivel != null ? Number(r.nota_minima_elegivel) : 70
+  };
 }
 
 function sincronizarOpcoesAnoExecutivo(competenciasFechadas = []) {
@@ -80,9 +84,7 @@ function sincronizarOpcoesAnoExecutivo(competenciasFechadas = []) {
 
 function agruparDesempenhoPorFilial(lista) {
   const mapa = new Map();
-  const notaMinima = (typeof regrasAtivas !== 'undefined' && regrasAtivas?.nota_minima_elegivel != null)
-    ? Number(regrasAtivas.nota_minima_elegivel)
-    : 70;
+  const { notaMinima } = obterMetasRegraAtiva();
 
   lista.forEach((m) => {
     const filialBruta = String(m.filial_kmm || '').trim();
@@ -134,7 +136,6 @@ function agruparDesempenhoPorFilial(lista) {
     .map((f) => {
       const notaMedia = f.elegiveis_km > 0 ? f.soma_nota_elegiveis / f.elegiveis_km : 0;
       const taxaAprovacaoPct = f.elegiveis_km > 0 ? (f.aprovados_nota / f.elegiveis_km) * 100 : 0;
-      // Wilson Score equilibra a taxa de motoristas acima da nota mínima pelo tamanho da amostra da filial
       const wilsonFilial = calcularWilsonScore(f.aprovados_nota, f.elegiveis_km);
 
       return {
@@ -441,8 +442,6 @@ function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
 
   const kmRodado = Number(v.km_rodado || 0);
   const kmSemMotorista = Number(v.km_sem_motorista || 0);
-  const litrosConsumidos = Number(v.litros_consumidos || 0);
-  const kmlReal = (litrosConsumidos > 0 && kmRodado > 0) ? (kmRodado / litrosConsumidos) : 0;
 
   // Identifica se o veículo possui vínculo validado na frota própria do KMM
   const vinculadoKmm = Boolean(String(v.marca_kmm || '').trim() && String(v.modelo_kmm || '').trim());
@@ -461,8 +460,6 @@ function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
     filial_alocacao: v.filial_veiculo_kmm ? formatarFilialCurta(v.filial_veiculo_kmm) : 'Sem Filial Frota',
     km_rodado: kmRodado,
     km_sem_motorista: kmSemMotorista,
-    litros_consumidos: litrosConsumidos,
-    kml_real: kmlReal,
     tempo_movimento_seg: tempoMov,
     tempo_ligado_total_seg: tempoLigadoTotal,
     fx_verde_total_seg: fxVerdeTotalSeg,
@@ -498,7 +495,6 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
         placas_abaixo_meta: 0,
         km_rodado: 0,
         km_sem_motorista: 0,
-        litros_consumidos: 0,
         tempo_movimento_seg: 0,
         tempo_ligado_total_seg: 0,
         fx_verde_total_seg: 0,
@@ -522,7 +518,6 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
 
     g.km_rodado += v.km_rodado;
     g.km_sem_motorista += v.km_sem_motorista;
-    g.litros_consumidos += v.litros_consumidos;
     g.tempo_movimento_seg += v.tempo_movimento_seg;
     g.tempo_ligado_total_seg += v.tempo_ligado_total_seg;
     g.fx_verde_total_seg += v.fx_verde_total_seg;
@@ -539,13 +534,11 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
       const embaloPct = g.tempo_movimento_seg > 0 ? (g.embalo_seg / g.tempo_movimento_seg) * 100 : 0;
       const fxAmarelaAcelPct = g.tempo_movimento_seg > 0 ? (g.fx_amarela_com_acel_seg / g.tempo_movimento_seg) * 100 : 0;
       const paradoLigadoPct = g.tempo_ligado_total_seg > 0 ? (g.tempo_parado_ligado_seg / g.tempo_ligado_total_seg) * 100 : 0;
-      const kmlReal = (g.litros_consumidos > 0 && g.km_rodado > 0) ? (g.km_rodado / g.litros_consumidos) : 0;
 
       // Wilson Score de Criticidade: mede a confiança estatística de que o modelo opera abaixo da meta
       const wilsonCriticidade = calcularWilsonScore(g.placas_abaixo_meta, g.placas_auditaveis);
       const pctAbaixoBruto = g.placas_auditaveis > 0 ? (g.placas_abaixo_meta / g.placas_auditaveis) * 100 : 0;
 
-      // Ordena as placas do grupo por maior KM rodado para o tooltip ficar claro e direto
       const placasOrdenadas = [...g.placas_lista].sort((a, b) => b.km - a.km);
       const tooltipPlacas = placasOrdenadas
         .map((p) => `${p.placa} (${fmtNum(p.km, 0)} km • Fx.Econ ${fmtNum(p.fx_econ, 1)}%)`)
@@ -560,7 +553,6 @@ function agruparFrotaPorMarcaModelo(veiculosCalculados) {
         embalo_pct: embaloPct,
         fx_amarela_acel_pct: fxAmarelaAcelPct,
         parado_ligado_pct: paradoLigadoPct,
-        kml_real: kmlReal,
         wilson_criticidade: wilsonCriticidade,
         pct_abaixo_bruto: pctAbaixoBruto
       };
@@ -577,8 +569,7 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
   if (!container) return;
 
   const { inicio, fim } = obterPeriodoFiltroExecutiva();
-  const metaKml = Math.max(0.5, Number(document.getElementById('econMetaKml')?.value || 3.5));
-  const metaFxEcon = obterMetaFaixaEconomicaAtiva();
+  const { metaFxEcon, metaEmbalo } = obterMetasRegraAtiva();
 
   // Preserva filtros locais caso o usuário esteja interagindo na própria Aba 5
   const porteSelecionado = document.getElementById('econFiltroPorte')?.value || '';
@@ -655,26 +646,26 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
 
   const gruposModelo = agruparFrotaPorMarcaModelo(veiculosFiltrados);
 
-  // Totais reais do recorte filtrado
+  // Totais reais 100% confiáveis (RPM, Embalo e KM auditado)
   const kmTotalFrota = veiculosFiltrados.reduce((acc, v) => acc + v.km_rodado, 0);
   const kmSemLoginFrota = veiculosFiltrados.reduce((acc, v) => acc + v.km_sem_motorista, 0);
-  const litrosReaisFrota = veiculosFiltrados.reduce((acc, v) => acc + v.litros_consumidos, 0);
   const tempoMovTotal = veiculosFiltrados.reduce((acc, v) => acc + v.tempo_movimento_seg, 0);
   const fxVerdeTotal = veiculosFiltrados.reduce((acc, v) => acc + v.fx_verde_total_seg, 0);
-  const fxEconMediaFrota = tempoMovTotal > 0 ? (fxVerdeTotal / tempoMovTotal) * 100 : 0;
+  const embaloTotal = veiculosFiltrados.reduce((acc, v) => acc + v.embalo_seg, 0);
 
-  const kmlRealMedioFrota = (litrosReaisFrota > 0 && kmTotalFrota > 0) ? (kmTotalFrota / litrosReaisFrota) : 0;
-  const litrosRefMeta = kmTotalFrota / metaKml;
+  const fxEconMediaFrota = tempoMovTotal > 0 ? (fxVerdeTotal / tempoMovTotal) * 100 : 0;
+  const embaloMedioFrota = tempoMovTotal > 0 ? (embaloTotal / tempoMovTotal) * 100 : 0;
+
   const placasAbaixoMetaTotal = veiculosFiltrados.filter((v) => v.abaixo_meta).length;
   const placasAuditaveisTotal = veiculosFiltrados.filter((v) => v.auditavel).length;
 
   container.innerHTML = `
-    <!-- KPIs EXECUTIVOS DA FROTA -->
+    <!-- KPIs EXECUTIVOS DA FROTA (APENAS TELEMETRIA CONFIÁVEL) -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">KM Auditado da Frota</span>
         <strong class="kpi-value">${fmtNum(kmTotalFrota, 1)} km</strong>
-        <span class="kpi-foot">${fmtInt(veiculosFiltrados.length)} veículos no recorte (${inicio} a ${fim})</span>
+        <span class="kpi-foot">${fmtInt(veiculosFiltrados.length)} veículos próprios no recorte (${inicio} a ${fim})</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Faixa Econômica Média (Frota)</span>
@@ -682,9 +673,9 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
         <span class="kpi-foot">Meta atual: ≥ ${fmtNum(metaFxEcon, 0)}% | ${placasAbaixoMetaTotal}/${placasAuditaveisTotal} placas abaixo</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">${litrosReaisFrota > 0 ? 'Consumo Real Telemetria (CAN)' : 'Volume Ref. na Meta (' + fmtNum(metaKml, 2) + ' km/l)'}</span>
-        <strong class="kpi-value">${litrosReaisFrota > 0 ? fmtNum(litrosReaisFrota, 0) + ' L' : fmtNum(litrosRefMeta, 0) + ' L'}</strong>
-        <span class="kpi-foot">${litrosReaisFrota > 0 ? 'Média real medida: ' + fmtNum(kmlRealMedioFrota, 2) + ' km/l' : 'Aguardando leitura CAN/abastecimentos KMM'}</span>
+        <span class="kpi-label">Aproveitamento de Embalo (Inércia)</span>
+        <strong class="kpi-value" style="color:${embaloMedioFrota >= metaEmbalo ? '#15803D' : '#0F172A'};">${fmtNum(embaloMedioFrota, 1)}%</strong>
+        <span class="kpi-foot">Meta operacional: ≥ ${fmtNum(metaEmbalo, 0)}% do tempo em movimento</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">KM Sem Motorista Logado</span>
@@ -699,7 +690,7 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
         <div>
           <h3>Rendimento Técnico por Marca &amp; Modelo (Cadastro KMM)</h3>
           <p class="section-desc">
-            Indicadores ponderados pelo tempo real de condução. Passe o mouse sobre o <strong>número de placas</strong> para ver as placas de cada modelo.
+            Indicadores de RPM e inércia ponderados pelo tempo real de condução (cruzamento de abastecimentos KMM previsto na Fase 2). Passe o mouse no <strong>nº de placas</strong> para listar os veículos.
           </p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
@@ -740,9 +731,9 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
               <th class="num">Extra Econ.</th>
               <th class="num">Embalo</th>
               <th class="num">Amarela c/ Acel.</th>
+              <th class="num">Parado Ligado</th>
               <th class="num">Abaixo Meta</th>
               <th class="num" title="Índice inferior de Wilson (95% confiança) para criticidade da frota do modelo">Wilson Criticidade</th>
-              <th class="num">Litros / km/l</th>
             </tr>
           </thead>
           <tbody>
@@ -756,11 +747,6 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
                           : g.wilson_criticidade >= 20
                             ? 'pill-warn'
                             : 'pill-ok';
-
-                      const consumoTexto =
-                        g.litros_consumidos > 0
-                          ? `<strong>${fmtNum(g.litros_consumidos, 0)} L</strong><div class="driver-sub-meta">${fmtNum(g.kml_real, 2)} km/l</div>`
-                          : `<span style="color:#64748B;">--</span>`;
 
                       const tooltipSeguro = g.tooltip_placas.replace(/"/g, '&quot;');
 
@@ -787,6 +773,7 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
                           <td class="num" style="color:${g.fx_amarela_acel_pct > 1 ? '#DC2626' : '#0F172A'};">
                             ${fmtNum(g.fx_amarela_acel_pct, 2)}%
                           </td>
+                          <td class="num">${fmtNum(g.parado_ligado_pct, 1)}%</td>
                           <td class="num">
                             ${g.placas_abaixo_meta}/${g.placas_auditaveis}
                             <span style="color:#64748B; font-size:11px;">(${fmtNum(g.pct_abaixo_bruto, 0)}%)</span>
@@ -796,7 +783,6 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
                               ${fmtNum(g.wilson_criticidade, 1)}%
                             </span>
                           </td>
-                          <td class="num">${consumoTexto}</td>
                         </tr>
                       `;
                     })
