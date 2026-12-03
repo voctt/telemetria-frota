@@ -31,12 +31,11 @@
   border: 1px solid var(--border);
   border-top: 3px solid var(--cargo-green);
   border-radius: var(--radius);
-  padding: 18px 20px 20px;
+  padding: 20px 22px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
 }
 
 .kpi-panel-tag {
@@ -49,44 +48,60 @@
   border-radius: 999px;
 }
 
-.kpi-primary-stack {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+/* RESUMO DA OPERAÇÃO — ESTRUTURA UNIFICADA MINIMALISTA (OPÇÃO A) */
+.kpi-hero-block {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
 }
 
-.kpi-card {
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px 16px;
+.kpi-hero-top {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-}
-
-.kpi-card-highlight {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
-  border: 1px solid var(--border-strong);
-  border-left: 3.5px solid var(--cargo-green);
-  padding: 16px 16px;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 
 .kpi-label {
+  display: block;
   font-size: 11px;
   font-weight: 700;
   color: var(--text-light);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
 }
 
 .kpi-value {
-  font-size: 25px;
+  font-size: 28px;
   font-weight: 800;
   color: var(--text-main);
-  line-height: 1.15;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+
+.kpi-rastreabilidade-bar {
+  width: 100%;
+  height: 7px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+}
+
+.kpi-rastreabilidade-bar .bar-identificado {
+  background: #16A34A;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.kpi-rastreabilidade-bar .bar-sem-login {
+  background: #F59E0B;
+  height: 100%;
+  transition: width 0.3s ease;
 }
 
 .kpi-foot {
@@ -94,39 +109,42 @@
   color: var(--text-muted);
 }
 
-.kpi-aux-grid {
+.kpi-secondary-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
 }
 
-.kpi-card-mini {
-  background: #F8FAFC;
-  border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  padding: 10px 13px;
-  gap: 2px;
+.kpi-sec-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.kpi-card-mini .kpi-label {
-  font-size: 10px;
+.kpi-sec-col:nth-child(1) {
+  padding-right: 12px;
+  border-right: 1px solid var(--border);
 }
 
-.kpi-value-mini {
-  font-size: 17px;
+.kpi-sec-col:nth-child(2) {
+  padding: 0 12px;
+  border-right: 1px solid var(--border);
+}
+
+.kpi-sec-col:nth-child(3) {
+  padding-left: 12px;
+}
+
+.kpi-value-sec {
+  font-size: 21px;
   font-weight: 800;
   color: var(--text-main);
-  line-height: 1.2;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-.kpi-value-mini.kpi-warn {
+.kpi-value-sec.kpi-warn {
   color: var(--warn);
-}
-
-.kpi-card-mini .kpi-foot {
-  font-size: 10.5px;
-  color: var(--text-light);
 }
 
 /* FILTROS RÁPIDOS POR FAIXA DE DESEMPENHO (ABA 1) */
@@ -726,5 +744,18 @@
   }
   .podium-step-1 {
     order: -1;
+  }
+  .kpi-secondary-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .kpi-sec-col:nth-child(1),
+  .kpi-sec-col:nth-child(2) {
+    padding: 0 0 12px 0;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .kpi-sec-col:nth-child(3) {
+    padding-left: 0;
   }
 }
