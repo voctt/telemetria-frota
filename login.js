@@ -201,9 +201,9 @@ function injetarTelaBloqueioLogin() {
   const telaLoginHtml = `
     <div id="telaBloqueioLogin" class="no-print">
       <div class="card-login-voctt">
-        <img src="logo_voctt_grandee.png" alt="VOCTT" class="brand-logo-central" onerror="this.style.display='none'" />
-        <h2 class="login-titulo-sistema">Telemetria &amp; Eficiência de Condução</h2>
-        <div class="login-subtitulo-marca">VOCTT Intelligence &bull; Cargosoft</div>
+        <img src="Logo VOCTT Telemetria.png" alt="VOCTT Telemetria" class="brand-logo-central" onerror="this.style.display='none'" />
+        <div class="login-subtitulo-marca">Telemetria &amp; Eficiência de Condução</div>
+        <div class="login-subtitulo-secundario">VOCTT Intelligence &bull; Cargosoft</div>
 
         <div id="msgErroLogin"></div>
 
