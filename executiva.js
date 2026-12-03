@@ -418,9 +418,22 @@ async function renderizarCentralExecutiva() {
 }
 
 // ============================================================================
-// ABA 5: FROTA, ECONOMIA & RENDIMENTO POR MARCA/MODELO (VIA ?acao=analise_frota)
+// ABA 5: FROTA & RENDIMENTO POR MARCA/MODELO (VIA ?acao=analise_frota)
 // ============================================================================
-function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
+function obterConjuntoPlacasMotoristasProprios() {
+  const placasClt = new Set();
+  const lista = Array.isArray(listaMotoristasIdentificados) ? listaMotoristasIdentificados : [];
+  lista.forEach((m) => {
+    const placasMot = Array.isArray(m.placas_utilizadas) ? m.placas_utilizadas : [];
+    placasMot.forEach((p) => {
+      const limpa = String(p || '').trim().toUpperCase().replace(/-\d+$/, '');
+      if (limpa) placasClt.add(limpa);
+    });
+  });
+  return placasClt;
+}
+
+function calcularIndicadoresVeiculoBruto(v, metaFxEcon, placasConduzidasPorClt) {
   const tempoMov = Number(v.tempo_movimento_seg || 0);
   const tempoParadoLigado = Number(v.tempo_parado_ligado_seg || 0);
   const tempoLigadoTotal = tempoMov + tempoParadoLigado;
@@ -443,8 +456,15 @@ function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
   const kmRodado = Number(v.km_rodado || 0);
   const kmSemMotorista = Number(v.km_sem_motorista || 0);
 
-  // Identifica se o veículo possui vínculo validado na frota própria do KMM
-  const vinculadoKmm = Boolean(String(v.marca_kmm || '').trim() && String(v.modelo_kmm || '').trim());
+  const placaExib = String(v.placa_kmm || v.placa || 'SEM-PLACA').trim().toUpperCase();
+  const placaBase = placaExib.replace(/-\d+$/, '');
+  const filialAlocRaw = String(v.filial_veiculo_kmm || '').trim();
+  const possuiFilialAlocacao = Boolean(filialAlocRaw && filialAlocRaw.toUpperCase() !== 'SEM FILIAL ALOCACAO' && filialAlocRaw.toUpperCase() !== 'SEM FILIAL VINCULADA');
+  const possuiPorteValido = Boolean(String(v.porte_veiculo || '').trim() && String(v.porte_veiculo || '').trim().toUpperCase() !== 'NÃO CLASSIFICADO');
+  const teveMotoristaClt = placasConduzidasPorClt.has(placaBase) || placasConduzidasPorClt.has(placaExib);
+
+  // Veículo da frota própria: possui unidade de alocação/porte no KMM OU teve condução de motorista CLT identificado
+  const ehVeiculoFrotaPropria = (possuiFilialAlocacao && possuiPorteValido) || teveMotoristaClt;
 
   // Veículo é considerado auditável para meta se rodou >= 100 km e possui tempo de movimento válido
   const auditavel = kmRodado >= 100 && tempoMov > 0;
@@ -452,12 +472,12 @@ function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
 
   return {
     ...v,
-    vinculado_kmm: vinculadoKmm,
-    placa_exibicao: String(v.placa_kmm || v.placa || 'SEM-PLACA').trim().toUpperCase(),
+    eh_frota_propria: ehVeiculoFrotaPropria,
+    placa_exibicao: placaExib,
     marca_exibicao: String(v.marca_kmm || 'NÃO VINCULADO').trim().toUpperCase(),
     modelo_exibicao: String(v.modelo_kmm || 'SEM MODELO KMM').trim().toUpperCase(),
     porte_exibicao: String(v.porte_veiculo || 'NÃO CLASSIFICADO').trim().toUpperCase(),
-    filial_alocacao: v.filial_veiculo_kmm ? formatarFilialCurta(v.filial_veiculo_kmm) : 'Sem Filial Frota',
+    filial_alocacao: possuiFilialAlocacao ? formatarFilialCurta(filialAlocRaw) : 'Sem Filial Frota',
     km_rodado: kmRodado,
     km_sem_motorista: kmSemMotorista,
     tempo_movimento_seg: tempoMov,
@@ -574,8 +594,6 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
   // Preserva filtros locais caso o usuário esteja interagindo na própria Aba 5
   const porteSelecionado = document.getElementById('econFiltroPorte')?.value || '';
   const buscaTexto = (document.getElementById('econBuscaModelo')?.value || '').trim().toUpperCase();
-  const chkOcultarNaoVinc = document.getElementById('econOcultarNaoVinculados');
-  const ocultarNaoVinculados = chkOcultarNaoVinc ? chkOcultarNaoVinc.checked : true;
 
   let dadosBrutosFrota = null;
 
@@ -622,16 +640,13 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
     return;
   }
 
-  const todosVeiculos = dadosBrutosFrota.map((v) => calcularIndicadoresVeiculoBruto(v, metaFxEcon));
-  const veiculosNaoVinculados = todosVeiculos.filter((v) => !v.vinculado_kmm);
-  const tooltipNaoVinculados = veiculosNaoVinculados
-    .map((v) => `${v.placa_exibicao} (${fmtNum(v.km_rodado, 1)} km)`)
-    .join(' | ');
+  const placasConduzidasPorClt = obterConjuntoPlacasMotoristasProprios();
+  const todosVeiculos = dadosBrutosFrota.map((v) =>
+    calcularIndicadoresVeiculoBruto(v, metaFxEcon, placasConduzidasPorClt)
+  );
 
-  // Aplica filtro de frota própria KMM antes de montar as opções e métricas
-  const baseFrotaAtiva = ocultarNaoVinculados
-    ? todosVeiculos.filter((v) => v.vinculado_kmm)
-    : todosVeiculos;
+  // Filtra silenciosamente apenas veículos da frota própria (exclui terceiros automaticamente)
+  const baseFrotaAtiva = todosVeiculos.filter((v) => v.eh_frota_propria);
 
   const portesDisponiveis = Array.from(new Set(baseFrotaAtiva.map((v) => v.porte_exibicao))).sort();
 
@@ -690,18 +705,10 @@ async function renderizarAbaEconomia(forcarBuscaApi = true) {
         <div>
           <h3>Rendimento Técnico por Marca &amp; Modelo (Cadastro KMM)</h3>
           <p class="section-desc">
-            Indicadores de RPM e inércia ponderados pelo tempo real de condução (cruzamento de abastecimentos KMM previsto na Fase 2). Passe o mouse no <strong>nº de placas</strong> para listar os veículos.
+            Indicadores de RPM e inércia ponderados pelo tempo real de condução. Passe o mouse no <strong>nº de placas</strong> para listar os veículos.
           </p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          ${
-            veiculosNaoVinculados.length > 0
-              ? `<label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#475569; background:#F8FAFC; border:1px solid #CBD5E1; padding:6px 10px; border-radius:8px; cursor:pointer;" title="Placas fora da frota própria KMM (possíveis terceiros): ${tooltipNaoVinculados}">
-                  <input type="checkbox" id="econOcultarNaoVinculados" ${ocultarNaoVinculados ? 'checked' : ''} onchange="filtrarTabelaFrotaExecutiva()" />
-                  <span>Ocultar não vinculados KMM (${veiculosNaoVinculados.length})</span>
-                </label>`
-              : ''
-          }
           <select id="econFiltroPorte" onchange="filtrarTabelaFrotaExecutiva()" style="min-width:165px;">
             <option value="">Todos os Portes</option>
             ${portesDisponiveis
