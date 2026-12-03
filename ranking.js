@@ -4,6 +4,7 @@
 
 let listaMotoristasIdentificados = [];
 let regraAtualRanking = { distancia_minima_km: 500, nota_minima: 50 };
+let regrasPerfisRanking = null;
 let filtroFaixaNotaAtivo = 'TODOS';
 let registrosAuditoriaExportacao = [];
 let mapaMetaVeiculosRanking = new Map();
@@ -55,7 +56,7 @@ function inicializarRanking() {
   // Controles do Modal de Metodologia
   const modal = document.getElementById('modalMetodologia');
   const abrirModal = () => {
-    renderizarConteudoModalMetodologia(regraAtualRanking);
+    renderizarConteudoModalMetodologia(regraAtualRanking, regrasPerfisRanking);
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
   };
@@ -173,7 +174,7 @@ function renderizarResumoOperacaoLimpo(dados) {
     nomeRegra,
     totalMot,
     totalElegiveis,
-    distMinimaKm,
+    distMinimaLabel,
     qtdPlacasSemMot,
     filialSelecionada,
     porteSelecionado
@@ -238,7 +239,7 @@ function renderizarResumoOperacaoLimpo(dados) {
       <div class="kpi-sec-col">
         <span class="kpi-label">Motoristas Ativos</span>
         <strong class="kpi-value-sec" id="kpiTotalMot" style="margin-bottom:4px;">${fmtInt(totalMot)}</strong>
-        <span class="kpi-foot" id="kpiElegiveis">${fmtInt(totalElegiveis)} elegíveis (≥ ${fmtInt(distMinimaKm)} km)</span>
+        <span class="kpi-foot" id="kpiElegiveis">${fmtInt(totalElegiveis)} elegíveis (${distMinimaLabel})</span>
       </div>
 
       <div
@@ -265,9 +266,10 @@ async function carregarRanking(forcarAtualizacao = false) {
     const porte = document.getElementById('filtroPorte')?.value || '';
     const placa = document.getElementById('filtroPlaca').value;
     const simularAtual = document.getElementById('filtroModoRegra').value;
-    const ignorarParado = document.getElementById('chkIgnorarParado').checked ? '1' : '0';
+    const ignorarParadoBool = document.getElementById('chkIgnorarParado').checked;
+    const ignorarParado = ignorarParadoBool ? '1' : '0';
 
-    const [data, frotaResp] = await Promise.all([
+    const [data, frotaResp, regrasGlobais] = await Promise.all([
       apiGet(
         {
           acao: 'ranking',
@@ -290,7 +292,8 @@ async function carregarRanking(forcarAtualizacao = false) {
         },
         true,
         forcarAtualizacao
-      ).catch(() => ({ veiculos: [] }))
+      ).catch(() => ({ veiculos: [] })),
+      carregarRegrasPorPerfilGlobais(forcarAtualizacao).catch(() => null)
     ]);
 
     const veiculosFrota = Array.isArray(frotaResp?.veiculos) ? frotaResp.veiculos : [];
@@ -307,15 +310,55 @@ async function carregarRanking(forcarAtualizacao = false) {
     });
 
     const brutoRanking = data.ranking || [];
-    const regra = data.regra_aplicada || {};
-    regraAtualRanking = regra;
+    const perfisBase =
+      simularAtual === '1' && regrasGlobais
+        ? regrasGlobais
+        : extrairRegrasPorPerfil(data.regra_aplicada || {});
+    regrasPerfisRanking = perfisBase;
 
-    atualizarTooltipsRegra(regra);
+    const regraDist = perfisBase.DISTRIBUICAO;
+    const regraTransf = perfisBase.TRANSFERENCIA;
+    regraAtualRanking = regraDist;
+
+    atualizarTooltipsRegra(perfisBase);
 
     const registroSemMotorista = brutoRanking.find((m) => Number(m.id_motorista) === 0) || null;
-    listaMotoristasIdentificados = brutoRanking
+    const identificadosRecalculados = brutoRanking
       .filter((m) => Number(m.id_motorista) > 0)
-      .map((item, idx) => ({ ...item, posicao: idx + 1 }));
+      .map((item) => {
+        const perfilChave = identificarPerfilOperacaoMotorista(item, placa, mapaMetaVeiculosRanking);
+        const regraPerfil = perfisBase[perfilChave] || regraDist;
+        const recalc = recalcularAvaliacaoPorPerfil(
+          item.indicadores,
+          item.eventos_risco,
+          item.km_rodado,
+          regraPerfil,
+          ignorarParadoBool
+        );
+        return {
+          ...item,
+          perfil_operacao: perfilChave,
+          perfil_operacao_label: perfilChave === 'TRANSFERENCIA' ? 'Transferência' : 'Distribuição',
+          indicadores: recalc.indicadores,
+          pontuacao: recalc.pontuacao,
+          regra_aplicada: recalc.regra_aplicada
+        };
+      });
+
+    // Ordena ranking geral unificado: Elegíveis primeiro (maior nota -> maior KM), depois não-elegíveis
+    identificadosRecalculados.sort((a, b) => {
+      const elegA = a.pontuacao?.elegivel_premiacao ? 1 : 0;
+      const elegB = b.pontuacao?.elegivel_premiacao ? 1 : 0;
+      if (elegB !== elegA) return elegB - elegA;
+      const diffNota = Number(b.pontuacao?.nota_final || 0) - Number(a.pontuacao?.nota_final || 0);
+      if (Math.abs(diffNota) > 0.001) return diffNota;
+      return Number(b.km_rodado || 0) - Number(a.km_rodado || 0);
+    });
+
+    listaMotoristasIdentificados = identificadosRecalculados.map((item, idx) => ({
+      ...item,
+      posicao: idx + 1
+    }));
 
     atualizarDatalistMotoristas(listaMotoristasIdentificados);
     atualizarContadoresFaixasNota(listaMotoristasIdentificados);
@@ -355,16 +398,21 @@ async function carregarRanking(forcarAtualizacao = false) {
       ? placasSemMotFrota.length
       : (registroSemMotorista?.placas_utilizadas?.length || 0);
 
+    const distMinLabel =
+      regraDist.distancia_minima_km === regraTransf.distancia_minima_km
+        ? `≥ ${fmtInt(regraDist.distancia_minima_km)} km`
+        : `Dist. ≥ ${fmtInt(regraDist.distancia_minima_km)} | Transf. ≥ ${fmtInt(regraTransf.distancia_minima_km)} km`;
+
     renderizarResumoOperacaoLimpo({
       kmIdentificado,
       kmSemMot,
       pctRastreado,
       mediaNotaElegiveis,
-      notaMinima: Number(regra.nota_minima || 50),
-      nomeRegra: regra.nome_regra || '--',
+      notaMinima: Number(regraDist.nota_minima || 50),
+      nomeRegra: perfisBase.nome_regra_limpo || '--',
       totalMot: listaMotoristasIdentificados.length,
       totalElegiveis: elegiveis.length,
-      distMinimaKm: Number(regra.distancia_minima_km || 500),
+      distMinimaLabel,
       qtdPlacasSemMot,
       filialSelecionada: filial,
       porteSelecionado: porte
@@ -388,17 +436,20 @@ async function carregarRanking(forcarAtualizacao = false) {
   }
 }
 
-function atualizarTooltipsRegra(regra) {
-  const corteNota = Number(regra.nota_minima || 50);
+function atualizarTooltipsRegra(perfis) {
+  const regraDist = perfis?.DISTRIBUICAO || regraAtualRanking;
+  const regraTransf = perfis?.TRANSFERENCIA || regraDist;
+  const corteNota = Number(regraDist.nota_minima || 50);
   const notaVerde = corteNota + 15;
-  const distMin = fmtInt(regra.distancia_minima_km || 500);
-  const ptsMax = fmtInt(regra.pontos_premiacao_max || 1000);
+  const distMinD = fmtInt(regraDist.distancia_minima_km || 500);
+  const distMinT = fmtInt(regraTransf.distancia_minima_km || 500);
+  const ptsMax = fmtInt(regraDist.pontos_premiacao_max || 1000);
 
   const tipNota = document.getElementById('tipCardNota');
   if (tipNota) {
     tipNota.innerHTML = `
       <strong>Nota de Condução (0 a 100)</strong>
-      <p>Composta pelos 6 pilares de condução (incluindo Faixa Amarela c/ e s/ aceleração), já descontando infrações de risco.</p>
+      <p>Calculada pela régua do perfil do motorista (<b>Distribuição</b> ou <b>Transferência</b>) nos 6 pilares, já descontando infrações de risco.</p>
       <ul class="tip-legend">
         <li><span class="dot-leg green"></span> <b>Verde (≥ ${fmtNum(notaVerde, 1)}):</b> Meta consolidada</li>
         <li><span class="dot-leg amber"></span> <b>Amarelo (${fmtNum(corteNota, 1)} a ${fmtNum(notaVerde - 0.1, 1)}):</b> Zona de corte / Atenção</li>
@@ -412,7 +463,7 @@ function atualizarTooltipsRegra(regra) {
     tipPontos.innerHTML = `
       <strong>Pontuação de Premiação (até ${ptsMax} pts)</strong>
       <p>Proporcional à nota final: <code>(Nota ÷ 100) × ${ptsMax} pts</code>.</p>
-      <p class="tip-note">Zera automaticamente se o motorista rodar menos de <b>${distMin} km</b> ou ficar com nota abaixo de <b>${fmtNum(corteNota, 1)}</b>.</p>
+      <p class="tip-note">Exige KM mínimo do perfil (<b>Distribuição: ${distMinD} km</b> | <b>Transferência: ${distMinT} km</b>) e nota ≥ corte.</p>
     `;
   }
 
@@ -421,93 +472,91 @@ function atualizarTooltipsRegra(regra) {
     tipStatus.innerHTML = `
       <strong>Situação na Rodagem</strong>
       <ul class="tip-legend">
-        <li><span class="dot-leg green"></span> <b>Elegível:</b> Bateu ≥ ${distMin} km e nota ≥ ${fmtNum(corteNota, 1)}.</li>
-        <li><span class="dot-leg red"></span> <b>Abaixo Meta:</b> Bateu ≥ ${distMin} km, mas ficou com nota &lt; ${fmtNum(corteNota, 1)}.</li>
-        <li><span class="dot-leg gray"></span> <b>&lt; KM Mínimo:</b> Ainda não atingiu ${distMin} km auditados no período.</li>
+        <li><span class="dot-leg green"></span> <b>Elegível:</b> Bateu KM mínimo do perfil e nota de corte.</li>
+        <li><span class="dot-leg red"></span> <b>Abaixo Meta:</b> Bateu KM mínimo, mas ficou com nota abaixo do corte.</li>
+        <li><span class="dot-leg gray"></span> <b>&lt; KM Mínimo:</b> Ainda não atingiu o KM mínimo do seu perfil (${distMinD} km Dist. / ${distMinT} km Transf.).</li>
       </ul>
     `;
   }
 }
 
-function renderizarConteudoModalMetodologia(regra) {
+function renderizarConteudoModalMetodologia(regra, perfis = null) {
   const corpo = document.getElementById('modalMetodologiaCorpo');
   if (!corpo) return;
 
-  const distMin = fmtInt(regra.distancia_minima_km || 500);
-  const notaMin = fmtNum(regra.nota_minima || 50, 1);
-  const ptsMax = fmtInt(regra.pontos_premiacao_max || 1000);
+  const pBase = perfis || { DISTRIBUICAO: regra, TRANSFERENCIA: regra };
+  const rD = pBase.DISTRIBUICAO || regra;
+  const rT = pBase.TRANSFERENCIA || rD;
   const ignorarParadoAtivo = document.getElementById('chkIgnorarParado')?.checked;
-
-  const metaAmarelaCom = fmtNum(regra.meta_faixa_amarela_com_acel_max_pct ?? 1, 1);
-  const pesoAmarelaCom = fmtNum(regra.peso_faixa_amarela_com_acel ?? 10, 1);
-  const metaAmarelaSem = fmtNum(regra.meta_faixa_amarela_sem_acel_max_pct ?? 3, 1);
-  const pesoAmarelaSem = fmtNum(regra.peso_faixa_amarela_sem_acel ?? 5, 1);
 
   corpo.innerHTML = `
     <div class="meth-grid">
       <div class="meth-card">
-        <h4>1. Nota Técnica (0 a 100) vs. Pontos de Premiação (0 a ${ptsMax})</h4>
-        <p>A <strong>Nota Técnica</strong> avalia exclusivamente a qualidade da condução ao volante nos 6 pilares abaixo, subtraindo eventuais penalidades por eventos de risco.</p>
-        <p>Os <strong>Pontos de Premiação</strong> funcionam como saldo de campanha: se o motorista atingir <strong>≥ ${distMin} km</strong> válidos no período e <strong>Nota ≥ ${notaMin}</strong>, sua nota é convertida pela fórmula <code>(Nota ÷ 100) × ${ptsMax} pts</code>. Caso não atinja o KM mínimo (ex.: operação urbana de praça) ou a nota de corte, os pontos zeram, mantendo a nota visível para acompanhamento.</p>
+        <h4>1. Régua Justa por Perfil Operacional (Ranking Único 0 a 100 pts)</h4>
+        <p>Todos os motoristas disputam o <strong>mesmo Ranking Geral</strong> e a mesma premiação, porém cada condutor é avaliado contra a meta técnica do seu equipamento:</p>
+        <ul class="meth-list">
+          <li><strong>Distribuição (Truck / Toco / 3/4):</strong> KM mínimo de <strong>${fmtInt(rD.distancia_minima_km)} km</strong> • Nota de corte <strong>${fmtNum(rD.nota_minima, 1)}</strong> • Teto <strong>${fmtInt(rD.pontos_premiacao_max)} pts</strong>.</li>
+          <li><strong>Transferência (Carreta / Cavalo Mecânico):</strong> KM mínimo de <strong>${fmtInt(rT.distancia_minima_km)} km</strong> • Nota de corte <strong>${fmtNum(rT.nota_minima, 1)}</strong> • Teto <strong>${fmtInt(rT.pontos_premiacao_max)} pts</strong>.</li>
+        </ul>
       </div>
 
       <div class="meth-card">
-        <h4>2. Composição da Nota Base (6 Pilares • Total = 100 pts)</h4>
+        <h4>2. Comparativo das Metas e Pesos (6 Pilares • Total = 100 pts)</h4>
         <table class="data-table meth-table">
           <thead>
             <tr>
               <th>Indicador de Condução</th>
-              <th>Critério / Meta</th>
-              <th class="num">Peso Máx.</th>
+              <th class="num">Distribuição (Truck / 3/4)</th>
+              <th class="num">Transferência (Carreta)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>Faixa Econômica Total</strong> (RPM verde)</td>
-              <td>Quanto maior melhor (Meta ≥ ${fmtNum(regra.meta_faixa_economica_pct, 1)}%)</td>
-              <td class="num"><strong>${fmtNum(regra.peso_faixa_economica, 1)} pts</strong></td>
+              <td class="num">≥ ${fmtNum(rD.meta_faixa_economica_pct, 1)}% (<strong>${fmtNum(rD.peso_faixa_economica, 0)} pts</strong>)</td>
+              <td class="num">≥ ${fmtNum(rT.meta_faixa_economica_pct, 1)}% (<strong>${fmtNum(rT.peso_faixa_economica, 0)} pts</strong>)</td>
             </tr>
             <tr>
               <td><strong>Aproveitamento de Embalo</strong> (Inércia)</td>
-              <td>Quanto maior melhor (Meta ≥ ${fmtNum(regra.meta_embalo_pct, 1)}%)</td>
-              <td class="num"><strong>${fmtNum(regra.peso_embalo, 1)} pts</strong></td>
+              <td class="num">≥ ${fmtNum(rD.meta_embalo_pct, 1)}% (<strong>${fmtNum(rD.peso_embalo, 0)} pts</strong>)</td>
+              <td class="num">≥ ${fmtNum(rT.meta_embalo_pct, 1)}% (<strong>${fmtNum(rT.peso_embalo, 0)} pts</strong>)</td>
             </tr>
             <tr>
               <td><strong>Faixa Extra Econômica</strong> (1º Terço Verde)</td>
-              <td>Quanto maior melhor (Meta ≥ ${fmtNum(regra.meta_extra_economica_pct, 1)}%)</td>
-              <td class="num"><strong>${fmtNum(regra.peso_extra_economica, 1)} pts</strong></td>
+              <td class="num">≥ ${fmtNum(rD.meta_extra_economica_pct, 1)}% (<strong>${fmtNum(rD.peso_extra_economica, 0)} pts</strong>)</td>
+              <td class="num">≥ ${fmtNum(rT.meta_extra_economica_pct, 1)}% (<strong>${fmtNum(rT.peso_extra_economica, 0)} pts</strong>)</td>
             </tr>
             <tr>
-              <td><strong>Faixa Amarela c/ Aceleração</strong> (Giro alto acelerando)</td>
-              <td>Quanto menor melhor (Limite ≤ ${metaAmarelaCom}%)</td>
-              <td class="num"><strong>${pesoAmarelaCom} pts</strong></td>
+              <td><strong>Faixa Amarela c/ Aceleração</strong> (Giro alto)</td>
+              <td class="num">≤ ${fmtNum(rD.meta_faixa_amarela_com_acel_max_pct, 1)}% (<strong>${fmtNum(rD.peso_faixa_amarela_com_acel, 0)} pts</strong>)</td>
+              <td class="num">≤ ${fmtNum(rT.meta_faixa_amarela_com_acel_max_pct, 1)}% (<strong>${fmtNum(rT.peso_faixa_amarela_com_acel, 0)} pts</strong>)</td>
             </tr>
             <tr>
               <td><strong>Faixa Amarela s/ Aceleração</strong> (Freio motor)</td>
-              <td>Quanto menor melhor (Limite ≤ ${metaAmarelaSem}%)</td>
-              <td class="num"><strong>${pesoAmarelaSem} pts</strong></td>
+              <td class="num">≤ ${fmtNum(rD.meta_faixa_amarela_sem_acel_max_pct, 1)}% (<strong>${fmtNum(rD.peso_faixa_amarela_sem_acel, 0)} pts</strong>)</td>
+              <td class="num">≤ ${fmtNum(rT.meta_faixa_amarela_sem_acel_max_pct, 1)}% (<strong>${fmtNum(rT.peso_faixa_amarela_sem_acel, 0)} pts</strong>)</td>
             </tr>
             <tr>
-              <td><strong>Veículo Parado e Ligado</strong> ${ignorarParadoAtivo ? '<span class="pill pill-ok">Isento no Filtro</span>' : ''}</td>
-              <td>Quanto menor melhor (Limite ≤ ${fmtNum(regra.meta_parado_ligado_max_pct, 1)}%)</td>
-              <td class="num"><strong>${fmtNum(regra.peso_parado_ligado, 1)} pts</strong></td>
+              <td><strong>Veículo Parado e Ligado</strong> ${ignorarParadoAtivo ? '<span class="pill pill-ok">Isento</span>' : ''}</td>
+              <td class="num">≤ ${fmtNum(rD.meta_parado_ligado_max_pct, 1)}% (<strong>${fmtNum(rD.peso_parado_ligado, 0)} pts</strong>)</td>
+              <td class="num">≤ ${fmtNum(rT.meta_parado_ligado_max_pct, 1)}% (<strong>${fmtNum(rT.peso_parado_ligado, 0)} pts</strong>)</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="meth-card">
-        <h4>3. Descontos por Eventos de Risco (Prevenção de Acidentes)</h4>
+        <h4>3. Descontos por Eventos de Risco (Distribuição / Transferência)</h4>
         <ul class="meth-list">
-          <li><strong>Excesso de Velocidade:</strong> Tolerância até <strong>${fmtInt(regra.limite_excesso_velocidade)}</strong> ocorrências. Acima disso, desconta <strong>-${fmtNum(regra.desconto_excesso_velocidade, 1)} pts</strong> na nota final.</li>
-          <li><strong>Freada Brusca:</strong> Tolerância até <strong>${fmtInt(regra.limite_freada_brusca)}</strong> ocorrências. Acima disso, desconta <strong>-${fmtNum(regra.desconto_freada_brusca, 1)} pts</strong> na nota final.</li>
-          <li><strong>Aceleração Brusca / Força G:</strong> Tolerância até <strong>${fmtInt(regra.limite_aceleracao_brusca)}</strong> ocorrências. Acima disso, desconta <strong>-${fmtNum(regra.desconto_aceleracao_brusca, 1)} pts</strong> na nota final.</li>
+          <li><strong>Excesso de Velocidade:</strong> Tolerância até <strong>${fmtInt(rD.limite_excesso_velocidade)} / ${fmtInt(rT.limite_excesso_velocidade)}</strong> ocorrências (Desconto: <strong>-${fmtNum(rD.desconto_excesso_velocidade, 1)} / -${fmtNum(rT.desconto_excesso_velocidade, 1)} pts</strong>).</li>
+          <li><strong>Freada Brusca:</strong> Tolerância até <strong>${fmtInt(rD.limite_freada_brusca)} / ${fmtInt(rT.limite_freada_brusca)}</strong> ocorrências (Desconto: <strong>-${fmtNum(rD.desconto_freada_brusca, 1)} / -${fmtNum(rT.desconto_freada_brusca, 1)} pts</strong>).</li>
+          <li><strong>Aceleração Brusca / Força G:</strong> Tolerância até <strong>${fmtInt(rD.limite_aceleracao_brusca)} / ${fmtInt(rT.limite_aceleracao_brusca)}</strong> ocorrências (Desconto: <strong>-${fmtNum(rD.desconto_aceleracao_brusca, 1)} / -${fmtNum(rT.desconto_aceleracao_brusca, 1)} pts</strong>).</li>
         </ul>
       </div>
 
       <div class="meth-card">
         <h4>4. Blindagem Contra Falhas de Rastreador (Auditoria de KM)</h4>
-        <p>Trechos com salto de hodômetro/rede CAN ou velocidade fisicamente impossível (&gt; 110 km/h) são isolados automaticamente do <strong>KM Válido</strong> para não distorcer a elegibilidade. Micro-oscilações inferiores a 5 km são descartadas silenciosamente e falhas estruturais (≥ 5 km) ficam registradas para manutenção técnica, <strong>sem penalizar a nota nem bloquear o pódio do motorista</strong>.</p>
+        <p>Trechos com salto de hodômetro/rede CAN ou velocidade fisicamente impossível (&gt; 110 km/h) são isolados automaticamente do <strong>KM Válido</strong> para não distorcer a elegibilidade, <strong>sem penalizar a nota nem bloquear o pódio do motorista</strong>.</p>
       </div>
     </div>
   `;
@@ -583,7 +632,8 @@ function renderizarPodio(lista) {
   grid.innerHTML = ordemOlimpica
     .map(({ motorista: m, pos, label }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
-      const subLinha = [metaKmm, m.porte_veiculo_predominante].filter(Boolean).join(' • ');
+      const tagPerfil = m.perfil_operacao_label || m.porte_veiculo_predominante || '';
+      const subLinha = [metaKmm, tagPerfil].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
       return `
         <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
@@ -618,15 +668,6 @@ function renderizarPodio(lista) {
 function renderizarTabelaRanking(lista) {
   const tbody = document.getElementById('tbodyRanking');
   const termo = (document.getElementById('buscaMotoristaTabela').value || '').trim().toLowerCase();
-  const notaMinima = Number(regraAtualRanking.nota_minima || 50);
-
-  const metaFxEcon = Number(regraAtualRanking.meta_faixa_economica_pct || 70);
-  const metaExtraEcon = Number(regraAtualRanking.meta_extra_economica_pct || 40);
-  const metaEmbalo = Number(regraAtualRanking.meta_embalo_pct || 35);
-  const metaAmarelaTotal =
-    Number(regraAtualRanking.meta_faixa_amarela_com_acel_max_pct ?? 1) +
-    Number(regraAtualRanking.meta_faixa_amarela_sem_acel_max_pct ?? 3);
-  const metaParado = Number(regraAtualRanking.meta_parado_ligado_max_pct || 10);
 
   let filtrada = lista;
   if (filtroFaixaNotaAtivo && filtroFaixaNotaAtivo !== 'TODOS') {
@@ -638,7 +679,8 @@ function renderizarTabelaRanking(lista) {
         m.nome_motorista.toLowerCase().includes(termo) ||
         String(m.matricula_kmm || '').toLowerCase().includes(termo) ||
         String(m.filial_kmm || '').toLowerCase().includes(termo) ||
-        String(m.porte_veiculo_predominante || '').toLowerCase().includes(termo)
+        String(m.porte_veiculo_predominante || '').toLowerCase().includes(termo) ||
+        String(m.perfil_operacao_label || '').toLowerCase().includes(termo)
     );
   }
 
@@ -653,12 +695,25 @@ function renderizarTabelaRanking(lista) {
       const ind = m.indicadores;
       const ev = m.eventos_risco;
       const pt = m.pontuacao;
+      const regMot = m.regra_aplicada || regraAtualRanking;
+      const notaMinimaMot = Number(regMot.nota_minima || 50);
+
+      const metaFxEcon = Number(ind.meta_faixa_economica_pct ?? regMot.meta_faixa_economica_pct ?? 70);
+      const metaExtraEcon = Number(ind.meta_extra_economica_pct ?? regMot.meta_extra_economica_pct ?? 40);
+      const metaEmbalo = Number(ind.meta_embalo_pct ?? regMot.meta_embalo_pct ?? 35);
+      const metaAmarelaTotal =
+        Number(ind.meta_faixa_amarela_com_acel_max_pct ?? regMot.meta_faixa_amarela_com_acel_max_pct ?? 1) +
+        Number(ind.meta_faixa_amarela_sem_acel_max_pct ?? regMot.meta_faixa_amarela_sem_acel_max_pct ?? 3);
+      const metaParado = Number(ind.meta_parado_ligado_max_pct ?? regMot.meta_parado_ligado_max_pct ?? 10);
+
       const totalInf = (ev.excesso_velocidade || 0) + (ev.freada_brusca || 0) + (ev.aceleracao_brusca || 0);
       const metaKmm = formatarMetaMotoristaKmm(m);
+      const isTransf = m.perfil_operacao === 'TRANSFERENCIA';
+      const badgePerfilHtml = `<span class="perfil-op-pill ${isTransf ? 'transf' : ''}">${isTransf ? 'Transferência' : 'Distribuição'}</span>`;
       const subLinha = [metaKmm, m.porte_veiculo_predominante].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
 
-      let statusHtml = '<span class="pill pill-neutral">&lt; KM Mínimo</span>';
+      let statusHtml = `<span class="pill pill-neutral" title="Mínimo exigido no perfil: ${fmtInt(regMot.distancia_minima_km)} km">&lt; KM Mínimo</span>`;
       if (pt.atingiu_km_minimo) {
         statusHtml = pt.elegivel_premiacao
           ? '<span class="pill pill-ok">Elegível</span>'
@@ -680,7 +735,7 @@ function renderizarTabelaRanking(lista) {
         ? `<span class="km-anormal-dot" title="${tooltipKm}"></span>`
         : '';
 
-      const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(ind.faixa_amarela_pct, 1)}% (c/ Aceleração: ${fmtNum(ind.faixa_amarela_com_acel_pct ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(ind.faixa_amarela_sem_acel_pct ?? 0, 1)}%)`;
+      const tooltipAmarela = `Faixa Amarela Total: ${fmtNum(ind.faixa_amarela_pct, 1)}% (c/ Aceleração: ${fmtNum(ind.faixa_amarela_com_acel_pct ?? 0, 1)}% | s/ Aceleração - Freio Motor: ${fmtNum(ind.faixa_amarela_sem_acel_pct ?? 0, 1)}%) • Limite perfil ≤ ${fmtNum(metaAmarelaTotal, 1)}%`;
 
       return `
         <tr onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
@@ -688,18 +743,19 @@ function renderizarTabelaRanking(lista) {
           <td>
             <div class="driver-name-row">
               <strong>${m.nome_motorista}</strong>
+              ${badgePerfilHtml}
               ${pontoAnormalHtml}
             </div>
             ${subLinha ? `<div class="driver-sub-meta">${subLinha}</div>` : ''}
           </td>
           <td class="num">${formatarKmEstilizado(m.km_rodado)}</td>
-          <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta ≥ ${metaFxEcon}%`)}</td>
-          <td class="col-center">${renderizarCelulaBarraMeta(ind.extra_economica_pct, metaExtraEcon, 'maior', `Meta ≥ ${metaExtraEcon}%`)}</td>
-          <td class="col-center">${renderizarCelulaBarraMeta(ind.embalo_pct, metaEmbalo, 'maior', `Meta ≥ ${metaEmbalo}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta perfil ≥ ${metaFxEcon}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.extra_economica_pct, metaExtraEcon, 'maior', `Meta perfil ≥ ${metaExtraEcon}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.embalo_pct, metaEmbalo, 'maior', `Meta perfil ≥ ${metaEmbalo}%`)}</td>
           <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_amarela_pct, metaAmarelaTotal, 'menor', tooltipAmarela)}</td>
-          <td class="col-center">${renderizarCelulaBarraMeta(ind.parado_ligado_pct, metaParado, 'menor', `Limite ≤ ${metaParado}%`)}</td>
+          <td class="col-center">${renderizarCelulaBarraMeta(ind.parado_ligado_pct, metaParado, 'menor', `Limite perfil ≤ ${metaParado}%`)}</td>
           <td class="col-center">${totalInf > 0 ? `<strong>${totalInf}</strong>` : '0'}</td>
-          <td class="col-center"><span class="nota-badge ${classeNota(pt.nota_final, notaMinima)}">${fmtNum(pt.nota_final, 1)}</span></td>
+          <td class="col-center"><span class="nota-badge ${classeNota(pt.nota_final, notaMinimaMot)}">${fmtNum(pt.nota_final, 1)}</span></td>
           <td class="col-center"><strong>${fmtInt(pt.pontos_premiacao)}</strong></td>
           <td class="col-center">${statusHtml}</td>
         </tr>
