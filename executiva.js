@@ -1,6 +1,8 @@
 // ============================================================================
-// EXECUTIVA.JS — ABAS 4 E 5 (DIRETORIA): CENTRAL EXECUTIVA & ECONOMIA DE FROTA
+// EXECUTIVA.JS — ABAS 4 E 5 (DIRETORIA): CENTRAL EXECUTIVA & ANÁLISE DE FROTA
 // ============================================================================
+
+let cacheUltimaAnaliseFrota = null;
 
 function inicializarExecutiva() {
   document.getElementById('execAnoFiltro')?.addEventListener('change', () => {
@@ -8,8 +10,41 @@ function inicializarExecutiva() {
   });
 
   document.getElementById('econMetaKml')?.addEventListener('input', () => {
-    renderizarAbaEconomia();
+    renderizarAbaEconomia(false);
   });
+}
+
+// ============================================================================
+// MOTOR ESTATÍSTICO: WILSON SCORE LOWER BOUND (95% CONFIANÇA, Z = 1.96)
+// ============================================================================
+function calcularWilsonScore(sucessos, total, z = 1.96) {
+  const n = Number(total || 0);
+  if (n <= 0) return 0;
+  const k = Math.max(0, Math.min(n, Number(sucessos || 0)));
+  const p = k / n;
+  const z2 = z * z;
+  const denominador = 1 + z2 / n;
+  const centro = p + z2 / (2 * n);
+  const margem = z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n);
+  return Math.max(0, ((centro - margem) / denominador) * 100);
+}
+
+function obterPeriodoFiltroExecutiva() {
+  const inicioEl = document.getElementById('filtroInicio');
+  const fimEl = document.getElementById('filtroFim');
+  const hoje = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const inicioMes = `${hoje.slice(0, 8)}01`;
+
+  const inicio = (inicioEl && inicioEl.value) ? inicioEl.value : inicioMes;
+  const fim = (fimEl && fimEl.value) ? fimEl.value : hoje;
+  return { inicio, fim };
+}
+
+function obterMetaFaixaEconomicaAtiva() {
+  if (typeof regrasAtivas !== 'undefined' && regrasAtivas && regrasAtivas.meta_faixa_economica_pct != null) {
+    return Number(regrasAtivas.meta_faixa_economica_pct);
+  }
+  return 70;
 }
 
 function sincronizarOpcoesAnoExecutivo(competenciasFechadas = []) {
@@ -45,6 +80,9 @@ function sincronizarOpcoesAnoExecutivo(competenciasFechadas = []) {
 
 function agruparDesempenhoPorFilial(lista) {
   const mapa = new Map();
+  const notaMinima = (typeof regrasAtivas !== 'undefined' && regrasAtivas?.nota_minima_elegivel != null)
+    ? Number(regrasAtivas.nota_minima_elegivel)
+    : 70;
 
   lista.forEach((m) => {
     const filialBruta = String(m.filial_kmm || '').trim();
@@ -54,10 +92,11 @@ function agruparDesempenhoPorFilial(lista) {
       mapa.set(filialNome, {
         filial: filialNome,
         motoristas: 0,
-        elegiveis: 0,
+        elegiveis_km: 0,
+        aprovados_nota: 0,
+        elegiveis_premiacao: 0,
         km_total: 0,
         soma_nota_elegiveis: 0,
-        qtd_nota_elegiveis: 0,
         soma_fx_econ_km: 0,
         soma_embalo_km: 0,
         campeao: null
@@ -67,19 +106,24 @@ function agruparDesempenhoPorFilial(lista) {
     const item = mapa.get(filialNome);
     const km = Number(m.km_rodado || 0);
     const nota = Number(m.pontuacao?.nota_final || 0);
-    const elegivel = Boolean(m.pontuacao?.elegivel_premiacao);
+    const atingiuKm = Boolean(m.pontuacao?.atingiu_km_minimo);
+    const elegivelPremiacao = Boolean(m.pontuacao?.elegivel_premiacao);
 
     item.motoristas += 1;
     item.km_total += km;
     item.soma_fx_econ_km += Number(m.indicadores?.faixa_economica_pct || 0) * km;
     item.soma_embalo_km += Number(m.indicadores?.embalo_pct || 0) * km;
 
-    if (m.pontuacao?.atingiu_km_minimo) {
+    if (atingiuKm) {
+      item.elegiveis_km += 1;
       item.soma_nota_elegiveis += nota;
-      item.qtd_nota_elegiveis += 1;
+      if (nota >= notaMinima) {
+        item.aprovados_nota += 1;
+      }
     }
-    if (elegivel) {
-      item.elegiveis += 1;
+
+    if (elegivelPremiacao) {
+      item.elegiveis_premiacao += 1;
       if (!item.campeao || nota > Number(item.campeao.pontuacao?.nota_final || 0)) {
         item.campeao = m;
       }
@@ -87,19 +131,33 @@ function agruparDesempenhoPorFilial(lista) {
   });
 
   return Array.from(mapa.values())
-    .map((f) => ({
-      filial: f.filial,
-      motoristas: f.motoristas,
-      elegiveis: f.elegiveis,
-      km_total: f.km_total,
-      nota_media: f.qtd_nota_elegiveis > 0 ? f.soma_nota_elegiveis / f.qtd_nota_elegiveis : 0,
-      fx_econ_media: f.km_total > 0 ? f.soma_fx_econ_km / f.km_total : 0,
-      embalo_medio: f.km_total > 0 ? f.soma_embalo_km / f.km_total : 0,
-      campeao: f.campeao
-    }))
-    .sort((a, b) => b.km_total - a.km_total);
+    .map((f) => {
+      const notaMedia = f.elegiveis_km > 0 ? f.soma_nota_elegiveis / f.elegiveis_km : 0;
+      const taxaAprovacaoPct = f.elegiveis_km > 0 ? (f.aprovados_nota / f.elegiveis_km) * 100 : 0;
+      // Wilson Score equilibra a taxa de motoristas acima da nota mínima pelo tamanho da amostra da filial
+      const wilsonFilial = calcularWilsonScore(f.aprovados_nota, f.elegiveis_km);
+
+      return {
+        filial: f.filial,
+        motoristas: f.motoristas,
+        elegiveis_km: f.elegiveis_km,
+        aprovados_nota: f.aprovados_nota,
+        elegiveis: f.elegiveis_premiacao,
+        km_total: f.km_total,
+        nota_media: notaMedia,
+        taxa_aprovacao_pct: taxaAprovacaoPct,
+        wilson_score: wilsonFilial,
+        fx_econ_media: f.km_total > 0 ? f.soma_fx_econ_km / f.km_total : 0,
+        embalo_medio: f.km_total > 0 ? f.soma_embalo_km / f.km_total : 0,
+        campeao: f.campeao
+      };
+    })
+    .sort((a, b) => b.wilson_score - a.wilson_score || b.nota_media - a.nota_media || b.km_total - a.km_total);
 }
 
+// ============================================================================
+// ABA 4: CENTRAL EXECUTIVA
+// ============================================================================
 async function renderizarCentralExecutiva() {
   const container = document.getElementById('execConteudoGrid');
   if (!container) return;
@@ -305,40 +363,47 @@ async function renderizarCentralExecutiva() {
       </div>
     </div>
 
-    <!-- RANKING EXECUTIVO POR FILIAL KMM -->
+    <!-- RANKING EXECUTIVO POR FILIAL KMM (COM WILSON SCORE) -->
     <div class="card">
       <div class="section-header">
         <div>
           <h3>Desempenho Comparativo por Filial (Unidades KMM)</h3>
-          <p class="section-desc">Consolidado de rodagem, faixa verde média, nota dos elegíveis e líder atual de cada unidade</p>
+          <p class="section-desc">Ranqueamento estatístico via <strong>Wilson Score (95%)</strong> equilibrando taxa de aprovação e tamanho da equipe por unidade</p>
         </div>
+        <span class="badge-info">Ordenado por Wilson Score</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
+              <th>#</th>
               <th>Filial / Unidade</th>
-              <th class="num">Motoristas</th>
-              <th class="num">Elegíveis</th>
+              <th class="num">Equipe / Eleg.</th>
               <th class="num">KM Auditado</th>
               <th class="num">Fx. Econ. Média</th>
               <th class="num">Embalo Médio</th>
               <th class="num">Nota Média</th>
+              <th class="num" title="Limite inferior de Wilson (95% confiança) sobre aprovados na meta de nota">Índice Wilson</th>
               <th>Líder da Filial</th>
             </tr>
           </thead>
           <tbody>
             ${porFilial
               .map(
-                (f) => `
+                (f, idx) => `
                 <tr>
+                  <td><strong>${idx + 1}º</strong></td>
                   <td><strong>${f.filial}</strong></td>
-                  <td class="num">${fmtInt(f.motoristas)}</td>
-                  <td class="num">${fmtInt(f.elegiveis)}</td>
+                  <td class="num">${fmtInt(f.motoristas)} <span style="color:#64748B; font-size:11.5px;">(${fmtInt(f.elegiveis)} eleg.)</span></td>
                   <td class="num">${fmtNum(f.km_total, 1)} km</td>
                   <td class="num">${fmtNum(f.fx_econ_media, 1)}%</td>
                   <td class="num">${fmtNum(f.embalo_medio, 1)}%</td>
                   <td class="num"><span class="nota-badge ${classeNota(f.nota_media)}">${fmtNum(f.nota_media, 1)}</span></td>
+                  <td class="num">
+                    <span class="pill ${f.wilson_score >= 60 ? 'pill-ok' : f.wilson_score >= 35 ? 'pill-warn' : 'pill-danger'}" title="${f.aprovados_nota} de ${f.elegiveis_km} com KM mínimo atingiram a nota de corte (${fmtNum(f.taxa_aprovacao_pct, 1)}% bruto)">
+                      ${fmtNum(f.wilson_score, 1)}%
+                    </span>
+                  </td>
                   <td>${f.campeao ? `<strong>${f.campeao.nome_motorista}</strong> (${fmtNum(f.campeao.pontuacao?.nota_final, 1)})` : '--'}</td>
                 </tr>
               `
@@ -351,96 +416,393 @@ async function renderizarCentralExecutiva() {
   `;
 }
 
-function renderizarAbaEconomia() {
+// ============================================================================
+// ABA 5: FROTA, ECONOMIA & RENDIMENTO POR MARCA/MODELO (VIA ?acao=analise_frota)
+// ============================================================================
+function calcularIndicadoresVeiculoBruto(v, metaFxEcon) {
+  const tempoMov = Number(v.tempo_movimento_seg || 0);
+  const tempoParadoLigado = Number(v.tempo_parado_ligado_seg || 0);
+  const tempoLigadoTotal = tempoMov + tempoParadoLigado;
+
+  const fxVerdeBase = Number(v.tempo_faixa_verde_total_seg || 0);
+  const fxExtraEcon = Number(v.tempo_faixa_verde_econ_sem_inercia_seg || 0);
+  const embaloSeg = Number(v.tempo_faixa_verde_econ_inercia_seg || 0);
+  const fxVerdeTotalSeg = Math.max(fxVerdeBase, fxExtraEcon + embaloSeg);
+
+  const fxAmarelaComAcel = Number(v.tempo_faixa_amarela_com_acel_seg || 0);
+  const fxAmarelaSemAcel = Number(v.tempo_faixa_amarela_sem_acel_seg || 0);
+
+  const fxEconPct = tempoMov > 0 ? (fxVerdeTotalSeg / tempoMov) * 100 : 0;
+  const fxExtraEconPct = tempoMov > 0 ? (fxExtraEcon / tempoMov) * 100 : 0;
+  const embaloPct = tempoMov > 0 ? (embaloSeg / tempoMov) * 100 : 0;
+  const fxAmarelaComAcelPct = tempoMov > 0 ? (fxAmarelaComAcel / tempoMov) * 100 : 0;
+  const fxAmarelaSemAcelPct = tempoMov > 0 ? (fxAmarelaSemAcel / tempoMov) * 100 : 0;
+  const paradoLigadoPct = tempoLigadoTotal > 0 ? (tempoParadoLigado / tempoLigadoTotal) * 100 : 0;
+
+  const kmRodado = Number(v.km_rodado || 0);
+  const kmSemMotorista = Number(v.km_sem_motorista || 0);
+  const litrosConsumidos = Number(v.litros_consumidos || 0);
+  const kmlReal = (litrosConsumidos > 0 && kmRodado > 0) ? (kmRodado / litrosConsumidos) : 0;
+
+  // Veículo é considerado auditável para meta se rodou >= 100 km e possui tempo de movimento válido
+  const auditavel = kmRodado >= 100 && tempoMov > 0;
+  const abaixoMeta = auditavel && fxEconPct < metaFxEcon;
+
+  return {
+    ...v,
+    placa_exibicao: String(v.placa_kmm || v.placa || 'SEM-PLACA').trim().toUpperCase(),
+    marca_exibicao: String(v.marca_kmm || 'NÃO VINCULADA').trim().toUpperCase(),
+    modelo_exibicao: String(v.modelo_kmm || 'SEM MODELO KMM').trim().toUpperCase(),
+    porte_exibicao: String(v.porte_veiculo || 'NÃO CLASSIFICADO').trim().toUpperCase(),
+    filial_alocacao: v.filial_veiculo_kmm ? formatarFilialCurta(v.filial_veiculo_kmm) : 'Sem Filial Frota',
+    km_rodado: kmRodado,
+    km_sem_motorista: kmSemMotorista,
+    litros_consumidos: litrosConsumidos,
+    kml_real: kmlReal,
+    tempo_movimento_seg: tempoMov,
+    tempo_ligado_total_seg: tempoLigadoTotal,
+    fx_verde_total_seg: fxVerdeTotalSeg,
+    fx_extra_econ_seg: fxExtraEcon,
+    embalo_seg: embaloSeg,
+    fx_amarela_com_acel_seg: fxAmarelaComAcel,
+    fx_amarela_sem_acel_seg: fxAmarelaSemAcel,
+    tempo_parado_ligado_seg: tempoParadoLigado,
+    fx_econ_pct: fxEconPct,
+    fx_extra_econ_pct: fxExtraEconPct,
+    embalo_pct: embaloPct,
+    fx_amarela_com_acel_pct: fxAmarelaComAcelPct,
+    fx_amarela_sem_acel_pct: fxAmarelaSemAcelPct,
+    parado_ligado_pct: paradoLigadoPct,
+    auditavel,
+    abaixo_meta: abaixoMeta
+  };
+}
+
+function agruparFrotaPorMarcaModelo(veiculosCalculados) {
+  const mapa = new Map();
+
+  veiculosCalculados.forEach((v) => {
+    const chave = `${v.marca_exibicao}|||${v.modelo_exibicao}|||${v.porte_exibicao}`;
+    if (!mapa.has(chave)) {
+      mapa.set(chave, {
+        marca: v.marca_exibicao,
+        modelo: v.modelo_exibicao,
+        porte: v.porte_exibicao,
+        placas_totais: 0,
+        placas_auditaveis: 0,
+        placas_abaixo_meta: 0,
+        km_rodado: 0,
+        km_sem_motorista: 0,
+        litros_consumidos: 0,
+        tempo_movimento_seg: 0,
+        tempo_ligado_total_seg: 0,
+        fx_verde_total_seg: 0,
+        fx_extra_econ_seg: 0,
+        embalo_seg: 0,
+        fx_amarela_com_acel_seg: 0,
+        tempo_parado_ligado_seg: 0
+      });
+    }
+
+    const g = mapa.get(chave);
+    g.placas_totais += 1;
+    if (v.auditavel) g.placas_auditaveis += 1;
+    if (v.abaixo_meta) g.placas_abaixo_meta += 1;
+
+    g.km_rodado += v.km_rodado;
+    g.km_sem_motorista += v.km_sem_motorista;
+    g.litros_consumidos += v.litros_consumidos;
+    g.tempo_movimento_seg += v.tempo_movimento_seg;
+    g.tempo_ligado_total_seg += v.tempo_ligado_total_seg;
+    g.fx_verde_total_seg += v.fx_verde_total_seg;
+    g.fx_extra_econ_seg += v.fx_extra_econ_seg;
+    g.embalo_seg += v.embalo_seg;
+    g.fx_amarela_com_acel_seg += v.fx_amarela_com_acel_seg;
+    g.tempo_parado_ligado_seg += v.tempo_parado_ligado_seg;
+  });
+
+  return Array.from(mapa.values())
+    .map((g) => {
+      const fxEconPct = g.tempo_movimento_seg > 0 ? (g.fx_verde_total_seg / g.tempo_movimento_seg) * 100 : 0;
+      const fxExtraEconPct = g.tempo_movimento_seg > 0 ? (g.fx_extra_econ_seg / g.tempo_movimento_seg) * 100 : 0;
+      const embaloPct = g.tempo_movimento_seg > 0 ? (g.embalo_seg / g.tempo_movimento_seg) * 100 : 0;
+      const fxAmarelaAcelPct = g.tempo_movimento_seg > 0 ? (g.fx_amarela_com_acel_seg / g.tempo_movimento_seg) * 100 : 0;
+      const paradoLigadoPct = g.tempo_ligado_total_seg > 0 ? (g.tempo_parado_ligado_seg / g.tempo_ligado_total_seg) * 100 : 0;
+      const kmlReal = (g.litros_consumidos > 0 && g.km_rodado > 0) ? (g.km_rodado / g.litros_consumidos) : 0;
+
+      // Wilson Score de Criticidade: mede a confiança estatística de que o modelo opera abaixo da meta
+      const wilsonCriticidade = calcularWilsonScore(g.placas_abaixo_meta, g.placas_auditaveis);
+      const pctAbaixoBruto = g.placas_auditaveis > 0 ? (g.placas_abaixo_meta / g.placas_auditaveis) * 100 : 0;
+
+      return {
+        ...g,
+        fx_econ_pct: fxEconPct,
+        fx_extra_econ_pct: fxExtraEconPct,
+        embalo_pct: embaloPct,
+        fx_amarela_acel_pct: fxAmarelaAcelPct,
+        parado_ligado_pct: paradoLigadoPct,
+        kml_real: kmlReal,
+        wilson_criticidade: wilsonCriticidade,
+        pct_abaixo_bruto: pctAbaixoBruto
+      };
+    })
+    .sort((a, b) => b.wilson_criticidade - a.wilson_criticidade || b.km_rodado - a.km_rodado);
+}
+
+function filtrarTabelaFrotaExecutiva() {
+  renderizarAbaEconomia(false);
+}
+
+async function renderizarAbaEconomia(forcarBuscaApi = true) {
   const container = document.getElementById('economiaConteudoGrid');
   if (!container) return;
 
-  const lista = Array.isArray(listaMotoristasIdentificados) ? listaMotoristasIdentificados : [];
+  const { inicio, fim } = obterPeriodoFiltroExecutiva();
   const metaKml = Math.max(0.5, Number(document.getElementById('econMetaKml')?.value || 3.5));
+  const metaFxEcon = obterMetaFaixaEconomicaAtiva();
 
-  if (lista.length === 0) {
+  // Preserva filtros locais caso o usuário esteja interagindo na própria Aba 5
+  const porteSelecionado = document.getElementById('econFiltroPorte')?.value || '';
+  const buscaTexto = (document.getElementById('econBuscaModelo')?.value || '').trim().toUpperCase();
+
+  let dadosBrutosFrota = null;
+
+  if (
+    !forcarBuscaApi &&
+    cacheUltimaAnaliseFrota &&
+    cacheUltimaAnaliseFrota.inicio === inicio &&
+    cacheUltimaAnaliseFrota.fim === fim
+  ) {
+    dadosBrutosFrota = cacheUltimaAnaliseFrota.veiculos;
+  } else {
     container.innerHTML = `
       <div class="card empty-state">
-        <h3>Aguardando dados de rodagem</h3>
-        <p>Atualize o painel na aba <strong>1. Ranking &amp; Auditoria</strong> para calcular o volume de referência e a eficiência por unidade/frota.</p>
+        <h3>Consolidando telemetria bruta da frota (${inicio} a ${fim})...</h3>
+        <p>Cruzando tempos de RPM, quilometragem auditada e metadados KMM por Marca e Modelo.</p>
+      </div>
+    `;
+    try {
+      const resp = await apiGet({ acao: 'analise_frota', inicio, fim }, true, false);
+      dadosBrutosFrota = Array.isArray(resp?.veiculos) ? resp.veiculos : [];
+      cacheUltimaAnaliseFrota = {
+        inicio,
+        fim,
+        veiculos: dadosBrutosFrota
+      };
+    } catch (erro) {
+      container.innerHTML = `
+        <div class="card empty-state">
+          <h3>Falha ao carregar análise de frota</h3>
+          <p>${erro?.message || 'Não foi possível consultar ?acao=analise_frota no momento.'}</p>
+        </div>
+      `;
+      return;
+    }
+  }
+
+  if (!dadosBrutosFrota || dadosBrutosFrota.length === 0) {
+    container.innerHTML = `
+      <div class="card empty-state">
+        <h3>Sem movimentação de frota no período (${inicio} a ${fim})</h3>
+        <p>Nenhum veículo registrou rodagem válida entre as datas selecionadas.</p>
       </div>
     `;
     return;
   }
 
-  // Consolida KM auditado e indicadores operacionais por filial (preparado para receber Marca/Modelo KMM)
-  const porUnidade = agruparDesempenhoPorFilial(lista).map((u) => {
-    const litrosRefMeta = u.km_total / metaKml;
-    // Índice técnico de aproveitamento de faixa verde vs. meta de 70%
-    const fatorEficiencia = Math.min(1.15, Math.max(0.75, 1 + (u.fx_econ_media - 70) / 250));
-    const litrosEstimadosOp = litrosRefMeta / fatorEficiencia;
-    const saldoLitros = litrosRefMeta - litrosEstimadosOp;
-    return {
-      ...u,
-      litrosRefMeta,
-      litrosEstimadosOp,
-      saldoLitros
-    };
+  const todosVeiculos = dadosBrutosFrota.map((v) => calcularIndicadoresVeiculoBruto(v, metaFxEcon));
+  const portesDisponiveis = Array.from(new Set(todosVeiculos.map((v) => v.porte_exibicao))).sort();
+
+  const veiculosFiltrados = todosVeiculos.filter((v) => {
+    if (porteSelecionado && v.porte_exibicao !== porteSelecionado) return false;
+    if (buscaTexto) {
+      const alvo = `${v.placa_exibicao} ${v.marca_exibicao} ${v.modelo_exibicao} ${v.filial_alocacao}`;
+      if (!alvo.includes(buscaTexto)) return false;
+    }
+    return true;
   });
 
-  const kmTotalGeral = porUnidade.reduce((acc, u) => acc + u.km_total, 0);
-  const litrosMetaGeral = kmTotalGeral / metaKml;
+  const gruposModelo = agruparFrotaPorMarcaModelo(veiculosFiltrados);
+
+  // Totais reais do recorte filtrado
+  const kmTotalFrota = veiculosFiltrados.reduce((acc, v) => acc + v.km_rodado, 0);
+  const kmSemLoginFrota = veiculosFiltrados.reduce((acc, v) => acc + v.km_sem_motorista, 0);
+  const litrosReaisFrota = veiculosFiltrados.reduce((acc, v) => acc + v.litros_consumidos, 0);
+  const tempoMovTotal = veiculosFiltrados.reduce((acc, v) => acc + v.tempo_movimento_seg, 0);
+  const fxVerdeTotal = veiculosFiltrados.reduce((acc, v) => acc + v.fx_verde_total_seg, 0);
+  const fxEconMediaFrota = tempoMovTotal > 0 ? (fxVerdeTotal / tempoMovTotal) * 100 : 0;
+
+  const kmlRealMedioFrota = (litrosReaisFrota > 0 && kmTotalFrota > 0) ? (kmTotalFrota / litrosReaisFrota) : 0;
+  const litrosRefMeta = kmTotalFrota / metaKml;
+  const placasAbaixoMetaTotal = veiculosFiltrados.filter((v) => v.abaixo_meta).length;
+  const placasAuditaveisTotal = veiculosFiltrados.filter((v) => v.auditavel).length;
 
   container.innerHTML = `
+    <!-- KPIs EXECUTIVOS DA FROTA -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <span class="kpi-label">KM Válido Analisado</span>
-        <strong class="kpi-value">${fmtNum(kmTotalGeral, 1)} km</strong>
-        <span class="kpi-foot">Rodagem auditada com condutor identificado</span>
+        <span class="kpi-label">KM Auditado da Frota</span>
+        <strong class="kpi-value">${fmtNum(kmTotalFrota, 1)} km</strong>
+        <span class="kpi-foot">${fmtInt(veiculosFiltrados.length)} veículos no recorte (${inicio} a ${fim})</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Consumo Base na Meta (${fmtNum(metaKml, 2)} km/l)</span>
-        <strong class="kpi-value">${fmtNum(litrosMetaGeral, 0)} L</strong>
-        <span class="kpi-foot">Volume teórico de referência operacional</span>
+        <span class="kpi-label">Faixa Econômica Média (Frota)</span>
+        <strong class="kpi-value" style="color:${fxEconMediaFrota >= metaFxEcon ? '#15803D' : '#B45309'};">${fmtNum(fxEconMediaFrota, 1)}%</strong>
+        <span class="kpi-foot">Meta atual: ≥ ${fmtNum(metaFxEcon, 0)}% | ${placasAbaixoMetaTotal}/${placasAuditaveisTotal} placas abaixo</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Integração Cadastro Frota KMM</span>
-        <strong class="kpi-value" style="font-size:18px; color:var(--accent);">Pronto p/ Sincronizar</strong>
-        <span class="kpi-foot">Próximo passo: Marca, Modelo, Porte e Abastecimentos</span>
+        <span class="kpi-label">${litrosReaisFrota > 0 ? 'Consumo Real Telemetria (CAN)' : 'Volume Ref. na Meta (' + fmtNum(metaKml, 2) + ' km/l)'}</span>
+        <strong class="kpi-value">${litrosReaisFrota > 0 ? fmtNum(litrosReaisFrota, 0) + ' L' : fmtNum(litrosRefMeta, 0) + ' L'}</strong>
+        <span class="kpi-foot">${litrosReaisFrota > 0 ? 'Média real medida: ' + fmtNum(kmlRealMedioFrota, 2) + ' km/l' : 'Aguardando leitura CAN/abastecimentos KMM'}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">KM Sem Motorista Logado</span>
+        <strong class="kpi-value" style="color:${kmSemLoginFrota > 0 ? '#DC2626' : '#0F172A'};">${fmtNum(kmSemLoginFrota, 1)} km</strong>
+        <span class="kpi-foot">${kmTotalFrota > 0 ? fmtNum((kmSemLoginFrota / kmTotalFrota) * 100, 1) : '0,0'}% da rodagem total sem login</span>
       </div>
     </div>
 
-    <div class="card">
-      <div class="section-header">
+    <!-- MATRIZ DE RENDIMENTO POR MARCA & MODELO (WILSON SCORE) -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-header" style="flex-wrap:wrap; gap:12px;">
         <div>
-          <h3>Consumo de Referência &amp; Aproveitamento Operacional por Unidade</h3>
-          <p class="section-desc">Base estrutural para cruzamento com Marca/Modelo de veículo e abastecimentos reais do Data Lake KMM</p>
+          <h3>Rendimento Técnico por Marca &amp; Modelo (Cadastro KMM)</h3>
+          <p class="section-desc">
+            Indicadores ponderados pelo tempo real de condução. O <strong>Wilson Score de Criticidade</strong> equilibra a proporção de placas abaixo da meta (&lt; ${fmtNum(metaFxEcon, 0)}%) pelo tamanho da frota de cada modelo.
+          </p>
         </div>
-        <span class="badge-info">Meta Ref.: ${fmtNum(metaKml, 2)} km/l</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="econFiltroPorte" onchange="filtrarTabelaFrotaExecutiva()" style="min-width:165px;">
+            <option value="">Todos os Portes</option>
+            ${portesDisponiveis
+              .map((p) => `<option value="${p}" ${porteSelecionado === p ? 'selected' : ''}>${p}</option>`)
+              .join('')}
+          </select>
+          <input
+            type="text"
+            id="econBuscaModelo"
+            value="${buscaTexto}"
+            oninput="filtrarTabelaFrotaExecutiva()"
+            placeholder="Filtrar marca, modelo ou placa..."
+            style="min-width:220px;"
+          />
+        </div>
       </div>
 
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Unidade / Filial KMM</th>
+              <th>Marca / Modelo KMM</th>
+              <th>Porte</th>
+              <th class="num">Placas</th>
               <th class="num">KM Auditado</th>
-              <th class="num">Fx. Verde Média</th>
-              <th class="num">Embalo Médio</th>
-              <th class="num">Volume Ref. Meta (L)</th>
-              <th class="num">Eficiência de Giro</th>
+              <th class="num">Fx. Econômica</th>
+              <th class="num">Extra Econ.</th>
+              <th class="num">Embalo</th>
+              <th class="num">Amarela c/ Acel.</th>
+              <th class="num">Abaixo Meta</th>
+              <th class="num" title="Índice inferior de Wilson (95% confiança) para criticidade da frota do modelo">Wilson Criticidade</th>
+              <th class="num">Litros / km/l</th>
             </tr>
           </thead>
           <tbody>
-            ${porUnidade
+            ${
+              gruposModelo.length > 0
+                ? gruposModelo
+                    .map((g) => {
+                      const classeWilson =
+                        g.wilson_criticidade >= 45
+                          ? 'pill-danger'
+                          : g.wilson_criticidade >= 20
+                            ? 'pill-warn'
+                            : 'pill-ok';
+
+                      const consumoTexto =
+                        g.litros_consumidos > 0
+                          ? `<strong>${fmtNum(g.litros_consumidos, 0)} L</strong><div class="driver-sub-meta">${fmtNum(g.kml_real, 2)} km/l</div>`
+                          : `<span style="color:#64748B;">--</span>`;
+
+                      return `
+                        <tr>
+                          <td>
+                            <strong>${g.marca}</strong>
+                            <div class="driver-sub-meta">${g.modelo}</div>
+                          </td>
+                          <td><span class="badge-info">${g.porte}</span></td>
+                          <td class="num"><strong>${fmtInt(g.placas_totais)}</strong></td>
+                          <td class="num">${fmtNum(g.km_rodado, 1)} km</td>
+                          <td class="num">
+                            <strong style="color:${g.fx_econ_pct >= metaFxEcon ? '#15803D' : '#DC2626'};">
+                              ${fmtNum(g.fx_econ_pct, 1)}%
+                            </strong>
+                          </td>
+                          <td class="num">${fmtNum(g.fx_extra_econ_pct, 1)}%</td>
+                          <td class="num">${fmtNum(g.embalo_pct, 1)}%</td>
+                          <td class="num" style="color:${g.fx_amarela_acel_pct > 1 ? '#DC2626' : '#0F172A'};">
+                            ${fmtNum(g.fx_amarela_acel_pct, 2)}%
+                          </td>
+                          <td class="num">
+                            ${g.placas_abaixo_meta}/${g.placas_auditaveis}
+                            <span style="color:#64748B; font-size:11px;">(${fmtNum(g.pct_abaixo_bruto, 0)}%)</span>
+                          </td>
+                          <td class="num">
+                            <span class="pill ${classeWilson}" title="Limite inferior de Wilson (95%) para placas abaixo de ${fmtNum(metaFxEcon, 0)}% na Faixa Econômica">
+                              ${fmtNum(g.wilson_criticidade, 1)}%
+                            </span>
+                          </td>
+                          <td class="num">${consumoTexto}</td>
+                        </tr>
+                      `;
+                    })
+                    .join('')
+                : '<tr><td colspan="11" class="empty-cell">Nenhum modelo encontrado para o filtro aplicado.</td></tr>'
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DETALHAMENTO INDIVIDUAL POR PLACA (TOP 25 MAIOR RODAGEM NO RECORTE) -->
+    <div class="card">
+      <div class="section-header">
+        <div>
+          <h3>Desempenho Individual por Veículo (Top 25 Maior Rodagem)</h3>
+          <p class="section-desc">Clique na placa para abrir o Raio-X técnico do equipamento no período</p>
+        </div>
+        <span class="badge-info">Exibindo até 25 de ${fmtInt(veiculosFiltrados.length)} veículos</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table clickable">
+          <thead>
+            <tr>
+              <th>Placa</th>
+              <th>Marca / Modelo</th>
+              <th>Porte</th>
+              <th>Filial Alocação</th>
+              <th class="num">KM Auditado</th>
+              <th class="num">KM s/ Login</th>
+              <th class="num">Fx. Econômica</th>
+              <th class="num">Embalo</th>
+              <th class="num">Amarela c/ Acel.</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[...veiculosFiltrados]
+              .sort((a, b) => b.km_rodado - a.km_rodado)
+              .slice(0, 25)
               .map(
-                (u) => `
-                <tr>
-                  <td><strong>${u.filial}</strong></td>
-                  <td class="num">${fmtNum(u.km_total, 1)} km</td>
-                  <td class="num">${fmtNum(u.fx_econ_media, 1)}%</td>
-                  <td class="num">${fmtNum(u.embalo_medio, 1)}%</td>
-                  <td class="num"><strong>${fmtNum(u.litrosRefMeta, 1)} L</strong></td>
-                  <td class="num">
-                    <span class="pill ${u.fx_econ_media >= 70 ? 'pill-ok' : u.fx_econ_media >= 55 ? 'pill-warn' : 'pill-danger'}">
-                      ${u.fx_econ_media >= 70 ? 'Dentro da Meta' : 'Oportunidade de Ganho'}
-                    </span>
-                  </td>
+                (v) => `
+                <tr onclick="abrirRaioXDoRanking(0, '${v.placa_exibicao.replace(/'/g, '')}', 0, '')">
+                  <td><strong>${v.placa_exibicao}</strong></td>
+                  <td>${v.marca_exibicao} <span style="color:#64748B;">${v.modelo_exibicao}</span></td>
+                  <td><span class="badge-info">${v.porte_exibicao}</span></td>
+                  <td>${v.filial_alocacao}</td>
+                  <td class="num"><strong>${fmtNum(v.km_rodado, 1)} km</strong></td>
+                  <td class="num" style="color:${v.km_sem_motorista > 5 ? '#DC2626' : '#64748B'};">${fmtNum(v.km_sem_motorista, 1)} km</td>
+                  <td class="num"><strong style="color:${v.fx_econ_pct >= metaFxEcon ? '#15803D' : '#DC2626'};">${fmtNum(v.fx_econ_pct, 1)}%</strong></td>
+                  <td class="num">${fmtNum(v.embalo_pct, 1)}%</td>
+                  <td class="num">${fmtNum(v.fx_amarela_acel_pct, 2)}%</td>
                 </tr>
               `
               )
