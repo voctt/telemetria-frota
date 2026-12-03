@@ -62,19 +62,14 @@ async function buscarPosicaoNoRanking(idMotorista, matriculaKmm, inicio, fim, ig
   const idAlvo = Number(idMotorista || 0);
   if (!matAlvo && idAlvo <= 0) return null;
 
-  try {
-    const rankData = await apiGet(
-      {
-        acao: 'ranking',
-        inicio,
-        fim,
-        ignorar_parado: ignorarParado
-      },
-      false,
-      false
-    );
-    const lista = rankData?.ranking || [];
-    const encontrado = lista.find((r) => {
+  // Se o ranking da Aba 1 já estiver carregado para o mesmo período, aproveita a posição recalculada
+  if (
+    Array.isArray(listaMotoristasIdentificados) &&
+    listaMotoristasIdentificados.length > 0 &&
+    document.getElementById('filtroInicio')?.value === inicio &&
+    document.getElementById('filtroFim')?.value === fim
+  ) {
+    const naMemoria = listaMotoristasIdentificados.find((r) => {
       if (matAlvo && String(r.matricula_kmm || '').trim() === matAlvo) return true;
       if (idAlvo > 0 && Number(r.id_motorista) === idAlvo) return true;
       if (idAlvo > 0 && Array.isArray(r.ids_sascar_vinculados) && r.ids_sascar_vinculados.map(Number).includes(idAlvo)) {
@@ -82,7 +77,64 @@ async function buscarPosicaoNoRanking(idMotorista, matriculaKmm, inicio, fim, ig
       }
       return false;
     });
-    return encontrado ? Number(encontrado.posicao) : null;
+    if (naMemoria) return Number(naMemoria.posicao);
+  }
+
+  try {
+    const [rankData, regrasGlobais] = await Promise.all([
+      apiGet(
+        {
+          acao: 'ranking',
+          inicio,
+          fim,
+          ignorar_parado: ignorarParado
+        },
+        false,
+        false
+      ),
+      carregarRegrasPorPerfilGlobais(false).catch(() => null)
+    ]);
+
+    const perfisBase = regrasGlobais || extrairRegrasPorPerfil(rankData?.regra_aplicada || {});
+    const ignorarBool = String(ignorarParado) === '1';
+
+    const listaRecalc = (rankData?.ranking || [])
+      .filter((m) => Number(m.id_motorista) > 0)
+      .map((item) => {
+        const perfilChave = identificarPerfilOperacaoMotorista(item, '', mapaMetaVeiculosRanking);
+        const regraPerfil = perfisBase[perfilChave] || perfisBase.DISTRIBUICAO;
+        const recalc = recalcularAvaliacaoPorPerfil(
+          item.indicadores,
+          item.eventos_risco,
+          item.km_rodado,
+          regraPerfil,
+          ignorarBool
+        );
+        return {
+          ...item,
+          pontuacao: recalc.pontuacao
+        };
+      });
+
+    listaRecalc.sort((a, b) => {
+      const elegA = a.pontuacao?.elegivel_premiacao ? 1 : 0;
+      const elegB = b.pontuacao?.elegivel_premiacao ? 1 : 0;
+      if (elegB !== elegA) return elegB - elegA;
+      const diffNota = Number(b.pontuacao?.nota_final || 0) - Number(a.pontuacao?.nota_final || 0);
+      if (Math.abs(diffNota) > 0.001) return diffNota;
+      return Number(b.km_rodado || 0) - Number(a.km_rodado || 0);
+    });
+
+    const idx = listaRecalc.findIndex((r) => {
+      if (matAlvo && String(r.matricula_kmm || '').trim() === matAlvo) return true;
+      if (idAlvo > 0 && Number(r.id_motorista) === idAlvo) return true;
+      if (idAlvo > 0 && Array.isArray(r.ids_sascar_vinculados) && r.ids_sascar_vinculados.map(Number).includes(idAlvo)) {
+        return true;
+      }
+      return false;
+    });
+
+    return idx !== -1 ? idx + 1 : null;
   } catch (_) {
     return null;
   }
@@ -97,7 +149,8 @@ async function consultarRaioX(forcarAtualizacao = false) {
   const placa = document.getElementById('raioxPlaca').value;
   const inicio = document.getElementById('raioxInicio').value;
   const fim = document.getElementById('raioxFim').value;
-  const ignorarParado = document.getElementById('raioxIgnorarParado').checked ? '1' : '0';
+  const ignorarParadoBool = document.getElementById('raioxIgnorarParado').checked;
+  const ignorarParado = ignorarParadoBool ? '1' : '0';
 
   if (!idMotorista && !matriculaDropdown && !placa) {
     mostrarToast('Selecione um motorista ou uma placa para gerar o Raio-X.');
@@ -105,7 +158,7 @@ async function consultarRaioX(forcarAtualizacao = false) {
   }
 
   try {
-    const [data, posicaoResolvida] = await Promise.all([
+    const [data, posicaoResolvida, regrasGlobais] = await Promise.all([
       apiGet(
         {
           acao: 'raio_x',
@@ -121,7 +174,8 @@ async function consultarRaioX(forcarAtualizacao = false) {
       ),
       ultimaPosicaoRaioX !== null
         ? Promise.resolve(ultimaPosicaoRaioX)
-        : buscarPosicaoNoRanking(idMotorista, matriculaDropdown, inicio, fim, ignorarParado)
+        : buscarPosicaoNoRanking(idMotorista, matriculaDropdown, inicio, fim, ignorarParado),
+      carregarRegrasPorPerfilGlobais(forcarAtualizacao).catch(() => null)
     ]);
 
     if (!data.encontrado) {
@@ -132,18 +186,51 @@ async function consultarRaioX(forcarAtualizacao = false) {
       return;
     }
 
+    // Recalcula avaliação do Raio-X com a régua específica do perfil (Distribuição vs. Transferência)
+    const perfisBase = extrairRegrasPorPerfil(data.regra_aplicada || {});
+    if (regrasGlobais && regrasGlobais.possui_config_transferencia && !perfisBase.possui_config_transferencia) {
+      perfisBase.TRANSFERENCIA = regrasGlobais.TRANSFERENCIA;
+    }
+
+    const contextoPerfil = {
+      ...(data.motorista || {}),
+      placas_utilizadas: data.motorista?.placas_utilizadas || (placa ? [placa] : [])
+    };
+    const perfilChave = identificarPerfilOperacaoMotorista(contextoPerfil, placa, mapaMetaVeiculosRanking);
+    const regraPerfil = perfisBase[perfilChave] || perfisBase.DISTRIBUICAO;
+
+    const recalc = recalcularAvaliacaoPorPerfil(
+      data.avaliacao?.indicadores,
+      data.avaliacao?.eventos_risco,
+      data.avaliacao?.km_rodado,
+      regraPerfil,
+      ignorarParadoBool
+    );
+
+    const dataRecalculada = {
+      ...data,
+      perfil_operacao: perfilChave,
+      perfil_operacao_label: perfilChave === 'TRANSFERENCIA' ? 'Transferência' : 'Distribuição',
+      regra_aplicada: recalc.regra_aplicada,
+      avaliacao: {
+        ...data.avaliacao,
+        indicadores: recalc.indicadores,
+        pontuacao: recalc.pontuacao
+      }
+    };
+
     let posFinal = posicaoResolvida;
-    if (!posFinal && data.motorista?.matricula_kmm) {
+    if (!posFinal && dataRecalculada.motorista?.matricula_kmm) {
       posFinal = await buscarPosicaoNoRanking(
-        data.motorista.id_motorista,
-        data.motorista.matricula_kmm,
+        dataRecalculada.motorista.id_motorista,
+        dataRecalculada.motorista.matricula_kmm,
         inicio,
         fim,
         ignorarParado
       );
     }
 
-    renderizarRaioX(data, placa, posFinal, ignorarParado === '1');
+    renderizarRaioX(dataRecalculada, placa, posFinal, ignorarParadoBool);
   } catch (err) {
     mostrarToast(`Erro ao gerar Raio-X: ${err.message}`);
   }
@@ -194,7 +281,7 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
       ? `${mot.nome_motorista} (Mat. ${mot.matricula_kmm})`
       : mot.nome_motorista;
 
-  // Chips organizados de metadados (sem poluição de bolinhas e sem "Régua: Régua...")
+  // Chips organizados de metadados
   const chipsMeta = [];
   if (!isSemCondutor) {
     if (mot.matricula_kmm) {
@@ -208,6 +295,9 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
     }
   }
 
+  const perfilLabel = data.perfil_operacao_label || (data.perfil_operacao === 'TRANSFERENCIA' ? 'Transferência' : 'Distribuição');
+  chipsMeta.push(`<span class="rx-meta-chip">Operação: <strong>${perfilLabel}</strong></span>`);
+
   const dtIniBr = formatarDataBrCurta(data.periodo.inicio);
   const dtFimBr = formatarDataBrCurta(data.periodo.fim);
   chipsMeta.push(`<span class="rx-meta-chip">Período: <strong>${dtIniBr} a ${dtFimBr}</strong></span>`);
@@ -220,8 +310,10 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
     chipsMeta.push(`<span class="rx-meta-chip" title="${placasLista.join(', ')}">Frota: <strong>${resumoPlacasMeta}</strong></span>`);
   }
 
-  const nomeRegraLimpo = String(regra.nome_regra || 'Padrão').trim();
-  chipsMeta.push(`<span class="rx-meta-chip">${nomeRegraLimpo}</span>`);
+  const nomeRegraLimpo = String(regra.nome_regra_limpo || regra.nome_regra || 'Padrão')
+    .split(MARCADOR_REGRA_TRANSF)[0]
+    .trim();
+  chipsMeta.push(`<span class="rx-meta-chip">${nomeRegraLimpo} (Mín. ${fmtInt(regra.distancia_minima_km)} km)</span>`);
 
   const metaEl = document.getElementById('rxMetaMotorista');
   metaEl.className = 'rx-meta-chips';
@@ -257,7 +349,7 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
     }
   }
 
-  // KPIs da Ficha (com card de Veículos escalável para o acumulado do ano)
+  // KPIs da Ficha
   document.getElementById('rxKm').textContent = `${fmtNum(av.km_rodado, 1)} km`;
 
   const placasEl = document.getElementById('rxPlacasQtd');
@@ -349,7 +441,7 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
     })
     .join('');
 
-  // Card de Eventos de Risco refinado (com indicadores visuais OK / ALERTA e status de segurança)
+  // Card de Eventos de Risco refinado
   const itensEventos = [
     { label: 'Excesso Velocidade', qtd: Number(ev.excesso_velocidade || 0) },
     { label: 'Freada Brusca', qtd: Number(ev.freada_brusca || 0) },
@@ -384,7 +476,6 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
   const penalidadesHtml = (pt.alertas_penalidade || []).map((a) => `<div>&bull; ${a}</div>`).join('');
   document.getElementById('rxAlertasPenalidade').innerHTML = penalidadesHtml;
 
-  // Injeta ou atualiza o mini-resumo de conformidade na base da coluna de eventos
   if (colEventosEl) {
     let safetyBox = colEventosEl.querySelector('.rx-safety-status-box');
     if (!safetyBox) {
