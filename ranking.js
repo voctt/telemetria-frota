@@ -20,6 +20,9 @@ function inicializarRanking() {
     if (document.getElementById('filtroFilial')) {
       document.getElementById('filtroFilial').value = '';
     }
+    if (document.getElementById('filtroPorte')) {
+      document.getElementById('filtroPorte').value = '';
+    }
     document.getElementById('filtroPlaca').value = '';
     document.getElementById('filtroModoRegra').value = '0';
     document.getElementById('chkIgnorarParado').checked = true;
@@ -172,12 +175,16 @@ function renderizarResumoOperacaoLimpo(dados) {
     totalElegiveis,
     distMinimaKm,
     qtdPlacasSemMot,
-    filialSelecionada
+    filialSelecionada,
+    porteSelecionado
   } = dados;
 
   const pctSemLogin = Math.max(0, Math.min(100, 100 - pctRastreado));
-  const badgeContexto = filialSelecionada
-    ? formatarFilialCurta(filialSelecionada)
+  const partesContexto = [];
+  if (filialSelecionada) partesContexto.push(formatarFilialCurta(filialSelecionada));
+  if (porteSelecionado) partesContexto.push(porteSelecionado);
+  const badgeContexto = partesContexto.length > 0
+    ? partesContexto.join(' • ')
     : 'Indicadores do Filtro';
 
   const classeNotaResumo = classeNota(mediaNotaElegiveis, notaMinima);
@@ -191,16 +198,11 @@ function renderizarResumoOperacaoLimpo(dados) {
       <span class="badge-info">${badgeContexto}</span>
     </div>
 
-    <!-- HERO METRIC + BARRA DE RASTREABILIDADE -->
-    <div style="padding-bottom:16px; border-bottom:1px solid #E2E8F0; margin-bottom:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+    <div class="kpi-hero-block">
+      <div class="kpi-hero-top">
         <div>
-          <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B; margin-bottom:3px;">
-            KM com Motorista Identificado
-          </span>
-          <strong id="kpiKmIdentificado" style="font-size:28px; line-height:1.1; font-weight:800; color:#0F172A; letter-spacing:-0.02em;">
-            ${fmtNum(kmIdentificado, 1)} km
-          </strong>
+          <span class="kpi-label">KM com Motorista Identificado</span>
+          <strong class="kpi-value" id="kpiKmIdentificado">${fmtNum(kmIdentificado, 1)} km</strong>
         </div>
         <div style="text-align:right;">
           <span style="display:block; font-size:11px; font-weight:600; color:#64748B;">Rastreabilidade</span>
@@ -208,9 +210,9 @@ function renderizarResumoOperacaoLimpo(dados) {
         </div>
       </div>
 
-      <div style="width:100%; height:7px; background:#E2E8F0; border-radius:999px; overflow:hidden; display:flex;" title="Identificado: ${fmtNum(pctRastreado, 1)}% | Sem login: ${fmtNum(pctSemLogin, 1)}%">
-        <div style="width:${pctRastreado.toFixed(1)}%; background:#16A34A; height:100%; transition:width 0.3s ease;"></div>
-        <div style="width:${pctSemLogin.toFixed(1)}%; background:#F59E0B; height:100%; transition:width 0.3s ease;"></div>
+      <div class="kpi-rastreabilidade-bar" title="Identificado: ${fmtNum(pctRastreado, 1)}% | Sem login: ${fmtNum(pctSemLogin, 1)}%">
+        <div class="bar-identificado" style="width:${pctRastreado.toFixed(1)}%;"></div>
+        <div class="bar-sem-login" style="width:${pctSemLogin.toFixed(1)}%;"></div>
       </div>
 
       <div id="kpiPctIdentificado" style="display:flex; justify-content:space-between; font-size:11.5px; color:#64748B; margin-top:6px;">
@@ -219,50 +221,34 @@ function renderizarResumoOperacaoLimpo(dados) {
       </div>
     </div>
 
-    <!-- 3 MÉTRICAS SECUNDÁRIAS COM DIVISÓRIAS VERTICAIS SUTIS -->
-    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0;">
-      <div style="padding-right:12px; border-right:1px solid #E2E8F0;">
-        <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color:#64748B; margin-bottom:5px;">
-          Nota Média (Elegíveis)
-        </span>
+    <div class="kpi-secondary-row">
+      <div class="kpi-sec-col">
+        <span class="kpi-label">Nota Média (Elegíveis)</span>
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-          <strong id="kpiNotaMedia" style="font-size:21px; line-height:1.1; font-weight:800; color:#0F172A;">
-            ${fmtNum(mediaNotaElegiveis, 1)}
-          </strong>
+          <strong class="kpi-value-sec" id="kpiNotaMedia">${fmtNum(mediaNotaElegiveis, 1)}</strong>
           <span class="nota-badge ${classeNotaResumo}" style="font-size:10.5px; padding:2px 7px;">
             ${mediaNotaElegiveis >= notaMinima + 15 ? 'Meta' : mediaNotaElegiveis >= notaMinima ? 'Corte' : 'Atenção'}
           </span>
         </div>
-        <span id="kpiNomeRegra" style="display:block; font-size:11.5px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Régua: ${nomeRegra}">
+        <span class="kpi-foot" id="kpiNomeRegra" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Régua: ${nomeRegra}">
           Régua: ${nomeRegra}
         </span>
       </div>
 
-      <div style="padding:0 12px; border-right:1px solid #E2E8F0;">
-        <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color:#64748B; margin-bottom:5px;">
-          Motoristas Ativos
-        </span>
-        <strong id="kpiTotalMot" style="display:block; font-size:21px; line-height:1.1; font-weight:800; color:#0F172A; margin-bottom:4px;">
-          ${fmtInt(totalMot)}
-        </strong>
-        <span id="kpiElegiveis" style="display:block; font-size:11.5px; color:#64748B;">
-          ${fmtInt(totalElegiveis)} elegíveis (≥ ${fmtInt(distMinimaKm)} km)
-        </span>
+      <div class="kpi-sec-col">
+        <span class="kpi-label">Motoristas Ativos</span>
+        <strong class="kpi-value-sec" id="kpiTotalMot" style="margin-bottom:4px;">${fmtInt(totalMot)}</strong>
+        <span class="kpi-foot" id="kpiElegiveis">${fmtInt(totalElegiveis)} elegíveis (≥ ${fmtInt(distMinimaKm)} km)</span>
       </div>
 
       <div
-        style="padding-left:12px; ${kmSemMot > 0 ? 'cursor:pointer;' : ''}"
+        class="kpi-sec-col"
+        style="${kmSemMot > 0 ? 'cursor:pointer;' : ''}"
         ${kmSemMot > 0 ? 'onclick="document.getElementById(\'cardAuditoriaSemMotorista\')?.scrollIntoView({ behavior: \'smooth\' })" title="Clique para ver o detalhamento por filial na Auditoria Operacional"' : ''}
       >
-        <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color:#64748B; margin-bottom:5px;">
-          KM Sem Login
-        </span>
-        <strong id="kpiKmSemMotorista" style="display:block; font-size:21px; line-height:1.1; font-weight:800; color:${corTextoSemLogin}; margin-bottom:4px;">
-          ${fmtNum(kmSemMot, 1)} km
-        </strong>
-        <span id="kpiPlacasSemMot" style="display:block; font-size:11.5px; color:#64748B;">
-          ${qtdPlacasSemMot > 0 ? `${qtdPlacasSemMot} placa(s) sem login` : '100% com condutor'}
-        </span>
+        <span class="kpi-label">KM Sem Login</span>
+        <strong class="kpi-value-sec" id="kpiKmSemMotorista" style="color:${corTextoSemLogin}; margin-bottom:4px;">${fmtNum(kmSemMot, 1)} km</strong>
+        <span class="kpi-foot" id="kpiPlacasSemMot">${qtdPlacasSemMot > 0 ? `${qtdPlacasSemMot} placa(s) sem login` : '100% com condutor'}</span>
       </div>
     </div>
   `;
@@ -276,11 +262,11 @@ async function carregarRanking(forcarAtualizacao = false) {
     const inicio = document.getElementById('filtroInicio').value;
     const fim = document.getElementById('filtroFim').value;
     const filial = document.getElementById('filtroFilial')?.value || '';
+    const porte = document.getElementById('filtroPorte')?.value || '';
     const placa = document.getElementById('filtroPlaca').value;
     const simularAtual = document.getElementById('filtroModoRegra').value;
     const ignorarParado = document.getElementById('chkIgnorarParado').checked ? '1' : '0';
 
-    // Consulta ranking e dados brutos de frota em paralelo para enriquecer auditoria por filial de alocação
     const [data, frotaResp] = await Promise.all([
       apiGet(
         {
@@ -288,6 +274,7 @@ async function carregarRanking(forcarAtualizacao = false) {
           inicio,
           fim,
           filial,
+          porte,
           placa,
           simular_atual: simularAtual,
           ignorar_parado: ignorarParado
@@ -325,7 +312,6 @@ async function carregarRanking(forcarAtualizacao = false) {
 
     atualizarTooltipsRegra(regra);
 
-    // Separa os registros "Sem Motorista" (id_motorista === 0) dos motoristas identificados
     const registroSemMotorista = brutoRanking.find((m) => Number(m.id_motorista) === 0) || null;
     listaMotoristasIdentificados = brutoRanking
       .filter((m) => Number(m.id_motorista) > 0)
@@ -334,14 +320,17 @@ async function carregarRanking(forcarAtualizacao = false) {
     atualizarDatalistMotoristas(listaMotoristasIdentificados);
     atualizarContadoresFaixasNota(listaMotoristasIdentificados);
 
-    // Filtra veículos da frota pela filial selecionada (usando filial_veiculo_kmm) para auditoria de KM sem login
     const veiculosFrotaFiltrados = veiculosFrota.filter((v) => {
       if (placa && String(v.placa || '').toUpperCase() !== placa.toUpperCase() && String(v.placa_kmm || '').toUpperCase() !== placa.toUpperCase()) {
         return false;
       }
       if (filial) {
         const filialAloc = String(v.filial_veiculo_kmm || '').trim();
-        return filialAloc.toUpperCase() === filial.trim().toUpperCase();
+        if (filialAloc.toUpperCase() !== filial.trim().toUpperCase()) return false;
+      }
+      if (porte) {
+        const porteV = String(v.porte_veiculo || '').trim();
+        if (porteV.toUpperCase() !== porte.trim().toUpperCase()) return false;
       }
       return true;
     });
@@ -377,7 +366,8 @@ async function carregarRanking(forcarAtualizacao = false) {
       totalElegiveis: elegiveis.length,
       distMinimaKm: Number(regra.distancia_minima_km || 500),
       qtdPlacasSemMot,
-      filialSelecionada: filial
+      filialSelecionada: filial,
+      porteSelecionado: porte
     });
 
     const badgeRegra = document.getElementById('badgeRegraRanking');
@@ -593,6 +583,7 @@ function renderizarPodio(lista) {
   grid.innerHTML = ordemOlimpica
     .map(({ motorista: m, pos, label }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
+      const subLinha = [metaKmm, m.porte_veiculo_predominante].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
       return `
         <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
@@ -607,7 +598,7 @@ function renderizarPodio(lista) {
           </div>
 
           <div class="podium-name">${m.nome_motorista}</div>
-          ${metaKmm ? `<div class="podium-sub-kmm">${metaKmm}</div>` : ''}
+          ${subLinha ? `<div class="podium-sub-kmm">${subLinha}</div>` : ''}
 
           <div class="podium-stats-pills">
             <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
@@ -646,7 +637,8 @@ function renderizarTabelaRanking(lista) {
       (m) =>
         m.nome_motorista.toLowerCase().includes(termo) ||
         String(m.matricula_kmm || '').toLowerCase().includes(termo) ||
-        String(m.filial_kmm || '').toLowerCase().includes(termo)
+        String(m.filial_kmm || '').toLowerCase().includes(termo) ||
+        String(m.porte_veiculo_predominante || '').toLowerCase().includes(termo)
     );
   }
 
@@ -663,6 +655,7 @@ function renderizarTabelaRanking(lista) {
       const pt = m.pontuacao;
       const totalInf = (ev.excesso_velocidade || 0) + (ev.freada_brusca || 0) + (ev.aceleracao_brusca || 0);
       const metaKmm = formatarMetaMotoristaKmm(m);
+      const subLinha = [metaKmm, m.porte_veiculo_predominante].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
 
       let statusHtml = '<span class="pill pill-neutral">&lt; KM Mínimo</span>';
@@ -697,7 +690,7 @@ function renderizarTabelaRanking(lista) {
               <strong>${m.nome_motorista}</strong>
               ${pontoAnormalHtml}
             </div>
-            ${metaKmm ? `<div class="driver-sub-meta">${metaKmm}</div>` : ''}
+            ${subLinha ? `<div class="driver-sub-meta">${subLinha}</div>` : ''}
           </td>
           <td class="num">${formatarKmEstilizado(m.km_rodado)}</td>
           <td class="col-center">${renderizarCelulaBarraMeta(ind.faixa_economica_pct, metaFxEcon, 'maior', `Meta ≥ ${metaFxEcon}%`)}</td>
@@ -722,7 +715,6 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado, veiculosF
   const card = document.getElementById('cardAuditoriaSemMotorista');
   const boxPlacasCriticas = document.getElementById('auditPlacasCriticasBox');
 
-  // Agrupa KM sem motorista logado por Filial de Alocação do Veículo (filial_veiculo_kmm)
   const mapaFiliaisSemLogin = new Map();
   let kmSemLoginTotal = 0;
   let qtdPlacasSemLoginTotal = 0;
@@ -756,7 +748,6 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado, veiculosF
     });
   });
 
-  // Fallback caso analise_frota ainda não tenha retornado registros
   if (veiculosFrota.length === 0 && semMot && Number(semMot.km_rodado || 0) > 0 && !filialFiltro) {
     kmSemLoginTotal = Number(semMot.km_rodado || 0);
     qtdPlacasSemLoginTotal = (semMot.placas_utilizadas || []).length;
@@ -769,7 +760,6 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado, veiculosF
     }))
     .sort((a, b) => b.km_sem_motorista - a.km_sem_motorista);
 
-  // Monta mapa estruturado de pendências por placa para visualização e exportação CSV
   const mapaAuditoriaPlacas = new Map();
   let kmAnormalTotal = 0;
 
@@ -891,7 +881,6 @@ function renderizarBlocoAuditoriaSemMotorista(semMot, kmTotalAuditado, veiculosF
     </div>
   `;
 
-  // Renderiza ou atualiza o painel de cobrança por Filial de Alocação do Veículo (filial_veiculo_kmm)
   let boxFiliaisSemLogin = document.getElementById('auditFiliaisSemLoginBox');
   if (!boxFiliaisSemLogin) {
     boxFiliaisSemLogin = document.createElement('div');
