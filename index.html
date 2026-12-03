@@ -55,7 +55,7 @@
               <span class="tab-lock-ico">🔓</span> 4. Central Executiva
             </button>
             <button class="tab-btn tab-exec" data-tab="tab-economia" data-restrita="1">
-              <span class="tab-lock-ico">🔓</span> 5. Frota, Economia &amp; Litros
+              <span class="tab-lock-ico">🔓</span> 5. Frota &amp; Rendimento
             </button>
             <button class="tab-btn tab-exec" data-tab="tab-parametros" data-restrita="1">
               <span class="tab-lock-ico">🔓</span> 6. Parâmetros &amp; Régua
@@ -72,7 +72,7 @@
       <section id="tab-ranking" class="tab-panel active">
         <!-- BARRA DE FILTROS -->
         <div class="filter-card no-print">
-          <div class="filter-grid filter-grid-5">
+          <div class="filter-grid">
             <div class="field">
               <label for="filtroInicio">Data Inicial</label>
               <input type="date" id="filtroInicio" />
@@ -85,6 +85,12 @@
               <label for="filtroFilial">Filtrar por Filial (KMM)</label>
               <select id="filtroFilial">
                 <option value="">Todas as filiais</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filtroPorte">Porte do Veículo</label>
+              <select id="filtroPorte">
+                <option value="">Todos os portes</option>
               </select>
             </div>
             <div class="field">
@@ -130,30 +136,30 @@
               <span class="kpi-panel-tag">Indicadores do Filtro</span>
             </div>
 
-            <!-- 2 CARDS PRINCIPAIS EM DESTAQUE -->
-            <div class="kpi-primary-stack">
-              <div class="kpi-card kpi-card-highlight">
-                <span class="kpi-label">KM com Motorista Identificado</span>
-                <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
-                <span class="kpi-foot" id="kpiPctIdentificado">--% da rodagem rastreada</span>
+            <div class="kpi-hero-block">
+              <div class="kpi-hero-top">
+                <div>
+                  <span class="kpi-label">KM com Motorista Identificado</span>
+                  <strong class="kpi-value" id="kpiKmIdentificado">--</strong>
+                </div>
               </div>
-              <div class="kpi-card kpi-card-highlight">
-                <span class="kpi-label">Nota Média (Elegíveis)</span>
-                <strong class="kpi-value" id="kpiNotaMedia">--</strong>
-                <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
-              </div>
+              <span class="kpi-foot" id="kpiPctIdentificado">--% da rodagem rastreada</span>
             </div>
 
-            <!-- 2 MICRO-CARDS AUXILIARES ABAIXO -->
-            <div class="kpi-aux-grid">
-              <div class="kpi-card kpi-card-mini">
-                <span class="kpi-label">Motoristas Identificados</span>
-                <strong class="kpi-value-mini" id="kpiTotalMot">--</strong>
+            <div class="kpi-secondary-row">
+              <div class="kpi-sec-col">
+                <span class="kpi-label">Nota Média (Elegíveis)</span>
+                <strong class="kpi-value-sec" id="kpiNotaMedia">--</strong>
+                <span class="kpi-foot" id="kpiNomeRegra">Régua: --</span>
+              </div>
+              <div class="kpi-sec-col">
+                <span class="kpi-label">Motoristas Ativos</span>
+                <strong class="kpi-value-sec" id="kpiTotalMot">--</strong>
                 <span class="kpi-foot" id="kpiElegiveis">-- elegíveis</span>
               </div>
-              <div class="kpi-card kpi-card-mini">
-                <span class="kpi-label">KM Sem Motorista Logado</span>
-                <strong class="kpi-value-mini kpi-warn" id="kpiKmSemMotorista">--</strong>
+              <div class="kpi-sec-col">
+                <span class="kpi-label">KM Sem Login</span>
+                <strong class="kpi-value-sec kpi-warn" id="kpiKmSemMotorista">--</strong>
                 <span class="kpi-foot" id="kpiPlacasSemMot">-- placas sem login</span>
               </div>
             </div>
@@ -253,7 +259,7 @@
           <div class="section-header">
             <div>
               <h3>Auditoria Operacional &amp; Integridade de Sensores</h3>
-              <p class="section-desc">Consolidado de rodagem sem login de teclado e anomalias estruturais de odômetro/CAN (≥ 5 km). Exporte a listagem completa para envio à Sascar ou Operação.</p>
+              <p class="section-desc">Consolidado de rodagem sem login de teclado por filial de alocação (KMM) e anomalias estruturais de odômetro/CAN (≥ 5 km). Exporte a listagem completa para envio à Sascar ou Operação.</p>
             </div>
             <div class="audit-header-actions">
               <span class="badge-warn" id="badgeTotalSemMot">--</span>
@@ -491,18 +497,14 @@
       </section>
 
       <!-- ===================================================================== -->
-      <!-- ABA 5 (DIRETORIA): FROTA, ECONOMIA & OPORTUNIDADE EM LITROS           -->
+      <!-- ABA 5 (DIRETORIA): FROTA & RENDIMENTO POR MARCA/MODELO                -->
       <!-- ===================================================================== -->
       <section id="tab-economia" class="tab-panel">
         <div class="exec-banner">
           <div>
-            <span class="exec-tag">INTELIGÊNCIA DE DIESEL &amp; FROTA • DIRETORIA</span>
-            <h2>Eficiência por Marca/Modelo &amp; Oportunidade em Litros</h2>
-            <p>Cruzamento entre telemetria Sascar, cadastro de frota KMM (Marca, Modelo e Porte) e metas de consumo (km/l) para dimensionar litros economizados vs. desperdiçados.</p>
-          </div>
-          <div class="field" style="min-width: 170px;">
-            <label for="econMetaKml" style="color:#CBD5E1;">Meta Referência (km/l)</label>
-            <input type="number" id="econMetaKml" value="3.50" step="0.10" min="1" max="15" />
+            <span class="exec-tag">INTELIGÊNCIA DE FROTA • DIRETORIA</span>
+            <h2>Rendimento Técnico por Marca, Modelo &amp; Porte (Cadastro KMM)</h2>
+            <p>Análise estatística de condução por equipamento (Faixa Econômica, Extra Econômica, Embalo, Giro Alto e Wilson Score de Criticidade) baseada exclusivamente nos sensores confiáveis de RPM e inércia.</p>
           </div>
         </div>
 
