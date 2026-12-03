@@ -48,6 +48,26 @@
   border-radius: 999px;
 }
 
+/* GRADE PADRÃO DE KPIS (USADA NA ABA 5 E DEMAIS PAINEIS) */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
 /* RESUMO DA OPERAÇÃO — ESTRUTURA UNIFICADA MINIMALISTA (OPÇÃO A) */
 .kpi-hero-block {
   padding-bottom: 16px;
