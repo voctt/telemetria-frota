@@ -798,25 +798,103 @@
             </div>
 
             <div class="param-group">
-              <h3 id="tituloEventosPerfil">3. Tolerância e Descontos por Eventos de Risco — Distribuição</h3>
+              <div class="param-group-head-row">
+                <h3 id="tituloEventosPerfil">3. Tolerância e Descontos por Eventos de Risco — Distribuição</h3>
+                <span class="peso-saldo-chip over" id="chipPenalidadeMaxEventos">Penalidade máx. combinada: -20 pts</span>
+              </div>
+
               <div class="param-table-grid">
-                <div class="param-row">
-                  <span>Excesso de Velocidade (Tolerância até qtd)</span>
-                  <input type="number" id="paramLimVel" min="0" required />
-                  <span>Desconto (pts)</span>
-                  <input type="number" id="paramDescVel" step="0.5" required />
+                <!-- EVENTO 1: EXCESSO DE VELOCIDADE -->
+                <div class="param-row param-row-slider" data-evento="vel">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#DC2626;"></span>
+                    <div>
+                      <strong>Excesso de Velocidade</strong>
+                      <small>Tolerância de ocorrências antes da penalidade (≤ qtd)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Tolerância (até qtd)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeLimVel" class="voctt-slider slider-meta-amber" min="0" max="30" step="1" value="10" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramLimVel" min="0" max="200" step="1" required />
+                        <span>qtd</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Desconto (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeDescVel" class="voctt-slider slider-over" min="0" max="30" step="0.5" value="10" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramDescVel" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Freada Brusca (Tolerância até qtd)</span>
-                  <input type="number" id="paramLimFreada" min="0" required />
-                  <span>Desconto (pts)</span>
-                  <input type="number" id="paramDescFreada" step="0.5" required />
+
+                <!-- EVENTO 2: FREADA BRUSCA -->
+                <div class="param-row param-row-slider" data-evento="freada">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#EA580C;"></span>
+                    <div>
+                      <strong>Freada Brusca</strong>
+                      <small>Tolerância de ocorrências antes da penalidade (≤ qtd)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Tolerância (até qtd)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeLimFreada" class="voctt-slider slider-meta-amber" min="0" max="30" step="1" value="5" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramLimFreada" min="0" max="200" step="1" required />
+                        <span>qtd</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Desconto (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeDescFreada" class="voctt-slider slider-over" min="0" max="30" step="0.5" value="5" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramDescFreada" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Aceleração Brusca / Força G (Tolerância até qtd)</span>
-                  <input type="number" id="paramLimAcel" min="0" required />
-                  <span>Desconto (pts)</span>
-                  <input type="number" id="paramDescAcel" step="0.5" required />
+
+                <!-- EVENTO 3: ACELERAÇÃO BRUSCA / FORÇA G -->
+                <div class="param-row param-row-slider" data-evento="acel">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#D97706;"></span>
+                    <div>
+                      <strong>Aceleração Brusca / Força G</strong>
+                      <small>Tolerância de ocorrências antes da penalidade (≤ qtd)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Tolerância (até qtd)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeLimAcel" class="voctt-slider slider-meta-amber" min="0" max="30" step="1" value="5" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramLimAcel" min="0" max="200" step="1" required />
+                        <span>qtd</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Desconto (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeDescAcel" class="voctt-slider slider-over" min="0" max="30" step="0.5" value="5" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramDescAcel" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
