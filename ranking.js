@@ -175,11 +175,13 @@ function renderizarResumoOperacaoLimpo(dados) {
     totalMot,
     totalElegiveis,
     distMinimaLabel,
+    distMinimaKm,
     qtdPlacasSemMot,
     filialSelecionada,
     porteSelecionado
   } = dados;
 
+  const textoElegiveisMinimo = distMinimaLabel || `≥ ${fmtInt(distMinimaKm || 500)} km`;
   const pctSemLogin = Math.max(0, Math.min(100, 100 - pctRastreado));
   const partesContexto = [];
   if (filialSelecionada) partesContexto.push(formatarFilialCurta(filialSelecionada));
@@ -239,7 +241,7 @@ function renderizarResumoOperacaoLimpo(dados) {
       <div class="kpi-sec-col">
         <span class="kpi-label">Motoristas Ativos</span>
         <strong class="kpi-value-sec" id="kpiTotalMot" style="margin-bottom:4px;">${fmtInt(totalMot)}</strong>
-        <span class="kpi-foot" id="kpiElegiveis">${fmtInt(totalElegiveis)} elegíveis (${distMinimaLabel})</span>
+        <span class="kpi-foot" id="kpiElegiveis">${fmtInt(totalElegiveis)} elegíveis (${textoElegiveisMinimo})</span>
       </div>
 
       <div
@@ -398,10 +400,12 @@ async function carregarRanking(forcarAtualizacao = false) {
       ? placasSemMotFrota.length
       : (registroSemMotorista?.placas_utilizadas?.length || 0);
 
-    const distMinLabel =
-      regraDist.distancia_minima_km === regraTransf.distancia_minima_km
-        ? `≥ ${fmtInt(regraDist.distancia_minima_km)} km`
-        : `Dist. ≥ ${fmtInt(regraDist.distancia_minima_km)} | Transf. ≥ ${fmtInt(regraTransf.distancia_minima_km)} km`;
+    const kmMinDist = Number(regraDist?.distancia_minima_km || 500);
+    const kmMinTransf = Number(regraTransf?.distancia_minima_km || kmMinDist);
+    const distMinimaLabel =
+      kmMinDist === kmMinTransf
+        ? `≥ ${fmtInt(kmMinDist)} km`
+        : `Dist. ≥ ${fmtInt(kmMinDist)} | Transf. ≥ ${fmtInt(kmMinTransf)} km`;
 
     renderizarResumoOperacaoLimpo({
       kmIdentificado,
@@ -412,6 +416,7 @@ async function carregarRanking(forcarAtualizacao = false) {
       nomeRegra: perfisBase.nome_regra_limpo || '--',
       totalMot: listaMotoristasIdentificados.length,
       totalElegiveis: elegiveis.length,
+      distMinimaKm: kmMinDist,
       distMinimaLabel,
       qtdPlacasSemMot,
       filialSelecionada: filial,
