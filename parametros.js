@@ -68,6 +68,30 @@ const PILARES_SLIDER_CONFIG = [
   }
 ];
 
+const EVENTOS_SLIDER_CONFIG = [
+  {
+    chave: 'vel',
+    limInputId: 'paramLimVel',
+    limRangeId: 'rangeLimVel',
+    descInputId: 'paramDescVel',
+    descRangeId: 'rangeDescVel'
+  },
+  {
+    chave: 'freada',
+    limInputId: 'paramLimFreada',
+    limRangeId: 'rangeLimFreada',
+    descInputId: 'paramDescFreada',
+    descRangeId: 'rangeDescFreada'
+  },
+  {
+    chave: 'acel',
+    limInputId: 'paramLimAcel',
+    limRangeId: 'rangeLimAcel',
+    descInputId: 'paramDescAcel',
+    descRangeId: 'rangeDescAcel'
+  }
+];
+
 function inicializarParametros() {
   PILARES_SLIDER_CONFIG.forEach((pilar) => {
     const metaInput = document.getElementById(pilar.metaInputId);
@@ -116,6 +140,42 @@ function inicializarParametros() {
     }
   });
 
+  // Sincronia dos Sliders do Bloco 3 (Tolerância e Descontos por Eventos de Risco)
+  EVENTOS_SLIDER_CONFIG.forEach((ev) => {
+    const limInput = document.getElementById(ev.limInputId);
+    const limRange = document.getElementById(ev.limRangeId);
+    const descInput = document.getElementById(ev.descInputId);
+    const descRange = document.getElementById(ev.descRangeId);
+
+    if (limRange && limInput) {
+      limRange.addEventListener('input', () => {
+        limInput.value = limRange.value;
+        atualizarVisualControlesEventos();
+      });
+
+      limInput.addEventListener('input', () => {
+        const val = Math.max(0, Number(limInput.value || 0));
+        const maxRange = Number(limRange.max || 30);
+        limRange.value = String(Math.min(val, maxRange));
+        atualizarVisualControlesEventos();
+      });
+    }
+
+    if (descRange && descInput) {
+      descRange.addEventListener('input', () => {
+        descInput.value = descRange.value;
+        atualizarVisualControlesEventos();
+      });
+
+      descInput.addEventListener('input', () => {
+        const val = Math.max(0, Number(descInput.value || 0));
+        const maxRange = Number(descRange.max || 30);
+        descRange.value = String(Math.min(val, maxRange));
+        atualizarVisualControlesEventos();
+      });
+    }
+  });
+
   document.querySelectorAll('#paramPerfilSwitcher .perfil-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const novoPerfil = btn.dataset.perfil || 'DISTRIBUICAO';
@@ -143,6 +203,7 @@ function inicializarParametros() {
   }
 
   atualizarSomaPesos();
+  atualizarVisualControlesEventos();
 }
 
 function calcularSomaOutrosPilares(pesoInputIdIgnorado) {
@@ -154,14 +215,18 @@ function calcularSomaOutrosPilares(pesoInputIdIgnorado) {
   return Math.round(soma * 100) / 100;
 }
 
-function pintarTrilhoMeta(rangeEl, tipo) {
+function pintarTrilhoSimples(rangeEl, corAtiva) {
   if (!rangeEl) return;
   const min = Number(rangeEl.min || 0);
   const max = Number(rangeEl.max || 100);
   const val = Math.max(min, Math.min(max, Number(rangeEl.value || 0)));
   const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-  const corAtiva = tipo === 'amber' ? '#D97706' : '#16A34A';
   rangeEl.style.background = `linear-gradient(to right, ${corAtiva} 0%, ${corAtiva} ${pct}%, #E2E8F0 ${pct}%, #E2E8F0 100%)`;
+}
+
+function pintarTrilhoMeta(rangeEl, tipo) {
+  const corAtiva = tipo === 'amber' ? '#D97706' : '#16A34A';
+  pintarTrilhoSimples(rangeEl, corAtiva);
 }
 
 function pintarTrilhoPeso(rangeEl, valorAtual, maxPermitido, estourouGlobal) {
@@ -171,7 +236,6 @@ function pintarTrilhoPeso(rangeEl, valorAtual, maxPermitido, estourouGlobal) {
   const corBarra = estourouGlobal && valorAtual > maxPermitido ? '#DC2626' : '#0284C7';
 
   if (pctTeto < 100) {
-    // Mostra em azul o peso atual, em cinza claro o saldo ainda livre até o teto e em vermelho suave a faixa bloqueada pelos outros pilares
     rangeEl.style.background = `linear-gradient(to right,
       ${corBarra} 0%,
       ${corBarra} ${pctAtual}%,
@@ -225,6 +289,38 @@ function atualizarVisualControlesPilares() {
       pesoRange.classList.toggle('slider-over', excedeuEste);
     }
   });
+}
+
+function atualizarVisualControlesEventos() {
+  let somaDescontos = 0;
+
+  EVENTOS_SLIDER_CONFIG.forEach((ev) => {
+    const limInput = document.getElementById(ev.limInputId);
+    const limRange = document.getElementById(ev.limRangeId);
+    const descInput = document.getElementById(ev.descInputId);
+    const descRange = document.getElementById(ev.descRangeId);
+
+    if (limInput && limRange) {
+      const valLim = Math.max(0, Number(limInput.value || 0));
+      const maxRange = Number(limRange.max || 30);
+      limRange.value = String(Math.min(valLim, maxRange));
+      pintarTrilhoSimples(limRange, '#D97706');
+    }
+
+    if (descInput && descRange) {
+      const valDesc = Math.max(0, Number(descInput.value || 0));
+      const maxRange = Number(descRange.max || 30);
+      descRange.value = String(Math.min(valDesc, maxRange));
+      pintarTrilhoSimples(descRange, '#DC2626');
+      somaDescontos += valDesc;
+    }
+  });
+
+  const chipPenalidade = document.getElementById('chipPenalidadeMaxEventos');
+  if (chipPenalidade) {
+    const somaArred = Math.round(somaDescontos * 10) / 10;
+    chipPenalidade.textContent = `Penalidade máx. combinada: -${fmtNum(somaArred, somaArred % 1 === 0 ? 0 : 1)} pts`;
+  }
 }
 
 function calcularSomaPerfil(reg) {
@@ -318,6 +414,7 @@ function preencherFormularioComPerfil(perfil) {
   document.getElementById('paramDescAcel').value = reg.desconto_aceleracao_brusca;
 
   atualizarSomaPesos();
+  atualizarVisualControlesEventos();
 }
 
 function entrarModoEdicaoRegra(idRegra) {
@@ -572,10 +669,8 @@ function atualizarSomaPesos() {
   const fechou100 = Math.abs(diff) < 0.01;
   const estourou = diff < -0.01;
 
-  // Atualiza controles deslizantes e trilhos individuais
   atualizarVisualControlesPilares();
 
-  // Atualiza chip superior de saldo
   const chipSaldo = document.getElementById('chipSaldoPesos');
   if (chipSaldo) {
     chipSaldo.classList.remove('ok', 'warn', 'over');
@@ -591,7 +686,6 @@ function atualizarSomaPesos() {
     }
   }
 
-  // Atualiza painel de orçamento segmentado no rodapé
   const panel = document.getElementById('pesoBudgetPanel');
   const label = document.getElementById('somaPesosLabel');
   const totalBadge = document.getElementById('pesoTotalBadge');
@@ -629,7 +723,6 @@ function atualizarSomaPesos() {
     }
   }
 
-  // Atualiza largura proporcional dos 6 segmentos da barra global
   const divisorBarra = soma > 100 ? soma : 100;
   valoresPorPilar.forEach((item) => {
     const segEl = document.querySelector(`#pesoSegmentedTrack .peso-seg[data-seg="${item.chave}"]`);
