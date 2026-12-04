@@ -11,17 +11,109 @@ let listaHistoricoRegrasCache = [];
 let competenciasFechadasCache = [];
 let reguaAtivaGlobalCache = null;
 
+const PILARES_SLIDER_CONFIG = [
+  {
+    chave: 'fxEcon',
+    metaInputId: 'paramMetaFxEcon',
+    metaRangeId: 'rangeMetaFxEcon',
+    metaTipo: 'green',
+    pesoInputId: 'paramPesoFxEcon',
+    pesoRangeId: 'rangePesoFxEcon',
+    cor: '#16A34A'
+  },
+  {
+    chave: 'embalo',
+    metaInputId: 'paramMetaEmbalo',
+    metaRangeId: 'rangeMetaEmbalo',
+    metaTipo: 'green',
+    pesoInputId: 'paramPesoEmbalo',
+    pesoRangeId: 'rangePesoEmbalo',
+    cor: '#0284C7'
+  },
+  {
+    chave: 'extraEcon',
+    metaInputId: 'paramMetaExtraEcon',
+    metaRangeId: 'rangeMetaExtraEcon',
+    metaTipo: 'green',
+    pesoInputId: 'paramPesoExtraEcon',
+    pesoRangeId: 'rangePesoExtraEcon',
+    cor: '#0D9488'
+  },
+  {
+    chave: 'amarelaComAcel',
+    metaInputId: 'paramMetaAmarelaComAcel',
+    metaRangeId: 'rangeMetaAmarelaComAcel',
+    metaTipo: 'amber',
+    pesoInputId: 'paramPesoAmarelaComAcel',
+    pesoRangeId: 'rangePesoAmarelaComAcel',
+    cor: '#F59E0B'
+  },
+  {
+    chave: 'amarelaSemAcel',
+    metaInputId: 'paramMetaAmarelaSemAcel',
+    metaRangeId: 'rangeMetaAmarelaSemAcel',
+    metaTipo: 'amber',
+    pesoInputId: 'paramPesoAmarelaSemAcel',
+    pesoRangeId: 'rangePesoAmarelaSemAcel',
+    cor: '#6366F1'
+  },
+  {
+    chave: 'parado',
+    metaInputId: 'paramMetaParado',
+    metaRangeId: 'rangeMetaParado',
+    metaTipo: 'amber',
+    pesoInputId: 'paramPesoParado',
+    pesoRangeId: 'rangePesoParado',
+    cor: '#64748B'
+  }
+];
+
 function inicializarParametros() {
-  [
-    'paramPesoFxEcon',
-    'paramPesoEmbalo',
-    'paramPesoExtraEcon',
-    'paramPesoAmarelaComAcel',
-    'paramPesoAmarelaSemAcel',
-    'paramPesoParado'
-  ].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('input', atualizarSomaPesos);
+  PILARES_SLIDER_CONFIG.forEach((pilar) => {
+    const metaInput = document.getElementById(pilar.metaInputId);
+    const metaRange = document.getElementById(pilar.metaRangeId);
+    const pesoInput = document.getElementById(pilar.pesoInputId);
+    const pesoRange = document.getElementById(pilar.pesoRangeId);
+
+    // Sincronia Meta (%): Range -> Number
+    if (metaRange && metaInput) {
+      metaRange.addEventListener('input', () => {
+        metaInput.value = metaRange.value;
+        atualizarVisualControlesPilares();
+      });
+
+      // Sincronia Meta (%): Number -> Range
+      metaInput.addEventListener('input', () => {
+        const val = Math.max(0, Math.min(100, Number(metaInput.value || 0)));
+        const maxRange = Number(metaRange.max || 100);
+        metaRange.value = String(Math.min(val, maxRange));
+        atualizarVisualControlesPilares();
+      });
+    }
+
+    // Sincronia Peso (pts): Range -> Number com trava física no saldo disponível de 100 pts
+    if (pesoRange && pesoInput) {
+      pesoRange.addEventListener('input', () => {
+        const somaOutros = calcularSomaOutrosPilares(pilar.pesoInputId);
+        const maxPermitido = Math.max(0, Math.round((100 - somaOutros) * 10) / 10);
+        let desejado = Number(pesoRange.value || 0);
+
+        if (desejado > maxPermitido) {
+          desejado = maxPermitido;
+          pesoRange.value = String(desejado);
+        }
+
+        pesoInput.value = String(desejado);
+        atualizarSomaPesos();
+      });
+
+      // Sincronia Peso (pts): Number -> Range (aceita digitação acima de 100 e sinaliza alerta em vermelho)
+      pesoInput.addEventListener('input', () => {
+        const val = Math.max(0, Number(pesoInput.value || 0));
+        pesoRange.value = String(Math.min(val, 100));
+        atualizarSomaPesos();
+      });
+    }
   });
 
   document.querySelectorAll('#paramPerfilSwitcher .perfil-tab-btn').forEach((btn) => {
@@ -49,6 +141,90 @@ function inicializarParametros() {
   if (form) {
     form.addEventListener('submit', salvarOuAtualizarRegra);
   }
+
+  atualizarSomaPesos();
+}
+
+function calcularSomaOutrosPilares(pesoInputIdIgnorado) {
+  let soma = 0;
+  PILARES_SLIDER_CONFIG.forEach((p) => {
+    if (p.pesoInputId === pesoInputIdIgnorado) return;
+    soma += Number(document.getElementById(p.pesoInputId)?.value || 0);
+  });
+  return Math.round(soma * 100) / 100;
+}
+
+function pintarTrilhoMeta(rangeEl, tipo) {
+  if (!rangeEl) return;
+  const min = Number(rangeEl.min || 0);
+  const max = Number(rangeEl.max || 100);
+  const val = Math.max(min, Math.min(max, Number(rangeEl.value || 0)));
+  const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  const corAtiva = tipo === 'amber' ? '#D97706' : '#16A34A';
+  rangeEl.style.background = `linear-gradient(to right, ${corAtiva} 0%, ${corAtiva} ${pct}%, #E2E8F0 ${pct}%, #E2E8F0 100%)`;
+}
+
+function pintarTrilhoPeso(rangeEl, valorAtual, maxPermitido, estourouGlobal) {
+  if (!rangeEl) return;
+  const pctAtual = Math.max(0, Math.min(100, valorAtual));
+  const pctTeto = Math.max(pctAtual, Math.min(100, maxPermitido));
+  const corBarra = estourouGlobal && valorAtual > maxPermitido ? '#DC2626' : '#0284C7';
+
+  if (pctTeto < 100) {
+    // Mostra em azul o peso atual, em cinza claro o saldo ainda livre até o teto e em vermelho suave a faixa bloqueada pelos outros pilares
+    rangeEl.style.background = `linear-gradient(to right,
+      ${corBarra} 0%,
+      ${corBarra} ${pctAtual}%,
+      #E2E8F0 ${pctAtual}%,
+      #E2E8F0 ${pctTeto}%,
+      #FEE2E2 ${pctTeto}%,
+      #FEE2E2 100%)`;
+  } else {
+    rangeEl.style.background = `linear-gradient(to right,
+      ${corBarra} 0%,
+      ${corBarra} ${pctAtual}%,
+      #E2E8F0 ${pctAtual}%,
+      #E2E8F0 100%)`;
+  }
+}
+
+function atualizarVisualControlesPilares() {
+  const somaTotal = PILARES_SLIDER_CONFIG.reduce(
+    (acc, p) => acc + Number(document.getElementById(p.pesoInputId)?.value || 0),
+    0
+  );
+  const estourouGlobal = somaTotal > 100.01;
+
+  PILARES_SLIDER_CONFIG.forEach((p) => {
+    const metaInput = document.getElementById(p.metaInputId);
+    const metaRange = document.getElementById(p.metaRangeId);
+    const pesoInput = document.getElementById(p.pesoInputId);
+    const pesoRange = document.getElementById(p.pesoRangeId);
+
+    if (metaInput && metaRange) {
+      const valMeta = Math.max(0, Math.min(100, Number(metaInput.value || 0)));
+      const maxRange = Number(metaRange.max || 100);
+      metaRange.value = String(Math.min(valMeta, maxRange));
+      pintarTrilhoMeta(metaRange, p.metaTipo);
+    }
+
+    if (pesoInput && pesoRange) {
+      const valPeso = Math.max(0, Number(pesoInput.value || 0));
+      const somaOutros = calcularSomaOutrosPilares(p.pesoInputId);
+      const maxPermitido = Math.max(0, 100 - somaOutros);
+
+      pesoRange.value = String(Math.min(valPeso, 100));
+      pintarTrilhoPeso(pesoRange, valPeso, maxPermitido, estourouGlobal);
+
+      const rowEl = pesoInput.closest('.param-row-slider');
+      const boxEl = pesoInput.closest('.num-unit-box');
+      const excedeuEste = estourouGlobal && valPeso > 0 && valPeso > maxPermitido;
+
+      if (rowEl) rowEl.classList.toggle('row-over-budget', excedeuEste);
+      if (boxEl) boxEl.classList.toggle('input-over-budget', excedeuEste);
+      pesoRange.classList.toggle('slider-over', excedeuEste);
+    }
+  });
 }
 
 function calcularSomaPerfil(reg) {
@@ -188,7 +364,7 @@ function sairModoEdicaoRegra() {
   const btnCancelar = document.getElementById('btnCancelarEdicaoRegra');
 
   if (titForm) titForm.textContent = 'Nova Versão da Régua por Perfil Operacional';
-  if (descForm) descForm.innerHTML = 'Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo. Para corrigir uma régua já cadastrada (de período ainda aberto), clique em <strong>Editar</strong> no histórico abaixo.';
+  if (descForm) descForm.innerHTML = 'Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo. Arraste as barras ou digite os valores desejados — a soma dos pesos fecha exatamente em <strong>100 pts</strong>.';
   if (btnSubmit) btnSubmit.textContent = 'Salvar Nova Versão da Régua (Distribuição + Transferência)';
   if (btnCancelar) btnCancelar.style.display = 'none';
 
@@ -385,17 +561,89 @@ async function carregarRegras(forcarAtualizacao = false) {
 }
 
 function atualizarSomaPesos() {
-  const soma =
-    Number(document.getElementById('paramPesoFxEcon').value || 0) +
-    Number(document.getElementById('paramPesoEmbalo').value || 0) +
-    Number(document.getElementById('paramPesoExtraEcon').value || 0) +
-    Number(document.getElementById('paramPesoAmarelaComAcel').value || 0) +
-    Number(document.getElementById('paramPesoAmarelaSemAcel').value || 0) +
-    Number(document.getElementById('paramPesoParado').value || 0);
+  const valoresPorPilar = PILARES_SLIDER_CONFIG.map((p) => ({
+    chave: p.chave,
+    cor: p.cor,
+    valor: Math.max(0, Number(document.getElementById(p.pesoInputId)?.value || 0))
+  }));
 
+  const soma = Math.round(valoresPorPilar.reduce((acc, item) => acc + item.valor, 0) * 10) / 10;
+  const diff = Math.round((100 - soma) * 10) / 10;
+  const fechou100 = Math.abs(diff) < 0.01;
+  const estourou = diff < -0.01;
+
+  // Atualiza controles deslizantes e trilhos individuais
+  atualizarVisualControlesPilares();
+
+  // Atualiza chip superior de saldo
+  const chipSaldo = document.getElementById('chipSaldoPesos');
+  if (chipSaldo) {
+    chipSaldo.classList.remove('ok', 'warn', 'over');
+    if (fechou100) {
+      chipSaldo.classList.add('ok');
+      chipSaldo.textContent = '✓ Orçamento fechado (100 pts)';
+    } else if (estourou) {
+      chipSaldo.classList.add('over');
+      chipSaldo.textContent = `⚠ Excedeu +${fmtNum(Math.abs(diff), 1)} pts`;
+    } else {
+      chipSaldo.classList.add('warn');
+      chipSaldo.textContent = `Saldo livre: ${fmtNum(diff, 1)} pts`;
+    }
+  }
+
+  // Atualiza painel de orçamento segmentado no rodapé
+  const panel = document.getElementById('pesoBudgetPanel');
   const label = document.getElementById('somaPesosLabel');
-  label.textContent = fmtNum(soma, 0);
-  label.style.color = Math.abs(soma - 100) < 0.01 ? '#15803D' : '#DC2626';
+  const totalBadge = document.getElementById('pesoTotalBadge');
+  const alertaBadge = document.getElementById('alertaExcessoPesos');
+  const btnSubmit = document.getElementById('btnSalvarRegraSubmit');
+
+  if (label) {
+    label.textContent = fmtNum(soma, soma % 1 === 0 ? 0 : 1);
+  }
+
+  if (panel) {
+    panel.classList.remove('budget-over', 'budget-under');
+    if (estourou) panel.classList.add('budget-over');
+    else if (!fechou100) panel.classList.add('budget-under');
+  }
+
+  if (totalBadge) {
+    totalBadge.classList.remove('ok', 'under', 'over');
+    if (fechou100) totalBadge.classList.add('ok');
+    else if (estourou) totalBadge.classList.add('over');
+    else totalBadge.classList.add('under');
+  }
+
+  if (alertaBadge) {
+    alertaBadge.classList.remove('under');
+    if (fechou100) {
+      alertaBadge.style.display = 'none';
+    } else if (estourou) {
+      alertaBadge.style.display = 'inline-block';
+      alertaBadge.textContent = `Excedeu +${fmtNum(Math.abs(diff), 1)} pts — reduza algum pilar para fechar 100`;
+    } else {
+      alertaBadge.style.display = 'inline-block';
+      alertaBadge.classList.add('under');
+      alertaBadge.textContent = `Faltam ${fmtNum(diff, 1)} pts para fechar 100`;
+    }
+  }
+
+  // Atualiza largura proporcional dos 6 segmentos da barra global
+  const divisorBarra = soma > 100 ? soma : 100;
+  valoresPorPilar.forEach((item) => {
+    const segEl = document.querySelector(`#pesoSegmentedTrack .peso-seg[data-seg="${item.chave}"]`);
+    if (!segEl) return;
+    const pctLargura = (item.valor / divisorBarra) * 100;
+    segEl.style.width = `${pctLargura}%`;
+    segEl.style.background = estourou ? '#DC2626' : item.cor;
+  });
+
+  if (btnSubmit) {
+    btnSubmit.disabled = !fechou100;
+    btnSubmit.style.opacity = fechou100 ? '1' : '0.55';
+    btnSubmit.style.cursor = fechou100 ? 'pointer' : 'not-allowed';
+  }
 }
 
 async function salvarOuAtualizarRegra(e) {
