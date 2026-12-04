@@ -7,6 +7,9 @@ let rascunhoPerfisRegra = {
   TRANSFERENCIA: null
 };
 let perfilAtivoEdicao = 'DISTRIBUICAO';
+let listaHistoricoRegrasCache = [];
+let competenciasFechadasCache = [];
+let reguaAtivaGlobalCache = null;
 
 function inicializarParametros() {
   [
@@ -34,10 +37,30 @@ function inicializarParametros() {
     });
   });
 
+  const btnCancelar = document.getElementById('btnCancelarEdicaoRegra');
+  if (btnCancelar) {
+    btnCancelar.addEventListener('click', () => {
+      sairModoEdicaoRegra();
+      mostrarToast('Edição cancelada. Formulário pronto para nova versão.');
+    });
+  }
+
   const form = document.getElementById('formRegra');
   if (form) {
-    form.addEventListener('submit', salvarNovaRegra);
+    form.addEventListener('submit', salvarOuAtualizarRegra);
   }
+}
+
+function calcularSomaPerfil(reg) {
+  if (!reg) return 0;
+  return (
+    Number(reg.peso_faixa_economica || 0) +
+    Number(reg.peso_embalo || 0) +
+    Number(reg.peso_extra_economica || 0) +
+    Number(reg.peso_faixa_amarela_com_acel || 0) +
+    Number(reg.peso_faixa_amarela_sem_acel || 0) +
+    Number(reg.peso_parado_ligado || 0)
+  );
 }
 
 function capturarFormularioParaPerfilAtual() {
@@ -121,6 +144,104 @@ function preencherFormularioComPerfil(perfil) {
   atualizarSomaPesos();
 }
 
+function entrarModoEdicaoRegra(idRegra) {
+  const alvo = listaHistoricoRegrasCache.find((r) => Number(r.id_regra) === Number(idRegra));
+  if (!alvo) {
+    mostrarToast('Versão da régua não encontrada.');
+    return;
+  }
+  if (alvo.bloqueada_fechamento) {
+    mostrarToast(`Esta régua pertence à competência fechada ${alvo.competencia_bloqueio} e não pode ser editada.`);
+    return;
+  }
+
+  const pHist = alvo.perfis || extrairRegrasPorPerfil(alvo);
+  rascunhoPerfisRegra = {
+    DISTRIBUICAO: normalizarObjetoRegra(pHist.DISTRIBUICAO),
+    TRANSFERENCIA: normalizarObjetoRegra(pHist.TRANSFERENCIA)
+  };
+
+  document.getElementById('paramIdRegraEdicao').value = String(alvo.id_regra);
+  document.getElementById('paramNome').value = pHist.nome_regra_limpo;
+  document.getElementById('paramVigencia').value = String(alvo.vigencia_inicio || '').slice(0, 10);
+
+  const titForm = document.getElementById('tituloFormRegra');
+  const descForm = document.getElementById('descFormRegra');
+  const btnSubmit = document.getElementById('btnSalvarRegraSubmit');
+  const btnCancelar = document.getElementById('btnCancelarEdicaoRegra');
+
+  if (titForm) titForm.textContent = `Editando Régua #${alvo.id_regra} — "${pHist.nome_regra_limpo}"`;
+  if (descForm) descForm.innerHTML = `Você está corrigindo diretamente a versão <strong>#${alvo.id_regra}</strong> (vigência a partir de <strong>${alvo.vigencia_inicio}</strong>) sem criar duplicidade no histórico.`;
+  if (btnSubmit) btnSubmit.textContent = `Salvar Alterações na Régua #${alvo.id_regra}`;
+  if (btnCancelar) btnCancelar.style.display = 'inline-flex';
+
+  preencherFormularioComPerfil(perfilAtivoEdicao);
+  document.getElementById('formRegra')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function sairModoEdicaoRegra() {
+  document.getElementById('paramIdRegraEdicao').value = '';
+
+  const titForm = document.getElementById('tituloFormRegra');
+  const descForm = document.getElementById('descFormRegra');
+  const btnSubmit = document.getElementById('btnSalvarRegraSubmit');
+  const btnCancelar = document.getElementById('btnCancelarEdicaoRegra');
+
+  if (titForm) titForm.textContent = 'Nova Versão da Régua por Perfil Operacional';
+  if (descForm) descForm.innerHTML = 'Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo. Para corrigir uma régua já cadastrada (de período ainda aberto), clique em <strong>Editar</strong> no histórico abaixo.';
+  if (btnSubmit) btnSubmit.textContent = 'Salvar Nova Versão da Régua (Distribuição + Transferência)';
+  if (btnCancelar) btnCancelar.style.display = 'none';
+
+  if (reguaAtivaGlobalCache) {
+    rascunhoPerfisRegra = {
+      DISTRIBUICAO: normalizarObjetoRegra(reguaAtivaGlobalCache.DISTRIBUICAO),
+      TRANSFERENCIA: normalizarObjetoRegra(reguaAtivaGlobalCache.TRANSFERENCIA)
+    };
+    const datas = obterDatasMesAtual();
+    document.getElementById('paramNome').value = `${reguaAtivaGlobalCache.nome_regra_limpo} (Revisão)`;
+    document.getElementById('paramVigencia').value = datas.fim;
+    preencherFormularioComPerfil(perfilAtivoEdicao);
+  }
+}
+
+window.editarVersaoRegra = function (idRegra) {
+  entrarModoEdicaoRegra(idRegra);
+};
+
+window.excluirVersaoRegra = async function (idRegra) {
+  const alvo = listaHistoricoRegrasCache.find((r) => Number(r.id_regra) === Number(idRegra));
+  if (!alvo) return;
+
+  if (alvo.bloqueada_fechamento) {
+    mostrarToast(`Esta régua pertence à competência fechada ${alvo.competencia_bloqueio} e não pode ser excluída.`);
+    return;
+  }
+  if (listaHistoricoRegrasCache.length <= 1) {
+    mostrarToast('Não é possível excluir a única régua cadastrada no sistema.');
+    return;
+  }
+
+  const pHist = alvo.perfis || extrairRegrasPorPerfil(alvo);
+  const confirmou = window.confirm(
+    `Deseja realmente excluir a Régua #${alvo.id_regra} ("${pHist.nome_regra_limpo}", vigência ${alvo.vigencia_inicio})?\n\nSe ela for a régua ativa atual, a versão imediatamente anterior voltará a ser a vigente.`
+  );
+  if (!confirmou) return;
+
+  try {
+    await apiPost('excluir_regra', { id_regra: Number(idRegra) });
+    if (document.getElementById('paramIdRegraEdicao').value === String(idRegra)) {
+      sairModoEdicaoRegra();
+    }
+    mostrarToast(`Régua #${idRegra} excluída com sucesso.`);
+    await carregarRegras(true);
+    if (typeof carregarRanking === 'function') {
+      await carregarRanking(true);
+    }
+  } catch (err) {
+    mostrarToast(`Erro ao excluir régua: ${err.message}`);
+  }
+};
+
 function renderizarCardsResumoPerfis(perfis) {
   const grid = document.getElementById('resumoPerfisRegraGrid');
   if (!grid) return;
@@ -180,19 +301,28 @@ function renderizarCardsResumoPerfis(perfis) {
 
 async function carregarRegras(forcarAtualizacao = false) {
   try {
-    const perfis = await carregarRegrasPorPerfilGlobais(forcarAtualizacao);
+    const resp = await apiGet({ acao: 'regras' }, true, forcarAtualizacao);
+    const perfis = extrairRegrasPorPerfil(resp?.regra_ativa || {});
+    const histBruto = resp?.historico_regras || [];
+    competenciasFechadasCache = resp?.competencias_fechadas || [];
+
+    listaHistoricoRegrasCache = histBruto.map((item) => ({
+      ...item,
+      perfis: extrairRegrasPorPerfil(item)
+    }));
+    reguaAtivaGlobalCache = perfis;
+
     const dist = perfis.DISTRIBUICAO;
     const transf = perfis.TRANSFERENCIA;
-    const hist = perfis.historico_regras || [];
-
-    rascunhoPerfisRegra = {
-      DISTRIBUICAO: normalizarObjetoRegra(dist),
-      TRANSFERENCIA: normalizarObjetoRegra(transf)
-    };
 
     renderizarCardsResumoPerfis(perfis);
 
-    if (dist) {
+    if (dist && !document.getElementById('paramIdRegraEdicao').value) {
+      rascunhoPerfisRegra = {
+        DISTRIBUICAO: normalizarObjetoRegra(dist),
+        TRANSFERENCIA: normalizarObjetoRegra(transf)
+      };
+
       document.getElementById('badgeRegraAtivaParam').textContent =
         `Regra Ativa: ${perfis.nome_regra_limpo} (desde ${dist.vigencia_inicio})`;
 
@@ -201,22 +331,50 @@ async function carregarRegras(forcarAtualizacao = false) {
       document.getElementById('paramVigencia').value = datas.fim;
 
       preencherFormularioComPerfil(perfilAtivoEdicao);
+    } else if (dist) {
+      document.getElementById('badgeRegraAtivaParam').textContent =
+        `Regra Ativa: ${perfis.nome_regra_limpo} (desde ${dist.vigencia_inicio})`;
     }
 
-    document.getElementById('tbodyHistoricoRegras').innerHTML = hist
+    const totalVersoes = listaHistoricoRegrasCache.length;
+
+    document.getElementById('tbodyHistoricoRegras').innerHTML = listaHistoricoRegrasCache
       .map((r) => {
-        const pHist = r.perfis || extrairRegrasPorPerfil(r);
+        const pHist = r.perfis;
         const kmDist = fmtInt(pHist.DISTRIBUICAO.distancia_minima_km);
         const kmTransf = fmtInt(pHist.TRANSFERENCIA.distancia_minima_km);
+        const bloqueada = Boolean(r.bloqueada_fechamento);
+
+        let acoesHtml = '';
+        if (bloqueada) {
+          acoesHtml = `<span class="pill pill-neutral" title="Competência ${r.competencia_bloqueio} já fechada e congelada">🔒 Fechado (${r.competencia_bloqueio})</span>`;
+        } else {
+          const podeExcluir = totalVersoes > 1;
+          acoesHtml = `
+            <div style="display:inline-flex; gap:6px; justify-content:center;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="editarVersaoRegra(${r.id_regra})">Editar</button>
+              ${
+                podeExcluir
+                  ? `<button type="button" class="btn btn-outline btn-sm" style="color:#B91C1C; border-color:#FECACA;" onclick="excluirVersaoRegra(${r.id_regra})">Excluir</button>`
+                  : ''
+              }
+            </div>
+          `;
+        }
+
         return `
           <tr>
             <td>#${r.id_regra}</td>
-            <td><strong>${pHist.nome_regra_limpo}</strong></td>
+            <td>
+              <strong>${pHist.nome_regra_limpo}</strong>
+              ${pHist.possui_config_transferencia ? ' <span class="perfil-op-pill transf" style="margin-left:4px;">Dual (Dist + Transf)</span>' : ''}
+            </td>
             <td>${r.vigencia_inicio}</td>
             <td>${r.vigencia_fim || '<span class="pill pill-ok">Vigente Atual</span>'}</td>
             <td class="num">${kmDist} / ${kmTransf} km</td>
             <td class="num">${fmtNum(pHist.DISTRIBUICAO.nota_minima, 1)} / ${fmtNum(pHist.TRANSFERENCIA.nota_minima, 1)}</td>
             <td class="num">${fmtInt(pHist.DISTRIBUICAO.pontos_premiacao_max)} pts</td>
+            <td class="col-center">${acoesHtml}</td>
           </tr>
         `;
       })
@@ -235,16 +393,32 @@ function atualizarSomaPesos() {
     Number(document.getElementById('paramPesoAmarelaSemAcel').value || 0) +
     Number(document.getElementById('paramPesoParado').value || 0);
 
-  document.getElementById('somaPesosLabel').textContent = fmtNum(soma, 0);
+  const label = document.getElementById('somaPesosLabel');
+  label.textContent = fmtNum(soma, 0);
+  label.style.color = Math.abs(soma - 100) < 0.01 ? '#15803D' : '#DC2626';
 }
 
-async function salvarNovaRegra(e) {
+async function salvarOuAtualizarRegra(e) {
   e.preventDefault();
 
   capturarFormularioParaPerfilAtual();
 
   const dist = rascunhoPerfisRegra.DISTRIBUICAO;
   const transf = rascunhoPerfisRegra.TRANSFERENCIA;
+
+  const somaDist = calcularSomaPerfil(dist);
+  const somaTransf = calcularSomaPerfil(transf);
+
+  if (Math.abs(somaDist - 100) > 0.01) {
+    mostrarToast(`A soma dos pesos de Distribuição está em ${fmtNum(somaDist, 0)} pts. Ajuste para fechar exatamente 100 pts.`);
+    return;
+  }
+  if (Math.abs(somaTransf - 100) > 0.01) {
+    mostrarToast(`A soma dos pesos de Transferência está em ${fmtNum(somaTransf, 0)} pts. Ajuste para fechar exatamente 100 pts.`);
+    return;
+  }
+
+  const idEdicao = Number(document.getElementById('paramIdRegraEdicao').value || 0);
   const nomeBase = String(document.getElementById('paramNome').value || '')
     .split(MARCADOR_REGRA_TRANSF)[0]
     .trim();
@@ -274,6 +448,7 @@ async function salvarNovaRegra(e) {
   };
 
   const payload = {
+    ...(idEdicao > 0 ? { id_regra: idEdicao } : {}),
     nome_regra: `${nomeBase} ${MARCADOR_REGRA_TRANSF}${JSON.stringify(blocoTransferenciaCompacto)}`,
     vigencia_inicio: document.getElementById('paramVigencia').value,
     distancia_minima_km: dist.distancia_minima_km,
@@ -304,13 +479,20 @@ async function salvarNovaRegra(e) {
   };
 
   try {
-    await apiPost('salvar_regra', payload);
-    mostrarToast('Nova régua (Distribuição + Transferência) salva e ativada!');
+    if (idEdicao > 0) {
+      await apiPost('editar_regra', payload);
+      sairModoEdicaoRegra();
+      mostrarToast(`Régua #${idEdicao} atualizada com sucesso!`);
+    } else {
+      await apiPost('salvar_regra', payload);
+      mostrarToast('Nova régua (Distribuição + Transferência) salva e ativada!');
+    }
+
     await carregarRegras(true);
     if (typeof carregarRanking === 'function') {
       await carregarRanking(true);
     }
   } catch (err) {
-    mostrarToast(`Erro ao salvar régua: ${err.message}`);
+    mostrarToast(`Erro ao gravar régua: ${err.message}`);
   }
 }
