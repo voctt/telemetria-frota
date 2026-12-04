@@ -531,7 +531,7 @@
           <div class="section-header">
             <div>
               <h2 id="tituloFormRegra">Nova Versão da Régua por Perfil Operacional</h2>
-              <p class="section-desc" id="descFormRegra">Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo. Para corrigir uma régua já cadastrada (de período ainda aberto), clique em <strong>Editar</strong> no histórico abaixo.</p>
+              <p class="section-desc" id="descFormRegra">Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo. Arraste as barras ou digite os valores desejados — a soma dos pesos fecha exatamente em <strong>100 pts</strong>.</p>
             </div>
             <div class="param-perfil-switcher" id="paramPerfilSwitcher" role="tablist" aria-label="Selecionar perfil operacional">
               <button type="button" class="perfil-tab-btn active" data-perfil="DISTRIBUICAO">
@@ -572,47 +572,228 @@
             </div>
 
             <div class="param-group">
-              <h3 id="tituloPilaresPerfil">2. Metas de Condução e Pesos — Distribuição (Soma = 100 pts)</h3>
+              <div class="param-group-head-row">
+                <h3 id="tituloPilaresPerfil">2. Metas de Condução e Pesos — Distribuição (Soma = 100 pts)</h3>
+                <span class="peso-saldo-chip ok" id="chipSaldoPesos">Saldo livre: 0 pts</span>
+              </div>
+
               <div class="param-table-grid">
-                <div class="param-row">
-                  <span>Faixa Econômica Total (Meta ≥ %)</span>
-                  <input type="number" id="paramMetaFxEcon" step="0.5" required />
-                  <span>Peso (pts)</span>
-                  <input type="number" id="paramPesoFxEcon" class="peso-input" step="0.5" required />
+                <!-- PILAR 1: FAIXA ECONÔMICA TOTAL -->
+                <div class="param-row param-row-slider" data-pilar="fxEcon">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#16A34A;"></span>
+                    <div>
+                      <strong>Faixa Econômica Total</strong>
+                      <small>Meta mínima de aproveitamento (≥ %)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Meta (≥ %)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeMetaFxEcon" class="voctt-slider slider-meta-green" min="0" max="100" step="0.5" value="70" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramMetaFxEcon" min="0" max="100" step="0.5" required />
+                        <span>%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Peso (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangePesoFxEcon" class="voctt-slider slider-peso" min="0" max="100" step="1" value="35" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramPesoFxEcon" class="peso-input" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Aproveitamento de Embalo (Meta ≥ %)</span>
-                  <input type="number" id="paramMetaEmbalo" step="0.5" required />
-                  <span>Peso (pts)</span>
-                  <input type="number" id="paramPesoEmbalo" class="peso-input" step="0.5" required />
+
+                <!-- PILAR 2: APROVEITAMENTO DE EMBALO -->
+                <div class="param-row param-row-slider" data-pilar="embalo">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#0284C7;"></span>
+                    <div>
+                      <strong>Aproveitamento de Embalo</strong>
+                      <small>Meta mínima de inércia controlada (≥ %)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Meta (≥ %)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeMetaEmbalo" class="voctt-slider slider-meta-green" min="0" max="100" step="0.5" value="35" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramMetaEmbalo" min="0" max="100" step="0.5" required />
+                        <span>%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Peso (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangePesoEmbalo" class="voctt-slider slider-peso" min="0" max="100" step="1" value="20" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramPesoEmbalo" class="peso-input" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Faixa Extra Econômica - 1º Terço (Meta ≥ %)</span>
-                  <input type="number" id="paramMetaExtraEcon" step="0.5" required />
-                  <span>Peso (pts)</span>
-                  <input type="number" id="paramPesoExtraEcon" class="peso-input" step="0.5" required />
+
+                <!-- PILAR 3: FAIXA EXTRA ECONÔMICA -->
+                <div class="param-row param-row-slider" data-pilar="extraEcon">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#0D9488;"></span>
+                    <div>
+                      <strong>Faixa Extra Econômica (1º Terço)</strong>
+                      <small>Meta mínima no terço inferior do RPM (≥ %)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Meta (≥ %)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeMetaExtraEcon" class="voctt-slider slider-meta-green" min="0" max="100" step="0.5" value="40" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramMetaExtraEcon" min="0" max="100" step="0.5" required />
+                        <span>%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Peso (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangePesoExtraEcon" class="voctt-slider slider-peso" min="0" max="100" step="1" value="20" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramPesoExtraEcon" class="peso-input" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Faixa Amarela c/ Aceleração - Giro Alto (Limite ≤ %)</span>
-                  <input type="number" id="paramMetaAmarelaComAcel" step="0.5" required />
-                  <span>Peso (pts)</span>
-                  <input type="number" id="paramPesoAmarelaComAcel" class="peso-input" step="0.5" required />
+
+                <!-- PILAR 4: FAIXA AMARELA C/ ACELERAÇÃO -->
+                <div class="param-row param-row-slider" data-pilar="amarelaComAcel">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#F59E0B;"></span>
+                    <div>
+                      <strong>Faixa Amarela c/ Aceleração (Giro Alto)</strong>
+                      <small>Limite máximo tolerado acelerando (≤ %)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Limite (≤ %)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeMetaAmarelaComAcel" class="voctt-slider slider-meta-amber" min="0" max="30" step="0.5" value="1" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramMetaAmarelaComAcel" min="0" max="100" step="0.5" required />
+                        <span>%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Peso (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangePesoAmarelaComAcel" class="voctt-slider slider-peso" min="0" max="100" step="1" value="10" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramPesoAmarelaComAcel" class="peso-input" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Faixa Amarela s/ Aceleração - Freio Motor (Limite ≤ %)</span>
-                  <input type="number" id="paramMetaAmarelaSemAcel" step="0.5" required />
-                  <span>Peso (pts)</span>
-                  <input type="number" id="paramPesoAmarelaSemAcel" class="peso-input" step="0.5" required />
+
+                <!-- PILAR 5: FAIXA AMARELA S/ ACELERAÇÃO (FREIO MOTOR) -->
+                <div class="param-row param-row-slider" data-pilar="amarelaSemAcel">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#6366F1;"></span>
+                    <div>
+                      <strong>Faixa Amarela s/ Aceleração (Freio Motor)</strong>
+                      <small>Limite máximo de retenção em giro alto (≤ %)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Limite (≤ %)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeMetaAmarelaSemAcel" class="voctt-slider slider-meta-amber" min="0" max="30" step="0.5" value="3" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramMetaAmarelaSemAcel" min="0" max="100" step="0.5" required />
+                        <span>%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Peso (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangePesoAmarelaSemAcel" class="voctt-slider slider-peso" min="0" max="100" step="1" value="5" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramPesoAmarelaSemAcel" class="peso-input" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="param-row">
-                  <span>Veículo Parado e Ligado (Limite ≤ %)</span>
-                  <input type="number" id="paramMetaParado" step="0.5" required />
-                  <span>Peso (pts)</span>
-                  <input type="number" id="paramPesoParado" class="peso-input" step="0.5" required />
+
+                <!-- PILAR 6: VEÍCULO PARADO E LIGADO -->
+                <div class="param-row param-row-slider" data-pilar="parado">
+                  <div class="param-pilar-info">
+                    <span class="param-pilar-dot" style="background:#64748B;"></span>
+                    <div>
+                      <strong>Veículo Parado e Ligado</strong>
+                      <small>Limite máximo de marcha lenta ociosa (≤ %)</small>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Limite (≤ %)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangeMetaParado" class="voctt-slider slider-meta-amber" min="0" max="50" step="0.5" value="10" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramMetaParado" min="0" max="100" step="0.5" required />
+                        <span>%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="param-control-block">
+                    <span class="param-ctrl-tag">Peso (pts)</span>
+                    <div class="slider-sync-group">
+                      <input type="range" id="rangePesoParado" class="voctt-slider slider-peso" min="0" max="100" step="1" value="10" />
+                      <div class="num-unit-box">
+                        <input type="number" id="paramPesoParado" class="peso-input" min="0" max="100" step="0.5" required />
+                        <span>pts</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="peso-total-bar">
-                Soma atual dos pesos (<span id="nomePerfilSomaLabel">Distribuição</span>): <strong id="somaPesosLabel">100</strong> pontos
+
+              <!-- BARRA SEGMENTADA DE ORÇAMENTO DOS 100 PONTOS -->
+              <div class="peso-budget-panel" id="pesoBudgetPanel">
+                <div class="peso-budget-top">
+                  <span class="peso-budget-title">
+                    Distribuição do Orçamento (<strong id="nomePerfilSomaLabel">Distribuição</strong>)
+                  </span>
+                  <div class="peso-budget-status">
+                    <span class="peso-alerta-badge" id="alertaExcessoPesos" style="display:none;"></span>
+                    <span class="peso-total-valor ok" id="pesoTotalBadge">
+                      <strong id="somaPesosLabel">100</strong> / 100 pts
+                    </span>
+                  </div>
+                </div>
+                <div class="peso-segmented-track" id="pesoSegmentedTrack" title="Proporção visual dos pesos dos 6 pilares">
+                  <div class="peso-seg" data-seg="fxEcon" style="width:35%; background:#16A34A;" title="Faixa Econômica"></div>
+                  <div class="peso-seg" data-seg="embalo" style="width:20%; background:#0284C7;" title="Embalo"></div>
+                  <div class="peso-seg" data-seg="extraEcon" style="width:20%; background:#0D9488;" title="Extra Econômica"></div>
+                  <div class="peso-seg" data-seg="amarelaComAcel" style="width:10%; background:#F59E0B;" title="Amarela c/ Acel."></div>
+                  <div class="peso-seg" data-seg="amarelaSemAcel" style="width:5%; background:#6366F1;" title="Amarela s/ Acel."></div>
+                  <div class="peso-seg" data-seg="parado" style="width:10%; background:#64748B;" title="Parado e Ligado"></div>
+                </div>
+                <div class="peso-segmented-legend">
+                  <span><i style="background:#16A34A;"></i> Fx. Econ.</span>
+                  <span><i style="background:#0284C7;"></i> Embalo</span>
+                  <span><i style="background:#0D9488;"></i> Extra Econ.</span>
+                  <span><i style="background:#F59E0B;"></i> Amarela c/ Acel.</span>
+                  <span><i style="background:#6366F1;"></i> Freio Motor</span>
+                  <span><i style="background:#64748B;"></i> Parado</span>
+                </div>
               </div>
             </div>
 
