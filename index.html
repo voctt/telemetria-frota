@@ -530,8 +530,8 @@
         <div class="card">
           <div class="section-header">
             <div>
-              <h2>Editar Régua de Avaliação por Perfil Operacional</h2>
-              <p class="section-desc">Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo e clique em salvar para ativar ambos simultaneamente.</p>
+              <h2 id="tituloFormRegra">Nova Versão da Régua por Perfil Operacional</h2>
+              <p class="section-desc" id="descFormRegra">Configure separadamente os parâmetros de <strong>Distribuição</strong> e <strong>Transferência</strong> abaixo. Para corrigir uma régua já cadastrada (de período ainda aberto), clique em <strong>Editar</strong> no histórico abaixo.</p>
             </div>
             <div class="param-perfil-switcher" id="paramPerfilSwitcher" role="tablist" aria-label="Selecionar perfil operacional">
               <button type="button" class="perfil-tab-btn active" data-perfil="DISTRIBUICAO">
@@ -544,6 +544,7 @@
           </div>
 
           <form id="formRegra">
+            <input type="hidden" id="paramIdRegraEdicao" value="" />
             <div class="param-group">
               <h3>1. Regras Gerais de Elegibilidade e Premiação</h3>
               <div class="filter-grid">
@@ -639,14 +640,20 @@
               </div>
             </div>
 
-            <div class="form-footer">
-              <button type="submit" class="btn btn-primary">Salvar Nova Versão da Régua (Distribuição + Transferência)</button>
+            <div class="form-footer" style="gap: 10px;">
+              <button type="button" class="btn btn-secondary" id="btnCancelarEdicaoRegra" style="display:none;">Cancelar Edição</button>
+              <button type="submit" class="btn btn-primary" id="btnSalvarRegraSubmit">Salvar Nova Versão da Régua (Distribuição + Transferência)</button>
             </div>
           </form>
         </div>
 
         <div class="card">
-          <h3>Histórico de Versões de Régua</h3>
+          <div class="section-header">
+            <div>
+              <h3>Histórico de Versões de Régua</h3>
+              <p class="section-desc">Réguas de períodos ainda não fechados podem ser editadas ou excluídas livremente. Competências já congeladas na Aba 3 permanecem protegidas.</p>
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -658,6 +665,7 @@
                   <th class="num">KM Dist. / Transf.</th>
                   <th class="num">Nota Corte</th>
                   <th class="num">Pts Máx.</th>
+                  <th class="col-center">Ações</th>
                 </tr>
               </thead>
               <tbody id="tbodyHistoricoRegras"></tbody>
