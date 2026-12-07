@@ -1,6 +1,6 @@
 /* ============================================================================
    LOGIN.JS — AUTENTICAÇÃO FIREBASE & CONTROLE DE PERMISSÕES POR USUÁRIO
-   Painel de Telemetria & Eficiência de Condução | VOCTT / Cargosoft
+   VOCTT | Telemetry & Drive Suite (Ambiente: Cargosoft)
    ============================================================================ */
 
 const FIREBASE_API_KEY = "AIzaSyDT2fbjOk1TvkzJhiw_Wm5Xf9sIO1WH-PA";
@@ -19,7 +19,7 @@ const CHAVE_SESSAO_AUTH = "voctt_telemetria_usuario_auth_v1";
 const PERMISSOES_USUARIOS_VOCTT = {
   "willian.klapowsko@cargosoft.com.br": {
     nome: "Willian Klapowsko",
-    cargo: "Consultor de Frotas • Admin",
+    cargo: "VOCTT • Diretoria / Admin",
     diretoria: true,
     abas: [
       "tab-ranking",
