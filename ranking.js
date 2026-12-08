@@ -567,31 +567,62 @@ function renderizarConteudoModalMetodologia(regra, perfis = null) {
   `;
 }
 
-function obterSvgRamosLouro(corPrimaria, corSecundaria) {
-  return `
-    <svg class="podium-laurel-svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
-      <g stroke="${corPrimaria}" stroke-width="2" stroke-linecap="round">
-        <path d="M58 98 C34 82, 26 50, 44 22" />
-        <path d="M162 98 C186 82, 194 50, 176 22" />
-      </g>
-      <g fill="${corPrimaria}">
-        <ellipse cx="44" cy="87" rx="8" ry="3.6" transform="rotate(-35 44 87)"/>
-        <ellipse cx="35" cy="72" rx="8.5" ry="3.8" transform="rotate(-22 35 72)"/>
-        <ellipse cx="31" cy="55" rx="8.5" ry="3.8" transform="rotate(-5 31 55)"/>
-        <ellipse cx="34" cy="38" rx="8" ry="3.6" transform="rotate(16 34 38)"/>
-        <ellipse cx="42" cy="23" rx="7" ry="3.2" transform="rotate(34 42 23)"/>
-        <ellipse cx="53" cy="77" rx="7.5" ry="3.4" transform="rotate(-58 53 77)" fill="${corSecundaria}"/>
-        <ellipse cx="46" cy="61" rx="7.5" ry="3.4" transform="rotate(-42 46 61)" fill="${corSecundaria}"/>
-        <ellipse cx="44" cy="45" rx="7" ry="3.2" transform="rotate(-22 44 45)" fill="${corSecundaria}"/>
+// ============================================================================
+// RAMOS DE LOURO METÁLICOS (LAUREL WREATH) + TROFÉU MONOCROMÁTICO DA COROA
+// ============================================================================
+function obterSvgRamosLouroMetalico(posicao) {
+  const paletas = {
+    1: { c1: '#FDE68A', c2: '#D97706', c3: '#92400E', stem: '#B45309' },
+    2: { c1: '#F8FAFC', c2: '#94A3B8', c3: '#475569', stem: '#64748B' },
+    3: { c1: '#FED7AA', c2: '#C26D2D', c3: '#7C2D12', stem: '#9A3412' }
+  };
+  const p = paletas[posicao] || paletas[3];
+  const gradId = `laurelGradPos${posicao}`;
 
-        <ellipse cx="176" cy="87" rx="8" ry="3.6" transform="rotate(35 176 87)"/>
-        <ellipse cx="185" cy="72" rx="8.5" ry="3.8" transform="rotate(22 185 72)"/>
-        <ellipse cx="189" cy="55" rx="8.5" ry="3.8" transform="rotate(5 189 55)"/>
-        <ellipse cx="186" cy="38" rx="8" ry="3.6" transform="rotate(-16 186 38)"/>
-        <ellipse cx="178" cy="23" rx="7" ry="3.2" transform="rotate(-34 178 23)"/>
-        <ellipse cx="167" cy="77" rx="7.5" ry="3.4" transform="rotate(58 167 77)" fill="${corSecundaria}"/>
-        <ellipse cx="174" cy="61" rx="7.5" ry="3.4" transform="rotate(42 174 61)" fill="${corSecundaria}"/>
-        <ellipse cx="176" cy="45" rx="7" ry="3.2" transform="rotate(22 176 45)" fill="${corSecundaria}"/>
+  return `
+    <svg class="podium-laurel-svg" viewBox="0 0 260 150" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${p.c1}"/>
+          <stop offset="50%" stop-color="${p.c2}"/>
+          <stop offset="100%" stop-color="${p.c3}"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Hastes curvas abraçando o volante -->
+      <path d="M84 128 C46 110, 34 62, 62 20" stroke="${p.stem}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M176 128 C214 110, 226 62, 198 20" stroke="${p.stem}" stroke-width="2.4" stroke-linecap="round"/>
+
+      <!-- Ramo Esquerdo (folhas pontiagudas duplas) -->
+      <g fill="url(#${gradId})" stroke="${p.c3}" stroke-width="0.6">
+        <path d="M74 122 C60 120, 50 112, 48 102 C58 105, 68 112, 74 122 Z"/>
+        <path d="M61 106 C45 101, 36 90, 37 78 C48 84, 57 94, 61 106 Z"/>
+        <path d="M53 87 C36 80, 29 66, 33 53 C43 61, 50 73, 53 87 Z"/>
+        <path d="M50 67 C34 57, 30 42, 37 29 C46 39, 50 53, 50 67 Z"/>
+        <path d="M54 47 C41 35, 41 21, 50 11 C56 22, 57 35, 54 47 Z"/>
+        <path d="M62 29 C54 18, 57 8, 66 3 C68 12, 67 21, 62 29 Z"/>
+
+        <!-- Folhas internas esquerdas -->
+        <path d="M78 113 C74 102, 76 91, 84 84 C86 95, 84 105, 78 113 Z"/>
+        <path d="M66 95 C63 83, 67 71, 76 65 C77 77, 73 87, 66 95 Z"/>
+        <path d="M59 75 C58 62, 64 51, 74 47 C73 58, 67 68, 59 75 Z"/>
+        <path d="M57 54 C59 42, 66 33, 76 31 C73 41, 66 49, 57 54 Z"/>
+      </g>
+
+      <!-- Ramo Direito (espelhado) -->
+      <g fill="url(#${gradId})" stroke="${p.c3}" stroke-width="0.6">
+        <path d="M186 122 C200 120, 210 112, 212 102 C202 105, 192 112, 186 122 Z"/>
+        <path d="M199 106 C215 101, 224 90, 223 78 C212 84, 203 94, 199 106 Z"/>
+        <path d="M207 87 C224 80, 231 66, 227 53 C217 61, 210 73, 207 87 Z"/>
+        <path d="M210 67 C226 57, 230 42, 223 29 C214 39, 210 53, 210 67 Z"/>
+        <path d="M206 47 C219 35, 219 21, 210 11 C204 22, 203 35, 206 47 Z"/>
+        <path d="M198 29 C206 18, 203 8, 194 3 C192 12, 193 21, 198 29 Z"/>
+
+        <!-- Folhas internas direitas -->
+        <path d="M182 113 C186 102, 184 91, 176 84 C174 95, 176 105, 182 113 Z"/>
+        <path d="M194 95 C197 83, 193 71, 184 65 C183 77, 187 87, 194 95 Z"/>
+        <path d="M201 75 C202 62, 196 51, 186 47 C187 58, 193 68, 201 75 Z"/>
+        <path d="M203 54 C201 42, 194 33, 184 31 C187 41, 194 49, 203 54 Z"/>
       </g>
     </svg>
   `;
@@ -602,49 +633,49 @@ function obterSvgTrofeuMedalha(posicao) {
     1: {
       titulo: '1º Lugar • Volante de Ouro',
       wheelSrc: 'VOLANTE GOLD.png',
-      cupFill: '#F59E0B',
+      cupLight: '#FDE68A',
+      cupDark: '#B45309',
       cupStroke: '#78350F',
-      baseFill: '#451A03',
-      laurelMain: '#D97706',
-      laurelSub: '#F59E0B',
       num: '1º'
     },
     2: {
       titulo: '2º Lugar • Volante de Prata',
       wheelSrc: 'VOLANTE PRATA.png',
-      cupFill: '#CBD5E1',
-      cupStroke: '#1E293B',
-      baseFill: '#0F172A',
-      laurelMain: '#64748B',
-      laurelSub: '#94A3B8',
+      cupLight: '#F1F5F9',
+      cupDark: '#64748B',
+      cupStroke: '#334155',
       num: '2º'
     },
     3: {
       titulo: '3º Lugar • Volante de Bronze',
       wheelSrc: 'VOLANTE BRONZE.png',
-      cupFill: '#C26D2D',
+      cupLight: '#FED7AA',
+      cupDark: '#9A3412',
       cupStroke: '#431407',
-      baseFill: '#290C03',
-      laurelMain: '#9A3412',
-      laurelSub: '#C26D2D',
       num: '3º'
     }
   };
 
   const c = configs[posicao] || configs[3];
+  const cupGradId = `cupMetalGrad${posicao}`;
 
   return `
     <div class="podium-emblem-stage pos-${posicao}" title="${c.titulo}">
-      ${obterSvgRamosLouro(c.laurelMain, c.laurelSub)}
+      ${obterSvgRamosLouroMetalico(posicao)}
       <img src="${encodeURI(c.wheelSrc)}" alt="${c.titulo}" class="podium-wheel-bg" onerror="this.style.display='none'" />
       <div class="podium-trophy-badge pos-${posicao}">
         <svg class="podium-trophy-front" viewBox="0 0 48 48" fill="none">
-          <path d="M12 8H36V20C36 26.6274 30.6274 32 24 32C17.3726 32 12 26.6274 12 20V8Z" fill="${c.cupFill}" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linejoin="round"/>
-          <path d="M12 11.5H6.5C6.5 17.5 9 21 12.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M36 11.5H41.5C41.5 17.5 39 21 35.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
-          <rect x="21" y="32" width="6" height="8" fill="${c.cupStroke}"/>
-          <path d="M14 40H34L36.5 45H11.5L14 40Z" fill="${c.baseFill}"/>
-          <text x="24" y="23.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="Inter, sans-serif">${c.num}</text>
+          <defs>
+            <linearGradient id="${cupGradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c.cupLight}"/>
+              <stop offset="100%" stop-color="${c.cupDark}"/>
+            </linearGradient>
+          </defs>
+          <path d="M12 8H36V20C36 26.6274 30.6274 32 24 32C17.3726 32 12 26.6274 12 20V8Z" fill="url(#${cupGradId})" stroke="${c.cupStroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M12 11.5H6.5C6.5 17.5 9 21 12.5 22" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M36 11.5H41.5C41.5 17.5 39 21 35.5 22" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="21" y="32" width="6" height="7" fill="${c.cupStroke}"/>
+          <path d="M14 39H34L36.5 44H11.5L14 39Z" fill="${c.cupStroke}"/>
         </svg>
       </div>
     </div>
@@ -686,9 +717,11 @@ function renderizarPodio(lista) {
           </div>
 
           <div class="podium-ribbon-wrap ribbon-pos-${pos}">
+            <span class="ribbon-wing left"></span>
             <div class="podium-ribbon ribbon-tag-${pos}">
               <span>${label}</span>
             </div>
+            <span class="ribbon-wing right"></span>
           </div>
 
           <div class="podium-body-panel">
@@ -708,8 +741,8 @@ function renderizarPodio(lista) {
           </div>
 
           <div class="podium-pedestal pedestal-${pos}">
-            <div class="pedestal-cap"></div>
-            <div class="pedestal-column">
+            <div class="pedestal-top-deck"></div>
+            <div class="pedestal-front-face">
               <span>${pos}º</span>
             </div>
           </div>
