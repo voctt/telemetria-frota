@@ -15,15 +15,21 @@
   grid-template-columns: 1fr;
 }
 
+/* PÓDIO SEM O CARD BRANCO EXTERNO — INTEGRADO DIRETAMENTE NO FUNDO DA TELA */
 .podium-section {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px 20px 20px;
-  box-shadow: var(--shadow);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 6px 4px 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow: visible;
+}
+
+.podium-section .section-header {
+  margin-bottom: 10px;
 }
 
 .kpi-panel-card {
@@ -271,63 +277,44 @@
 .kpi-pill-meter.warn .kpi-pill-bar > i { background: #D97706; }
 .kpi-pill-meter.danger .kpi-pill-bar > i { background: #DC2626; }
 
-/* PÓDIO OLÍMPICO & EMBLEMA VOLANTE + TROFÉU */
+/* ============================================================================
+   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE EM DESTAQUE + FAIXA CURVA + PILASTRA 3D
+   ============================================================================ */
 .podium-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1.12fr 1fr;
   align-items: end;
-  gap: 14px;
-  padding-top: 4px;
+  gap: 18px;
+  padding: 46px 10px 0;
+  overflow: visible;
 }
 
 .podium-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 15px 14px 0;
-  box-shadow: var(--shadow);
+  position: relative;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  overflow: visible;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .podium-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+  transform: translateY(-4px);
 }
 
-.podium-step-1 {
-  border-top: 4px solid #F59E0B;
-  border-color: #FCD34D;
-  background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 42%);
-  min-height: 292px;
-}
-
-.podium-step-2 {
-  border-top: 4px solid #94A3B8;
-  background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 38%);
-  min-height: 254px;
-}
-
-.podium-step-3 {
-  border-top: 4px solid #C26D2D;
-  background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 38%);
-  min-height: 236px;
-}
-
-.podium-medal-row {
+/* COROA SUPERIOR: VOLANTE SALTANDO PARA FORA DO CARD + LOUROS + MEDALHA */
+.podium-top-crown {
+  position: relative;
+  z-index: 4;
   display: flex;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 7px;
-  margin-bottom: 8px;
+  margin-bottom: -16px;
+  pointer-events: none;
 }
 
-/* COMPOSIÇÃO EM CAMADAS: VOLANTE 100% NÍTIDO + MINI TROFÉU NO CANTO INFERIOR DIREITO */
 .podium-emblem-stage {
   position: relative;
   display: flex;
@@ -336,67 +323,194 @@
 }
 
 .podium-emblem-stage.pos-1 {
-  width: 84px;
-  height: 84px;
+  width: 112px;
+  height: 112px;
 }
 
 .podium-emblem-stage.pos-2 {
-  width: 72px;
-  height: 72px;
+  width: 94px;
+  height: 94px;
 }
 
 .podium-emblem-stage.pos-3 {
-  width: 68px;
-  height: 68px;
+  width: 90px;
+  height: 90px;
+}
+
+.podium-laurel-svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -48%);
+  width: 175%;
+  height: 120%;
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .podium-wheel-bg {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: 1;
-  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.18));
-  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.22));
+  transition: transform 0.25s ease;
+}
+
+.podium-card:hover .podium-wheel-bg {
+  transform: scale(1.04);
+}
+
+.podium-trophy-badge {
+  position: absolute;
+  right: -4px;
+  bottom: 4px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #FFFFFF, #F1F5F9);
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.24);
+}
+
+.podium-trophy-badge.pos-1 {
+  width: 38px;
+  height: 38px;
+  border: 2px solid #F59E0B;
+}
+
+.podium-trophy-badge.pos-2 {
+  border: 2px solid #94A3B8;
+}
+
+.podium-trophy-badge.pos-3 {
+  border: 2px solid #C26D2D;
 }
 
 .podium-trophy-front {
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  z-index: 2;
-  width: 34%;
-  height: 34%;
-  background: #FFFFFF;
-  border-radius: 50%;
-  padding: 2px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  width: 100%;
+  height: 100%;
 }
 
-.podium-medal {
+/* FAIXA METÁLICA SOBREPOSTA AO VOLANTE E ULTRAPASSANDO AS BORDAS LATERAIS */
+.podium-ribbon-wrap {
+  position: relative;
+  z-index: 5;
+  width: calc(100% + 16px);
+  margin-left: -8px;
+  margin-right: -8px;
+  margin-bottom: -11px;
+  display: flex;
+  justify-content: center;
+}
+
+.podium-ribbon {
+  position: relative;
+  width: 100%;
+  padding: 5px 12px;
+  border-radius: 6px;
   font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 10px;
-  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.medal-tag-1 {
-  background: #FEF3C7;
-  color: #B45309;
-  border: 1px solid #FCD34D;
+.podium-step-1 .podium-ribbon {
+  font-size: 11px;
+  padding: 6px 14px;
 }
 
-.medal-tag-2 {
-  background: #F1F5F9;
-  color: #475569;
-  border: 1px solid #CBD5E1;
+.podium-ribbon::before,
+.podium-ribbon::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  width: 8px;
+  height: 5px;
+  z-index: -1;
 }
 
-.medal-tag-3 {
-  background: #FFEDD5;
-  color: #9A3412;
+.podium-ribbon::before {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.podium-ribbon::after {
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* CORES METÁLICAS DAS FAIXAS (OURO / PRATA / BRONZE) */
+.ribbon-tag-1 {
+  background: linear-gradient(90deg, #D97706 0%, #FBBF24 50%, #D97706 100%);
+  color: #451A03;
+  border: 1px solid #FDE68A;
+}
+.ribbon-tag-1::before,
+.ribbon-tag-1::after {
+  background: #92400E;
+}
+
+.ribbon-tag-2 {
+  background: linear-gradient(90deg, #94A3B8 0%, #E2E8F0 50%, #94A3B8 100%);
+  color: #1E293B;
+  border: 1px solid #F8FAFC;
+}
+.ribbon-tag-2::before,
+.ribbon-tag-2::after {
+  background: #475569;
+}
+
+.ribbon-tag-3 {
+  background: linear-gradient(90deg, #9A3412 0%, #D97706 50%, #9A3412 100%);
+  color: #FFFBEB;
   border: 1px solid #FDBA74;
+}
+.ribbon-tag-3::before,
+.ribbon-tag-3::after {
+  background: #7C2D12;
+}
+
+/* CORPO DO CARD CLARO COM DADOS DO MOTORISTA */
+.podium-body-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  padding: 20px 12px 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.podium-step-1 .podium-body-panel {
+  border-color: #FCD34D;
+  background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 48%);
+  padding-top: 22px;
+}
+
+.podium-step-2 .podium-body-panel {
+  border-color: #CBD5E1;
+  background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 45%);
+}
+
+.podium-step-3 .podium-body-panel {
+  border-color: #FED7AA;
+  background: linear-gradient(180deg, #FFFBF5 0%, #FFFFFF 45%);
 }
 
 .podium-nota-wrap {
@@ -408,22 +522,24 @@
   font-size: 9.5px;
   font-weight: 700;
   color: var(--text-light);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
 }
 
 .podium-nota {
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 800;
   color: var(--success);
-  line-height: 1.1;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
 }
 
 .podium-step-1 .podium-nota {
-  font-size: 29px;
+  font-size: 31px;
 }
 
 .podium-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--text-main);
   margin-bottom: 3px;
@@ -431,14 +547,14 @@
 }
 
 .podium-step-1 .podium-name {
-  font-size: 14.5px;
+  font-size: 14px;
 }
 
 .podium-sub-kmm {
   font-size: 10.5px;
   font-weight: 600;
   color: var(--text-light);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .podium-stats-pills {
@@ -446,7 +562,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 5px;
-  margin-bottom: 14px;
 }
 
 .podium-stats-pills span {
@@ -454,40 +569,75 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 2px 7px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
+/* PILASTRA METÁLICA 3D ESCALONADA (BASE DO PÓDIO) */
 .podium-pedestal {
-  margin-top: auto;
-  margin-left: -14px;
-  margin-right: -14px;
-  width: calc(100% + 28px);
+  position: relative;
+  z-index: 3;
+  width: calc(100% + 12px);
+  margin-left: -6px;
+  margin-right: -6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pedestal-cap {
+  width: 100%;
+  height: 8px;
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.14);
+}
+
+.pedestal-column {
+  width: 93%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 13px;
+  font-weight: 900;
   letter-spacing: 0.5px;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
 }
 
-.pedestal-1 {
-  height: 32px;
-  background: linear-gradient(90deg, #F59E0B, #D97706);
+/* 1º LUGAR — PILASTRA OURO MAIS ALTA */
+.pedestal-1 .pedestal-cap {
+  background: linear-gradient(90deg, #D97706, #FDE68A, #D97706);
+}
+.pedestal-1 .pedestal-column {
+  height: 54px;
+  background: linear-gradient(180deg, #F59E0B 0%, #D97706 65%, #B45309 100%);
   color: #FFFFFF;
+  font-size: 21px;
+  text-shadow: 0 2px 4px rgba(120, 53, 15, 0.45);
 }
 
-.pedestal-2 {
-  height: 24px;
-  background: linear-gradient(90deg, #94A3B8, #64748B);
+/* 2º LUGAR — PILASTRA PRATA INTERMEDIÁRIA */
+.pedestal-2 .pedestal-cap {
+  background: linear-gradient(90deg, #64748B, #E2E8F0, #64748B);
+}
+.pedestal-2 .pedestal-column {
+  height: 40px;
+  background: linear-gradient(180deg, #94A3B8 0%, #64748B 65%, #475569 100%);
   color: #FFFFFF;
+  font-size: 17px;
+  text-shadow: 0 2px 4px rgba(15, 23, 42, 0.35);
 }
 
-.pedestal-3 {
-  height: 18px;
-  background: linear-gradient(90deg, #C26D2D, #9A3412);
+/* 3º LUGAR — PILASTRA BRONZE */
+.pedestal-3 .pedestal-cap {
+  background: linear-gradient(90deg, #9A3412, #FDBA74, #9A3412);
+}
+.pedestal-3 .pedestal-column {
+  height: 30px;
+  background: linear-gradient(180deg, #C26D2D 0%, #9A3412 65%, #7C2D12 100%);
   color: #FFFFFF;
-  font-size: 11.5px;
+  font-size: 15px;
+  text-shadow: 0 2px 4px rgba(67, 20, 7, 0.4);
 }
 
 /* TOOLTIPS / POPOVERS DISCRETOS NOS CABEÇALHOS DA TABELA */
@@ -758,12 +908,17 @@
   .podium-grid {
     grid-template-columns: 1fr;
     align-items: stretch;
-  }
-  .podium-step-1, .podium-step-2, .podium-step-3 {
-    min-height: auto;
+    gap: 54px;
+    padding-top: 44px;
   }
   .podium-step-1 {
     order: -1;
+  }
+  .podium-ribbon-wrap,
+  .podium-pedestal {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
   }
   .kpi-secondary-row {
     grid-template-columns: 1fr;
