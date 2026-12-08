@@ -9,9 +9,47 @@ let filtroFaixaNotaAtivo = 'TODOS';
 let registrosAuditoriaExportacao = [];
 let mapaMetaVeiculosRanking = new Map();
 
+// Estado em memória para evitar chamadas repetidas ao Worker ao trocar Filial ou Isentar Parado
+let dadosBrutosRankingCache = {
+  chaveRecorteServer: '',
+  brutoRanking: [],
+  veiculosFrota: [],
+  perfisBase: null
+};
+
+function obterChaveRecorteServerAtual() {
+  const inicio = document.getElementById('filtroInicio')?.value || '';
+  const fim = document.getElementById('filtroFim')?.value || '';
+  const porte = document.getElementById('filtroPorte')?.value || '';
+  const placa = document.getElementById('filtroPlaca')?.value || '';
+  const simularAtual = document.getElementById('filtroModoRegra')?.value || '0';
+  return `${inicio}|${fim}|${porte}|${placa}|${simularAtual}`;
+}
+
 function inicializarRanking() {
   document.getElementById('btnAtualizarRanking').addEventListener('click', () => {
-    carregarRanking(true);
+    const chaveAtual = obterChaveRecorteServerAtual();
+    if (
+      dadosBrutosRankingCache.chaveRecorteServer === chaveAtual &&
+      dadosBrutosRankingCache.brutoRanking.length > 0
+    ) {
+      reprocessarRankingEmMemoria();
+    } else {
+      carregarRanking(false);
+    }
+  });
+
+  // Troca de Filial ou Isentar Parado recalcula 100% em memória (0 leituras no D1)
+  document.getElementById('filtroFilial')?.addEventListener('change', () => {
+    if (dadosBrutosRankingCache.brutoRanking.length > 0) {
+      reprocessarRankingEmMemoria();
+    }
+  });
+
+  document.getElementById('chkIgnorarParado')?.addEventListener('change', () => {
+    if (dadosBrutosRankingCache.brutoRanking.length > 0) {
+      reprocessarRankingEmMemoria();
+    }
   });
 
   document.getElementById('btnLimparFiltros').addEventListener('click', () => {
@@ -33,7 +71,16 @@ function inicializarRanking() {
     document.querySelectorAll('#tierFilterBar .tier-pill').forEach((b) => {
       b.classList.toggle('active', b.dataset.tier === 'TODOS');
     });
-    carregarRanking(false);
+
+    const chaveAtual = obterChaveRecorteServerAtual();
+    if (
+      dadosBrutosRankingCache.chaveRecorteServer === chaveAtual &&
+      dadosBrutosRankingCache.brutoRanking.length > 0
+    ) {
+      reprocessarRankingEmMemoria();
+    } else {
+      carregarRanking(false);
+    }
   });
 
   document.getElementById('buscaMotoristaTabela').addEventListener('input', () => {
@@ -257,6 +304,146 @@ function renderizarResumoOperacaoLimpo(dados) {
   `;
 }
 
+function reprocessarRankingEmMemoria() {
+  const filial = document.getElementById('filtroFilial')?.value || '';
+  const porte = document.getElementById('filtroPorte')?.value || '';
+  const placa = document.getElementById('filtroPlaca')?.value || '';
+  const ignorarParadoBool = Boolean(document.getElementById('chkIgnorarParado')?.checked);
+
+  const brutoRanking = dadosBrutosRankingCache.brutoRanking || [];
+  const veiculosFrota = dadosBrutosRankingCache.veiculosFrota || [];
+  const perfisBase = dadosBrutosRankingCache.perfisBase || {
+    DISTRIBUICAO: regraAtualRanking,
+    TRANSFERENCIA: regraAtualRanking
+  };
+
+  regrasPerfisRanking = perfisBase;
+  const regraDist = perfisBase.DISTRIBUICAO;
+  const regraTransf = perfisBase.TRANSFERENCIA;
+  regraAtualRanking = regraDist;
+
+  atualizarTooltipsRegra(perfisBase);
+
+  const registroSemMotorista = brutoRanking.find((m) => Number(m.id_motorista) === 0) || null;
+  const identificadosRecalculados = brutoRanking
+    .filter((m) => {
+      if (Number(m.id_motorista) <= 0) return false;
+      if (filial && String(m.filial_kmm || '').trim().toUpperCase() !== filial.trim().toUpperCase()) {
+        return false;
+      }
+      return true;
+    })
+    .map((item) => {
+      const perfilChave = identificarPerfilOperacaoMotorista(item, placa, mapaMetaVeiculosRanking);
+      const regraPerfil = perfisBase[perfilChave] || regraDist;
+      const recalc = recalcularAvaliacaoPorPerfil(
+        item.indicadores,
+        item.eventos_risco,
+        item.km_rodado,
+        regraPerfil,
+        ignorarParadoBool
+      );
+      return {
+        ...item,
+        perfil_operacao: perfilChave,
+        perfil_operacao_label: perfilChave === 'TRANSFERENCIA' ? 'Transferência' : 'Distribuição',
+        indicadores: recalc.indicadores,
+        pontuacao: recalc.pontuacao,
+        regra_aplicada: recalc.regra_aplicada
+      };
+    });
+
+  // Ordena ranking geral unificado: Elegíveis primeiro (maior nota -> maior KM), depois não-elegíveis
+  identificadosRecalculados.sort((a, b) => {
+    const elegA = a.pontuacao?.elegivel_premiacao ? 1 : 0;
+    const elegB = b.pontuacao?.elegivel_premiacao ? 1 : 0;
+    if (elegB !== elegA) return elegB - elegA;
+    const diffNota = Number(b.pontuacao?.nota_final || 0) - Number(a.pontuacao?.nota_final || 0);
+    if (Math.abs(diffNota) > 0.001) return diffNota;
+    return Number(b.km_rodado || 0) - Number(a.km_rodado || 0);
+  });
+
+  listaMotoristasIdentificados = identificadosRecalculados.map((item, idx) => ({
+    ...item,
+    posicao: idx + 1
+  }));
+
+  atualizarDatalistMotoristas(listaMotoristasIdentificados);
+  atualizarContadoresFaixasNota(listaMotoristasIdentificados);
+
+  const veiculosFrotaFiltrados = veiculosFrota.filter((v) => {
+    if (placa && String(v.placa || '').toUpperCase() !== placa.toUpperCase() && String(v.placa_kmm || '').toUpperCase() !== placa.toUpperCase()) {
+      return false;
+    }
+    if (filial) {
+      const filialAloc = String(v.filial_veiculo_kmm || '').trim();
+      if (filialAloc.toUpperCase() !== filial.trim().toUpperCase()) return false;
+    }
+    if (porte) {
+      const porteV = String(v.porte_veiculo || '').trim();
+      if (porteV.toUpperCase() !== porte.trim().toUpperCase()) return false;
+    }
+    return true;
+  });
+
+  const kmSemMotFrota = veiculosFrotaFiltrados.reduce((acc, v) => acc + Number(v.km_sem_motorista || 0), 0);
+  const placasSemMotFrota = veiculosFrotaFiltrados.filter((v) => Number(v.km_sem_motorista || 0) > 0);
+
+  const kmIdentificado = listaMotoristasIdentificados.reduce((acc, m) => acc + Number(m.km_rodado || 0), 0);
+  const kmSemMot = veiculosFrota.length > 0
+    ? kmSemMotFrota
+    : (registroSemMotorista ? Number(registroSemMotorista.km_rodado || 0) : 0);
+  const kmTotalAuditado = kmIdentificado + kmSemMot;
+  const pctRastreado = kmTotalAuditado > 0 ? (kmIdentificado / kmTotalAuditado) * 100 : 100;
+
+  const elegiveis = listaMotoristasIdentificados.filter((m) => m.pontuacao?.atingiu_km_minimo);
+  const mediaNotaElegiveis =
+    elegiveis.length > 0
+      ? elegiveis.reduce((acc, m) => acc + Number(m.pontuacao.nota_final || 0), 0) / elegiveis.length
+      : 0;
+
+  const qtdPlacasSemMot = veiculosFrota.length > 0
+    ? placasSemMotFrota.length
+    : (registroSemMotorista?.placas_utilizadas?.length || 0);
+
+  const kmMinDist = Number(regraDist?.distancia_minima_km || 500);
+  const kmMinTransf = Number(regraTransf?.distancia_minima_km || kmMinDist);
+  const distMinimaLabel =
+    kmMinDist === kmMinTransf
+      ? `≥ ${fmtInt(kmMinDist)} km`
+      : `Dist. ≥ ${fmtInt(kmMinDist)} | Transf. ≥ ${fmtInt(kmMinTransf)} km`;
+
+  renderizarResumoOperacaoLimpo({
+    kmIdentificado,
+    kmSemMot,
+    pctRastreado,
+    mediaNotaElegiveis,
+    notaMinima: Number(regraDist.nota_minima || 50),
+    nomeRegra: perfisBase.nome_regra_limpo || '--',
+    totalMot: listaMotoristasIdentificados.length,
+    totalElegiveis: elegiveis.length,
+    distMinimaKm: kmMinDist,
+    distMinimaLabel,
+    qtdPlacasSemMot,
+    filialSelecionada: filial,
+    porteSelecionado: porte
+  });
+
+  const badgeRegra = document.getElementById('badgeRegraRanking');
+  if (badgeRegra) {
+    badgeRegra.style.display = 'none';
+  }
+
+  renderizarPodio(listaMotoristasIdentificados);
+  renderizarTabelaRanking(listaMotoristasIdentificados);
+  renderizarBlocoAuditoriaSemMotorista(
+    registroSemMotorista,
+    kmTotalAuditado,
+    veiculosFrotaFiltrados,
+    filial
+  );
+}
+
 async function carregarRanking(forcarAtualizacao = false) {
   const tbody = document.getElementById('tbodyRanking');
   tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Calculando indicadores e notas...</td></tr>';
@@ -264,20 +451,20 @@ async function carregarRanking(forcarAtualizacao = false) {
   try {
     const inicio = document.getElementById('filtroInicio').value;
     const fim = document.getElementById('filtroFim').value;
-    const filial = document.getElementById('filtroFilial')?.value || '';
     const porte = document.getElementById('filtroPorte')?.value || '';
     const placa = document.getElementById('filtroPlaca').value;
     const simularAtual = document.getElementById('filtroModoRegra').value;
     const ignorarParadoBool = document.getElementById('chkIgnorarParado').checked;
     const ignorarParado = ignorarParadoBool ? '1' : '0';
 
+    // Busca o recorte completo do período/placa/porte sem filtrar filial no servidor,
+    // permitindo alternar Filial e Isentar Parado instantaneamente em memória
     const [data, frotaResp, regrasGlobais] = await Promise.all([
       apiGet(
         {
           acao: 'ranking',
           inicio,
           fim,
-          filial,
           porte,
           placa,
           simular_atual: simularAtual,
@@ -316,126 +503,15 @@ async function carregarRanking(forcarAtualizacao = false) {
       simularAtual === '1' && regrasGlobais
         ? regrasGlobais
         : extrairRegrasPorPerfil(data.regra_aplicada || {});
-    regrasPerfisRanking = perfisBase;
 
-    const regraDist = perfisBase.DISTRIBUICAO;
-    const regraTransf = perfisBase.TRANSFERENCIA;
-    regraAtualRanking = regraDist;
+    dadosBrutosRankingCache = {
+      chaveRecorteServer: obterChaveRecorteServerAtual(),
+      brutoRanking,
+      veiculosFrota,
+      perfisBase
+    };
 
-    atualizarTooltipsRegra(perfisBase);
-
-    const registroSemMotorista = brutoRanking.find((m) => Number(m.id_motorista) === 0) || null;
-    const identificadosRecalculados = brutoRanking
-      .filter((m) => Number(m.id_motorista) > 0)
-      .map((item) => {
-        const perfilChave = identificarPerfilOperacaoMotorista(item, placa, mapaMetaVeiculosRanking);
-        const regraPerfil = perfisBase[perfilChave] || regraDist;
-        const recalc = recalcularAvaliacaoPorPerfil(
-          item.indicadores,
-          item.eventos_risco,
-          item.km_rodado,
-          regraPerfil,
-          ignorarParadoBool
-        );
-        return {
-          ...item,
-          perfil_operacao: perfilChave,
-          perfil_operacao_label: perfilChave === 'TRANSFERENCIA' ? 'Transferência' : 'Distribuição',
-          indicadores: recalc.indicadores,
-          pontuacao: recalc.pontuacao,
-          regra_aplicada: recalc.regra_aplicada
-        };
-      });
-
-    // Ordena ranking geral unificado: Elegíveis primeiro (maior nota -> maior KM), depois não-elegíveis
-    identificadosRecalculados.sort((a, b) => {
-      const elegA = a.pontuacao?.elegivel_premiacao ? 1 : 0;
-      const elegB = b.pontuacao?.elegivel_premiacao ? 1 : 0;
-      if (elegB !== elegA) return elegB - elegA;
-      const diffNota = Number(b.pontuacao?.nota_final || 0) - Number(a.pontuacao?.nota_final || 0);
-      if (Math.abs(diffNota) > 0.001) return diffNota;
-      return Number(b.km_rodado || 0) - Number(a.km_rodado || 0);
-    });
-
-    listaMotoristasIdentificados = identificadosRecalculados.map((item, idx) => ({
-      ...item,
-      posicao: idx + 1
-    }));
-
-    atualizarDatalistMotoristas(listaMotoristasIdentificados);
-    atualizarContadoresFaixasNota(listaMotoristasIdentificados);
-
-    const veiculosFrotaFiltrados = veiculosFrota.filter((v) => {
-      if (placa && String(v.placa || '').toUpperCase() !== placa.toUpperCase() && String(v.placa_kmm || '').toUpperCase() !== placa.toUpperCase()) {
-        return false;
-      }
-      if (filial) {
-        const filialAloc = String(v.filial_veiculo_kmm || '').trim();
-        if (filialAloc.toUpperCase() !== filial.trim().toUpperCase()) return false;
-      }
-      if (porte) {
-        const porteV = String(v.porte_veiculo || '').trim();
-        if (porteV.toUpperCase() !== porte.trim().toUpperCase()) return false;
-      }
-      return true;
-    });
-
-    const kmSemMotFrota = veiculosFrotaFiltrados.reduce((acc, v) => acc + Number(v.km_sem_motorista || 0), 0);
-    const placasSemMotFrota = veiculosFrotaFiltrados.filter((v) => Number(v.km_sem_motorista || 0) > 0);
-
-    const kmIdentificado = listaMotoristasIdentificados.reduce((acc, m) => acc + Number(m.km_rodado || 0), 0);
-    const kmSemMot = veiculosFrota.length > 0
-      ? kmSemMotFrota
-      : (registroSemMotorista ? Number(registroSemMotorista.km_rodado || 0) : 0);
-    const kmTotalAuditado = kmIdentificado + kmSemMot;
-    const pctRastreado = kmTotalAuditado > 0 ? (kmIdentificado / kmTotalAuditado) * 100 : 100;
-
-    const elegiveis = listaMotoristasIdentificados.filter((m) => m.pontuacao?.atingiu_km_minimo);
-    const mediaNotaElegiveis =
-      elegiveis.length > 0
-        ? elegiveis.reduce((acc, m) => acc + Number(m.pontuacao.nota_final || 0), 0) / elegiveis.length
-        : 0;
-
-    const qtdPlacasSemMot = veiculosFrota.length > 0
-      ? placasSemMotFrota.length
-      : (registroSemMotorista?.placas_utilizadas?.length || 0);
-
-    const kmMinDist = Number(regraDist?.distancia_minima_km || 500);
-    const kmMinTransf = Number(regraTransf?.distancia_minima_km || kmMinDist);
-    const distMinimaLabel =
-      kmMinDist === kmMinTransf
-        ? `≥ ${fmtInt(kmMinDist)} km`
-        : `Dist. ≥ ${fmtInt(kmMinDist)} | Transf. ≥ ${fmtInt(kmMinTransf)} km`;
-
-    renderizarResumoOperacaoLimpo({
-      kmIdentificado,
-      kmSemMot,
-      pctRastreado,
-      mediaNotaElegiveis,
-      notaMinima: Number(regraDist.nota_minima || 50),
-      nomeRegra: perfisBase.nome_regra_limpo || '--',
-      totalMot: listaMotoristasIdentificados.length,
-      totalElegiveis: elegiveis.length,
-      distMinimaKm: kmMinDist,
-      distMinimaLabel,
-      qtdPlacasSemMot,
-      filialSelecionada: filial,
-      porteSelecionado: porte
-    });
-
-    const badgeRegra = document.getElementById('badgeRegraRanking');
-    if (badgeRegra) {
-      badgeRegra.style.display = 'none';
-    }
-
-    renderizarPodio(listaMotoristasIdentificados);
-    renderizarTabelaRanking(listaMotoristasIdentificados);
-    renderizarBlocoAuditoriaSemMotorista(
-      registroSemMotorista,
-      kmTotalAuditado,
-      veiculosFrotaFiltrados,
-      filial
-    );
+    reprocessarRankingEmMemoria();
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="12" class="empty-cell">Erro ao carregar ranking: ${err.message}</td></tr>`;
   }
