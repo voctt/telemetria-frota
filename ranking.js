@@ -567,6 +567,36 @@ function renderizarConteudoModalMetodologia(regra, perfis = null) {
   `;
 }
 
+function obterSvgRamosLouro(corPrimaria, corSecundaria) {
+  return `
+    <svg class="podium-laurel-svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+      <g stroke="${corPrimaria}" stroke-width="2" stroke-linecap="round">
+        <path d="M58 98 C34 82, 26 50, 44 22" />
+        <path d="M162 98 C186 82, 194 50, 176 22" />
+      </g>
+      <g fill="${corPrimaria}">
+        <ellipse cx="44" cy="87" rx="8" ry="3.6" transform="rotate(-35 44 87)"/>
+        <ellipse cx="35" cy="72" rx="8.5" ry="3.8" transform="rotate(-22 35 72)"/>
+        <ellipse cx="31" cy="55" rx="8.5" ry="3.8" transform="rotate(-5 31 55)"/>
+        <ellipse cx="34" cy="38" rx="8" ry="3.6" transform="rotate(16 34 38)"/>
+        <ellipse cx="42" cy="23" rx="7" ry="3.2" transform="rotate(34 42 23)"/>
+        <ellipse cx="53" cy="77" rx="7.5" ry="3.4" transform="rotate(-58 53 77)" fill="${corSecundaria}"/>
+        <ellipse cx="46" cy="61" rx="7.5" ry="3.4" transform="rotate(-42 46 61)" fill="${corSecundaria}"/>
+        <ellipse cx="44" cy="45" rx="7" ry="3.2" transform="rotate(-22 44 45)" fill="${corSecundaria}"/>
+
+        <ellipse cx="176" cy="87" rx="8" ry="3.6" transform="rotate(35 176 87)"/>
+        <ellipse cx="185" cy="72" rx="8.5" ry="3.8" transform="rotate(22 185 72)"/>
+        <ellipse cx="189" cy="55" rx="8.5" ry="3.8" transform="rotate(5 189 55)"/>
+        <ellipse cx="186" cy="38" rx="8" ry="3.6" transform="rotate(-16 186 38)"/>
+        <ellipse cx="178" cy="23" rx="7" ry="3.2" transform="rotate(-34 178 23)"/>
+        <ellipse cx="167" cy="77" rx="7.5" ry="3.4" transform="rotate(58 167 77)" fill="${corSecundaria}"/>
+        <ellipse cx="174" cy="61" rx="7.5" ry="3.4" transform="rotate(42 174 61)" fill="${corSecundaria}"/>
+        <ellipse cx="176" cy="45" rx="7" ry="3.2" transform="rotate(22 176 45)" fill="${corSecundaria}"/>
+      </g>
+    </svg>
+  `;
+}
+
 function obterSvgTrofeuMedalha(posicao) {
   const configs = {
     1: {
@@ -575,6 +605,8 @@ function obterSvgTrofeuMedalha(posicao) {
       cupFill: '#F59E0B',
       cupStroke: '#78350F',
       baseFill: '#451A03',
+      laurelMain: '#D97706',
+      laurelSub: '#F59E0B',
       num: '1º'
     },
     2: {
@@ -583,6 +615,8 @@ function obterSvgTrofeuMedalha(posicao) {
       cupFill: '#CBD5E1',
       cupStroke: '#1E293B',
       baseFill: '#0F172A',
+      laurelMain: '#64748B',
+      laurelSub: '#94A3B8',
       num: '2º'
     },
     3: {
@@ -591,6 +625,8 @@ function obterSvgTrofeuMedalha(posicao) {
       cupFill: '#C26D2D',
       cupStroke: '#431407',
       baseFill: '#290C03',
+      laurelMain: '#9A3412',
+      laurelSub: '#C26D2D',
       num: '3º'
     }
   };
@@ -599,15 +635,18 @@ function obterSvgTrofeuMedalha(posicao) {
 
   return `
     <div class="podium-emblem-stage pos-${posicao}" title="${c.titulo}">
+      ${obterSvgRamosLouro(c.laurelMain, c.laurelSub)}
       <img src="${encodeURI(c.wheelSrc)}" alt="${c.titulo}" class="podium-wheel-bg" onerror="this.style.display='none'" />
-      <svg class="podium-trophy-front" viewBox="0 0 48 48" fill="none">
-        <path d="M12 8H36V20C36 26.6274 30.6274 32 24 32C17.3726 32 12 26.6274 12 20V8Z" fill="${c.cupFill}" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M12 11.5H6.5C6.5 17.5 9 21 12.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M36 11.5H41.5C41.5 17.5 39 21 35.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
-        <rect x="21" y="32" width="6" height="8" fill="${c.cupStroke}"/>
-        <path d="M14 40H34L36.5 45H11.5L14 40Z" fill="${c.baseFill}"/>
-        <text x="24" y="23.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="Inter, sans-serif">${c.num}</text>
-      </svg>
+      <div class="podium-trophy-badge pos-${posicao}">
+        <svg class="podium-trophy-front" viewBox="0 0 48 48" fill="none">
+          <path d="M12 8H36V20C36 26.6274 30.6274 32 24 32C17.3726 32 12 26.6274 12 20V8Z" fill="${c.cupFill}" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M12 11.5H6.5C6.5 17.5 9 21 12.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M36 11.5H41.5C41.5 17.5 39 21 35.5 22" stroke="${c.cupStroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <rect x="21" y="32" width="6" height="8" fill="${c.cupStroke}"/>
+          <path d="M14 40H34L36.5 45H11.5L14 40Z" fill="${c.baseFill}"/>
+          <text x="24" y="23.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="Inter, sans-serif">${c.num}</text>
+        </svg>
+      </div>
     </div>
   `;
 }
@@ -630,9 +669,9 @@ function renderizarPodio(lista) {
   if (splitGrid) splitGrid.classList.remove('no-podium');
 
   const ordemOlimpica = [];
-  if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: 'Volante de Prata' });
-  if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: 'Volante de Ouro' });
-  if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: 'Volante de Bronze' });
+  if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: 'VOLANTE DE PRATA' });
+  if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: 'VOLANTE DE OURO' });
+  if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: 'VOLANTE DE BRONZE' });
 
   grid.innerHTML = ordemOlimpica
     .map(({ motorista: m, pos, label }) => {
@@ -641,30 +680,40 @@ function renderizarPodio(lista) {
       const subLinha = [metaKmm, tagPerfil].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
       return `
-        <div class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
-          <div class="podium-medal-row">
+        <article class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
+          <div class="podium-top-crown">
             ${obterSvgTrofeuMedalha(pos)}
-            <span class="podium-medal medal-tag-${pos}">${label}</span>
           </div>
 
-          <div class="podium-nota-wrap">
-            <span class="podium-nota-label">NOTA FINAL</span>
-            <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
+          <div class="podium-ribbon-wrap ribbon-pos-${pos}">
+            <div class="podium-ribbon ribbon-tag-${pos}">
+              <span>${label}</span>
+            </div>
           </div>
 
-          <div class="podium-name">${m.nome_motorista}</div>
-          ${subLinha ? `<div class="podium-sub-kmm">${subLinha}</div>` : ''}
+          <div class="podium-body-panel">
+            <div class="podium-nota-wrap">
+              <span class="podium-nota-label">NOTA FINAL</span>
+              <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
+            </div>
 
-          <div class="podium-stats-pills">
-            <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
-            <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
-            <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
+            <div class="podium-name">${m.nome_motorista}</div>
+            ${subLinha ? `<div class="podium-sub-kmm">${subLinha}</div>` : ''}
+
+            <div class="podium-stats-pills">
+              <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
+              <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
+              <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
+            </div>
           </div>
 
           <div class="podium-pedestal pedestal-${pos}">
-            <span>${pos}º</span>
+            <div class="pedestal-cap"></div>
+            <div class="pedestal-column">
+              <span>${pos}º</span>
+            </div>
           </div>
-        </div>
+        </article>
       `;
     })
     .join('');
