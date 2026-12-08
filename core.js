@@ -3,7 +3,7 @@
 // ============================================================================
 
 const API_BASE = 'https://api-telemetria-sascar.klapowsko.workers.dev';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de cache na sessão para navegação instantânea
+const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutos de cache na sessão para navegação instantânea e economia de cota D1
 const MARCADOR_REGRA_TRANSF = '||TRANSF:';
 
 let aplicacaoInicializada = false;
