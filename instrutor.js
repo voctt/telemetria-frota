@@ -369,7 +369,9 @@ function gerarBoletimInstrutorPersonalizado(data, ignorarParado = true, posicaoR
   }
 
   // 7. Lembrete de Cinto
-  const qtdCinto = listaEventos.filter((e) => Number(e.id_evento) === 211).length;
+  const qtdCinto = listaEventos
+    .filter((e) => Number(e.id_evento) === 211)
+    .reduce((acc, e) => acc + Number(e.quantidade || 1), 0);
   if (qtdCinto > 0) {
     cardsSemaforo.push({
       nivel: 'amarelo',
@@ -414,9 +416,14 @@ function agruparEventosParaResumoRaioX(eventosLista = []) {
     }
 
     const item = mapa.get(chave);
-    item.quantidade += 1;
+    item.quantidade += Number(e.quantidade || 1);
     item.duracao_total_seg += Number(e.tempo_duracao_seg || 0);
     if (e.placa) item.placas.add(e.placa);
+    if (Array.isArray(e.placas)) {
+      e.placas.forEach((p) => {
+        if (p) item.placas.add(p);
+      });
+    }
 
     const velMax = Number(e.velocidade_maxima || 0);
     const velRef = Number(e.velocidade_referencia || 0);
