@@ -450,7 +450,9 @@ function renderizarRaioX(data, placaFiltro = '', posicaoRanking = null, ignorarP
   ];
 
   const totalEventosCriticos = itensEventos.reduce((acc, item) => acc + item.qtd, 0);
-  const qtdCinto = listaEvBruta.filter((e) => Number(e.id_evento) === 211).length;
+  const qtdCinto = listaEvBruta
+    .filter((e) => Number(e.id_evento) === 211)
+    .reduce((acc, e) => acc + Number(e.quantidade || 1), 0);
 
   const eventosEl = document.getElementById('rxEventosResumo');
   const colEventosEl = eventosEl?.closest('.card-inner');
