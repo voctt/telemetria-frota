@@ -307,14 +307,15 @@
   left: 36.2%;
   width: 27.6%;
   height: 8.6%;
+  padding: 0 2px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Inter', monospace;
-  font-size: 10.5px;
+  font-size: 8.8px;
   font-weight: 800;
   color: #0F172A;
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -1289,7 +1290,8 @@
   }
 
   .rx-png-gauge-odo {
-    font-size: 8.5px;
+    font-size: 7.2px;
+    letter-spacing: 0;
   }
 
   .rx-donut-body {
