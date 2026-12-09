@@ -306,6 +306,7 @@ function renderizarResumoOperacaoLimpo(dados) {
 
 function reprocessarRankingEmMemoria() {
   const filial = document.getElementById('filtroFilial')?.value || '';
+  const filialCanonicaAlvo = normalizarFilialCanonica(filial);
   const porte = document.getElementById('filtroPorte')?.value || '';
   const placa = document.getElementById('filtroPlaca')?.value || '';
   const ignorarParadoBool = Boolean(document.getElementById('chkIgnorarParado')?.checked);
@@ -328,7 +329,7 @@ function reprocessarRankingEmMemoria() {
   const identificadosRecalculados = brutoRanking
     .filter((m) => {
       if (Number(m.id_motorista) <= 0) return false;
-      if (filial && String(m.filial_kmm || '').trim().toUpperCase() !== filial.trim().toUpperCase()) {
+      if (filialCanonicaAlvo && normalizarFilialCanonica(m.filial_kmm) !== filialCanonicaAlvo) {
         return false;
       }
       return true;
@@ -375,9 +376,8 @@ function reprocessarRankingEmMemoria() {
     if (placa && String(v.placa || '').toUpperCase() !== placa.toUpperCase() && String(v.placa_kmm || '').toUpperCase() !== placa.toUpperCase()) {
       return false;
     }
-    if (filial) {
-      const filialAloc = String(v.filial_veiculo_kmm || '').trim();
-      if (filialAloc.toUpperCase() !== filial.trim().toUpperCase()) return false;
+    if (filialCanonicaAlvo) {
+      if (normalizarFilialCanonica(v.filial_veiculo_kmm) !== filialCanonicaAlvo) return false;
     }
     if (porte) {
       const porteV = String(v.porte_veiculo || '').trim();
@@ -425,7 +425,7 @@ function reprocessarRankingEmMemoria() {
     distMinimaKm: kmMinDist,
     distMinimaLabel,
     qtdPlacasSemMot,
-    filialSelecionada: filial,
+    filialSelecionada: filialCanonicaAlvo,
     porteSelecionado: porte
   });
 
@@ -440,7 +440,7 @@ function reprocessarRankingEmMemoria() {
     registroSemMotorista,
     kmTotalAuditado,
     veiculosFrotaFiltrados,
-    filial
+    filialCanonicaAlvo
   );
 }
 
