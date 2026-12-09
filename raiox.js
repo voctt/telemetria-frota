@@ -9,7 +9,7 @@ function inicializarRaioX() {
   document.getElementById('btnConsultarRaioX').addEventListener('click', () => {
     ultimaPosicaoRaioX = null;
     ultimaMatriculaRaioX = '';
-    consultarRaioX(true);
+    consultarRaioX(false);
   });
   document.getElementById('btnImprimirPdf').addEventListener('click', () => {
     window.print();
@@ -86,10 +86,9 @@ async function buscarPosicaoNoRanking(idMotorista, matriculaKmm, inicio, fim, ig
         {
           acao: 'ranking',
           inicio,
-          fim,
-          ignorar_parado: ignorarParado
+          fim
         },
-        false,
+        true,
         false
       ),
       carregarRegrasPorPerfilGlobais(false).catch(() => null)
@@ -166,8 +165,7 @@ async function consultarRaioX(forcarAtualizacao = false) {
           matricula: matriculaDropdown || undefined,
           placa: placa || undefined,
           inicio,
-          fim,
-          ignorar_parado: ignorarParado
+          fim
         },
         true,
         forcarAtualizacao
