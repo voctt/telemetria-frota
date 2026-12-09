@@ -6,6 +6,18 @@ const API_BASE = 'https://api-telemetria-sascar.klapowsko.workers.dev';
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutos de cache na sessão para navegação instantânea e economia de cota D1
 const MARCADOR_REGRA_TRANSF = '||TRANSF:';
 
+// Fonte Única da Verdade para equivalência entre bases de Frota KMM e Unidades RH KMM
+const MAPA_EQUIVALENCIA_FILIAIS_KMM = Object.freeze({
+  FORTALEZA: 'EUSEBIO',
+  GOIANIA: 'AP DE GOIÂNIA',
+  'AP DE GOIANIA': 'AP DE GOIÂNIA',
+  MATRIZ: 'COLOMBO',
+  'RIO DE JANEIRO': 'DUQUE DE CAXIAS',
+  'SIMOES FILHO': 'SIMÕES FILHO',
+  'RIBEIRAO PRETO': 'RIBEIRÃO PRETO',
+  JABOATAO: 'CONTAGEM'
+});
+
 let aplicacaoInicializada = false;
 let cacheRegrasPorPerfil = null;
 
@@ -41,10 +53,22 @@ function fmtInt(valor) {
   return Math.round(Number(valor || 0)).toLocaleString('pt-BR');
 }
 
+function normalizarFilialCanonica(filial) {
+  const limpa = String(filial || '')
+    .trim()
+    .replace(/^CARGOSOFT\s*-\s*/i, '')
+    .trim()
+    .toUpperCase();
+  if (!limpa || limpa === 'SEM FILIAL VINCULADA' || limpa === 'SEM FILIAL ALOCAÇÃO' || limpa === 'SEM FILIAL ALOCACAO') {
+    return '';
+  }
+  return MAPA_EQUIVALENCIA_FILIAIS_KMM[limpa] || limpa;
+}
+
 function formatarFilialCurta(filial) {
-  const limpa = String(filial || '').trim();
-  if (!limpa || limpa === 'SEM FILIAL VINCULADA') return 'Sem Filial';
-  return limpa.replace(/^CARGOSOFT\s*-\s*/i, '').trim();
+  const canonica = normalizarFilialCanonica(filial);
+  if (!canonica) return 'Sem Filial';
+  return canonica;
 }
 
 function formatarMetaMotoristaKmm(m) {
@@ -494,8 +518,16 @@ async function carregarBaseInicial() {
 
     const selFilial = document.getElementById('filtroFilial');
     if (selFilial) {
-      (filtrosData.filiais || []).forEach((filial) => {
-        selFilial.add(new Option(formatarFilialCurta(filial), filial));
+      const filiaisUnicas = Array.from(
+        new Set(
+          (filtrosData.filiais || [])
+            .map((f) => normalizarFilialCanonica(f))
+            .filter(Boolean)
+        )
+      ).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      filiaisUnicas.forEach((filialCanonica) => {
+        selFilial.add(new Option(filialCanonica, filialCanonica));
       });
     }
 
@@ -527,7 +559,7 @@ async function carregarBaseInicial() {
       const label = meta ? `${m.nome} (${meta})` : m.nome;
       const opt = new Option(label, m.id_motorista);
       if (m.matricula_kmm) opt.dataset.matricula = m.matricula_kmm;
-      if (m.filial_kmm) opt.dataset.filial = m.filial_kmm;
+      if (m.filial_kmm) opt.dataset.filial = normalizarFilialCanonica(m.filial_kmm);
       selRxMot.add(opt);
     });
   } catch (err) {
