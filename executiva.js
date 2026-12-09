@@ -435,7 +435,7 @@ function obterConjuntoPlacasMotoristasProprios() {
 
 function calcularIndicadoresVeiculoBruto(v, metaFxEcon, placasConduzidasPorClt) {
   const tempoMov = Number(v.tempo_movimento_seg || 0);
-  const tempoParadoLigado = Number(v.tempo_parado_ligado_seg || 0);
+  const tempoParadoLigado = Number(v.tempo_marcha_lenta_seg ?? v.tempo_parado_ligado_seg ?? 0);
   const tempoLigadoTotal = tempoMov + tempoParadoLigado;
 
   const fxVerdeBase = Number(v.tempo_faixa_verde_total_seg || 0);
