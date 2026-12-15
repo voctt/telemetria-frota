@@ -382,7 +382,7 @@
   width: 196px;
   height: 196px;
   object-fit: contain;
-  opacity: 0.15;
+  opacity: 0.05;
   filter: contrast(1.06) saturate(1.15) drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12));
   pointer-events: none;
   z-index: 1;
@@ -392,7 +392,7 @@
 .podium-step-1 .podium-bg-wheel {
   width: 236px;
   height: 236px;
-  opacity: 0.50;
+  opacity: 0.05;
 }
 
 .podium-step-3 .podium-bg-wheel {
@@ -402,7 +402,7 @@
 
 .podium-card:hover .podium-bg-wheel {
   transform: translate(-50%, -50%) scale(1.05);
-  opacity: 0.56;
+  opacity: 0.05;
 }
 
 /* CAMADA DE ESCRITOS COM HALO PROTETOR PARA LEITURA NÍTIDA SOBRE O VOLANTE */
