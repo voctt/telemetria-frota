@@ -278,14 +278,14 @@
 .kpi-pill-meter.danger .kpi-pill-bar > i { background: #DC2626; }
 
 /* ============================================================================
-   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE + PLACA METÁLICA + PEDESTAL REAL
+   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE + PLACA METÁLICA PNG + PEDESTAL PROPORCIONAL
    ============================================================================ */
 .podium-grid {
   display: grid;
-  grid-template-columns: 1fr 1.15fr 1fr;
+  grid-template-columns: 1fr 1.16fr 1fr;
   align-items: end;
-  gap: 18px;
-  padding: 8px 10px 0;
+  gap: 16px;
+  padding: 6px 8px 0;
   overflow: visible;
 }
 
@@ -296,6 +296,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
+  background: transparent;
   overflow: visible;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -304,14 +305,14 @@
   transform: translateY(-4px);
 }
 
-/* 1. COROA SUPERIOR: VOLANTE + RAMOS DE LOURO + TROFÉU SOBREPOSTO À BORDA SUPERIOR DA PLACA */
+/* 1. COROA SUPERIOR: VOLANTE + RAMOS DE LOURO + TROFÉU SOBREPOSTO À BORDA SUPERIOR */
 .podium-top-crown {
   position: relative;
   z-index: 4;
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: -16px;
+  margin-bottom: -18px;
   pointer-events: none;
 }
 
@@ -400,42 +401,43 @@
   height: 100%;
 }
 
-/* 2. PLACA METÁLICA HORIZONTAL (OURO, PRATA E BRONZE) */
+/* 2. PLACA METÁLICA PNG SOLTA NA TELA EM PROPORÇÃO NATURAL (4:3) */
 .podium-body-panel {
   position: relative;
   z-index: 3;
-  width: 90%;
-  border-radius: 8px;
+  width: 86%;
+  aspect-ratio: 4 / 3;
+  background-color: transparent;
   background-repeat: no-repeat;
   background-position: center center;
   background-size: 100% 100%;
-  margin-bottom: -6px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.22));
+  margin-bottom: -14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+  justify-content: space-between;
 }
 
 /* 1º LUGAR — PLACA OURO */
 .podium-body-panel.plaque-pos-1 {
   background-image: url('PLACA%20OURO.png');
-  padding: 25px 24px 20px;
-  min-height: 184px;
+  padding: 13% 11% 10%;
 }
 
 /* 2º LUGAR — PLACA PRATA */
 .podium-body-panel.plaque-pos-2 {
   background-image: url('PLACA%20PRATA.png');
-  padding: 22px 20px 17px;
-  min-height: 162px;
+  padding: 13% 10.5% 10%;
 }
 
 /* 3º LUGAR — PLACA BRONZE */
 .podium-body-panel.plaque-pos-3 {
   background-image: url('PLACA%20BRONZE.png');
-  padding: 21px 20px 16px;
-  min-height: 156px;
+  padding: 13% 10.5% 10%;
 }
 
 /* TÍTULO GRAVADO DENTRO DA PLACA */
@@ -444,37 +446,36 @@
   font-weight: 900;
   letter-spacing: 0.75px;
   text-transform: uppercase;
-  padding: 2px 10px;
+  padding: 2.5px 10px;
   border-radius: 999px;
-  margin-bottom: 5px;
   line-height: 1.2;
 }
 
 .podium-step-1 .podium-plate-title {
   font-size: 10px;
-  padding: 2px 12px;
+  padding: 3px 12px;
   background: rgba(120, 53, 15, 0.14);
-  border: 1px solid rgba(120, 53, 15, 0.32);
+  border: 1px solid rgba(120, 53, 15, 0.34);
   color: #451A03;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .podium-step-2 .podium-plate-title {
   background: rgba(15, 23, 42, 0.10);
-  border: 1px solid rgba(51, 65, 85, 0.28);
+  border: 1px solid rgba(51, 65, 85, 0.30);
   color: #1E293B;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .podium-step-3 .podium-plate-title {
-  background: rgba(24, 10, 2, 0.45);
-  border: 1px solid rgba(254, 215, 170, 0.35);
+  background: rgba(24, 10, 2, 0.48);
+  border: 1px solid rgba(254, 215, 170, 0.38);
   color: #FFFBEB;
-  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.85);
+  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.9);
 }
 
 .podium-nota-wrap {
-  margin-bottom: 4px;
+  margin: 0;
 }
 
 .podium-nota-label {
@@ -484,13 +485,14 @@
   letter-spacing: 0.65px;
   text-transform: uppercase;
   line-height: 1.1;
+  margin-bottom: 1px;
 }
 
 .podium-nota {
   display: block;
-  font-size: 24px;
+  font-size: 27px;
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.02;
   font-variant-numeric: tabular-nums;
 }
 
@@ -500,16 +502,17 @@
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 .podium-step-1 .podium-nota {
-  font-size: 29px;
+  font-size: 33px;
   color: #14532D;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 .podium-step-1 .podium-name {
-  font-size: 13px;
+  font-size: 13.5px;
   color: #271503;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 .podium-step-1 .podium-sub-kmm {
+  font-size: 10px;
   color: #4A2A08;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
@@ -539,22 +542,21 @@
 }
 .podium-step-3 .podium-nota {
   color: #FFFFFF;
-  text-shadow: 0 2px 4px rgba(24, 10, 2, 0.9);
+  text-shadow: 0 2px 4px rgba(24, 10, 2, 0.92);
 }
 .podium-step-3 .podium-name {
   color: #FFFBEB;
-  text-shadow: 0 1px 3px rgba(24, 10, 2, 0.9);
+  text-shadow: 0 1px 3px rgba(24, 10, 2, 0.92);
 }
 .podium-step-3 .podium-sub-kmm {
   color: #FED7AA;
-  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.85);
+  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.88);
 }
 
 .podium-name {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
-  margin-bottom: 2px;
-  line-height: 1.2;
+  line-height: 1.18;
   max-width: 100%;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -565,8 +567,7 @@
 .podium-sub-kmm {
   font-size: 9.5px;
   font-weight: 700;
-  margin-bottom: 7px;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 
 .podium-stats-pills {
@@ -574,11 +575,12 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 3px;
+  width: 100%;
 }
 
 .podium-stats-pills span {
   border-radius: 5px;
-  padding: 2px 5px;
+  padding: 2.5px 6px;
   font-size: 9.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -586,24 +588,25 @@
 }
 
 .podium-step-1 .podium-stats-pills span {
-  background: rgba(255, 251, 235, 0.86);
-  border: 1px solid rgba(146, 64, 14, 0.35);
+  background: rgba(255, 251, 235, 0.88);
+  border: 1px solid rgba(146, 64, 14, 0.36);
   color: #3B1E04;
+  font-size: 10px;
 }
 
 .podium-step-2 .podium-stats-pills span {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(71, 85, 105, 0.35);
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(71, 85, 105, 0.36);
   color: #0F172A;
 }
 
 .podium-step-3 .podium-stats-pills span {
-  background: rgba(28, 12, 3, 0.62);
-  border: 1px solid rgba(254, 215, 170, 0.35);
+  background: rgba(28, 12, 3, 0.65);
+  border: 1px solid rgba(254, 215, 170, 0.38);
   color: #FFFBEB;
 }
 
-/* 3. PEDESTAL REAL NA BASE (LIMPO, SEM NÚMEROS 1º/2º/3º) */
+/* 3. PEDESTAL REAL NA BASE EM LARGURA PROPORCIONAL À PLACA (SEM NÚMEROS) */
 .podium-pedestal {
   position: relative;
   z-index: 2;
@@ -611,6 +614,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
+  background: transparent;
   pointer-events: none;
 }
 
@@ -618,20 +622,19 @@
   display: block;
   width: 100%;
   height: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.16));
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
 }
 
 .pedestal-1 .podium-base-img {
-  max-height: 68px;
+  width: 100%;
 }
 
 .pedestal-2 .podium-base-img {
-  max-height: 58px;
+  width: 96%;
 }
 
 .pedestal-3 .podium-base-img {
-  max-height: 52px;
+  width: 94%;
 }
 
 /* TOOLTIPS / POPOVERS DISCRETOS NOS CABEÇALHOS DA TABELA */
@@ -909,7 +912,7 @@
     order: -1;
   }
   .podium-body-panel {
-    width: 92%;
+    width: 88%;
   }
   .kpi-secondary-row {
     grid-template-columns: 1fr;
