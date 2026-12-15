@@ -278,14 +278,14 @@
 .kpi-pill-meter.danger .kpi-pill-bar > i { background: #DC2626; }
 
 /* ============================================================================
-   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE PROJETADO + LOUROS + FITA + PILASTRA 3D
+   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE + PLACA METÁLICA + PEDESTAL REAL
    ============================================================================ */
 .podium-grid {
   display: grid;
   grid-template-columns: 1fr 1.15fr 1fr;
   align-items: end;
-  gap: 20px;
-  padding: 12px 14px 0;
+  gap: 18px;
+  padding: 8px 10px 0;
   overflow: visible;
 }
 
@@ -304,14 +304,14 @@
   transform: translateY(-4px);
 }
 
-/* 1. COROA SUPERIOR: VOLANTE SALTANDO ACIMA DO CARD + RAMOS DE LOURO METÁLICOS */
+/* 1. COROA SUPERIOR: VOLANTE + RAMOS DE LOURO + TROFÉU SOBREPOSTO À BORDA SUPERIOR DA PLACA */
 .podium-top-crown {
   position: relative;
   z-index: 4;
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: -14px;
+  margin-bottom: -16px;
   pointer-events: none;
 }
 
@@ -323,18 +323,18 @@
 }
 
 .podium-emblem-stage.pos-1 {
-  width: 108px;
-  height: 108px;
+  width: 96px;
+  height: 96px;
 }
 
 .podium-emblem-stage.pos-2 {
-  width: 90px;
-  height: 90px;
+  width: 82px;
+  height: 82px;
 }
 
 .podium-emblem-stage.pos-3 {
-  width: 86px;
-  height: 86px;
+  width: 78px;
+  height: 78px;
 }
 
 .podium-laurel-svg {
@@ -346,7 +346,7 @@
   height: 128%;
   pointer-events: none;
   z-index: 1;
-  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.14));
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.16));
 }
 
 .podium-wheel-bg {
@@ -355,7 +355,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.22));
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.24));
   transition: transform 0.25s ease;
 }
 
@@ -368,8 +368,8 @@
   right: -2px;
   bottom: 4px;
   z-index: 3;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   padding: 4px;
   display: flex;
@@ -379,8 +379,8 @@
 }
 
 .podium-trophy-badge.pos-1 {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   background: radial-gradient(circle at 30% 30%, #FFFBEB, #FDE68A);
   border: 2px solid #D97706;
 }
@@ -400,282 +400,238 @@
   height: 100%;
 }
 
-/* 2. FITA CENTRALIZADA COM ABAS DOBRADAS EM "V" NAS LATERAIS */
-.podium-ribbon-wrap {
-  position: relative;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: -12px;
-  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.16));
-}
-
-.podium-ribbon {
-  position: relative;
-  z-index: 2;
-  padding: 4px 16px;
-  border-radius: 4px;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.65px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.podium-step-1 .podium-ribbon {
-  font-size: 10.5px;
-  padding: 5px 20px;
-}
-
-.ribbon-wing {
-  position: relative;
-  z-index: 1;
-  width: 14px;
-  height: 18px;
-  margin-top: 5px;
-}
-
-.ribbon-wing.left {
-  margin-right: -5px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
-}
-
-.ribbon-wing.right {
-  margin-left: -5px;
-  clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
-}
-
-/* Paleta Fita Ouro */
-.ribbon-tag-1 {
-  background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 55%, #D97706 100%);
-  color: #451A03;
-  border: 1px solid #B45309;
-}
-.ribbon-pos-1 .ribbon-wing {
-  background: linear-gradient(180deg, #D97706, #92400E);
-}
-
-/* Paleta Fita Prata */
-.ribbon-tag-2 {
-  background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 55%, #94A3B8 100%);
-  color: #1E293B;
-  border: 1px solid #64748B;
-}
-.ribbon-pos-2 .ribbon-wing {
-  background: linear-gradient(180deg, #94A3B8, #475569);
-}
-
-/* Paleta Fita Bronze */
-.ribbon-tag-3 {
-  background: linear-gradient(180deg, #FED7AA 0%, #D97706 55%, #9A3412 100%);
-  color: #FFFBEB;
-  border: 1px solid #7C2D12;
-}
-.ribbon-pos-3 .ribbon-wing {
-  background: linear-gradient(180deg, #9A3412, #431407);
-}
-
-/* 3. CARD CENTRAL ARREDONDADO TINGIDO NA COR DA MEDALHA (POUSADO SOBRE O PÓDIO) */
+/* 2. PLACA METÁLICA HORIZONTAL (OURO, PRATA E BRONZE) */
 .podium-body-panel {
   position: relative;
   z-index: 3;
-  width: 88%;
-  border-radius: 14px;
-  padding: 18px 12px 13px;
-  margin-bottom: -10px;
+  width: 90%;
+  border-radius: 8px;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 100% 100%;
+  margin-bottom: -6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow:
-    0 6px 14px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  justify-content: center;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
 }
 
-/* Fundo Champanhe / Creme Dourado no 1º */
-.podium-step-1 .podium-body-panel {
-  background: linear-gradient(180deg, #FEF9E7 0%, #FDF3D0 100%);
-  border: 1.5px solid #E5B94C;
-  padding-top: 20px;
+/* 1º LUGAR — PLACA OURO */
+.podium-body-panel.plaque-pos-1 {
+  background-image: url('PLACA%20OURO.png');
+  padding: 25px 24px 20px;
+  min-height: 184px;
 }
 
-/* Fundo Prata Gelo Acetinado no 2º */
-.podium-step-2 .podium-body-panel {
-  background: linear-gradient(180deg, #F8FAFC 0%, #EDF2F7 100%);
-  border: 1.5px solid #B8C4D4;
+/* 2º LUGAR — PLACA PRATA */
+.podium-body-panel.plaque-pos-2 {
+  background-image: url('PLACA%20PRATA.png');
+  padding: 22px 20px 17px;
+  min-height: 162px;
 }
 
-/* Fundo Pêssego / Cobre Suave no 3º */
-.podium-step-3 .podium-body-panel {
-  background: linear-gradient(180deg, #FDF4ED 0%, #F9E6D8 100%);
-  border: 1.5px solid #D49B72;
+/* 3º LUGAR — PLACA BRONZE */
+.podium-body-panel.plaque-pos-3 {
+  background-image: url('PLACA%20BRONZE.png');
+  padding: 21px 20px 16px;
+  min-height: 156px;
+}
+
+/* TÍTULO GRAVADO DENTRO DA PLACA */
+.podium-plate-title {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  padding: 2px 10px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+  line-height: 1.2;
+}
+
+.podium-step-1 .podium-plate-title {
+  font-size: 10px;
+  padding: 2px 12px;
+  background: rgba(120, 53, 15, 0.14);
+  border: 1px solid rgba(120, 53, 15, 0.32);
+  color: #451A03;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.podium-step-2 .podium-plate-title {
+  background: rgba(15, 23, 42, 0.10);
+  border: 1px solid rgba(51, 65, 85, 0.28);
+  color: #1E293B;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.podium-step-3 .podium-plate-title {
+  background: rgba(24, 10, 2, 0.45);
+  border: 1px solid rgba(254, 215, 170, 0.35);
+  color: #FFFBEB;
+  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.85);
 }
 
 .podium-nota-wrap {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .podium-nota-label {
   display: block;
-  font-size: 9px;
-  font-weight: 700;
-  color: #64748B;
-  letter-spacing: 0.6px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.65px;
   text-transform: uppercase;
+  line-height: 1.1;
 }
 
 .podium-nota {
+  display: block;
   font-size: 24px;
-  font-weight: 800;
-  line-height: 1.08;
+  font-weight: 900;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
+/* CONTRASTE POR METAL — OURO (1º) */
+.podium-step-1 .podium-nota-label {
+  color: #5C3409;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
 .podium-step-1 .podium-nota {
-  font-size: 30px;
-  color: #15803D;
+  font-size: 29px;
+  color: #14532D;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.podium-step-1 .podium-name {
+  font-size: 13px;
+  color: #271503;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.podium-step-1 .podium-sub-kmm {
+  color: #4A2A08;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
+/* CONTRASTE POR METAL — PRATA (2º) */
+.podium-step-2 .podium-nota-label {
+  color: #334155;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
 .podium-step-2 .podium-nota {
-  color: #475569;
+  color: #0F172A;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.podium-step-2 .podium-name {
+  color: #0F172A;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.podium-step-2 .podium-sub-kmm {
+  color: #334155;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
+/* CONTRASTE POR METAL — BRONZE (3º — TEXTO CLARO COM SOMBRA ESCURA) */
+.podium-step-3 .podium-nota-label {
+  color: #FDE68A;
+  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.9);
+}
 .podium-step-3 .podium-nota {
-  color: #9A3412;
+  color: #FFFFFF;
+  text-shadow: 0 2px 4px rgba(24, 10, 2, 0.9);
+}
+.podium-step-3 .podium-name {
+  color: #FFFBEB;
+  text-shadow: 0 1px 3px rgba(24, 10, 2, 0.9);
+}
+.podium-step-3 .podium-sub-kmm {
+  color: #FED7AA;
+  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.85);
 }
 
 .podium-name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  color: #0F172A;
-  margin-bottom: 3px;
-  line-height: 1.25;
-}
-
-.podium-step-1 .podium-name {
-  font-size: 13.5px;
+  margin-bottom: 2px;
+  line-height: 1.2;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .podium-sub-kmm {
-  font-size: 10px;
-  font-weight: 600;
-  color: #64748B;
-  margin-bottom: 9px;
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-bottom: 7px;
+  line-height: 1.2;
 }
 
 .podium-stats-pills {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .podium-stats-pills span {
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 10px;
-  color: #334155;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 9.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
-/* 4. PILASTRA 3D COM TAMPO EM PERSPECTIVA E REFLEXO METÁLICO VERTICAL */
+.podium-step-1 .podium-stats-pills span {
+  background: rgba(255, 251, 235, 0.86);
+  border: 1px solid rgba(146, 64, 14, 0.35);
+  color: #3B1E04;
+}
+
+.podium-step-2 .podium-stats-pills span {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(71, 85, 105, 0.35);
+  color: #0F172A;
+}
+
+.podium-step-3 .podium-stats-pills span {
+  background: rgba(28, 12, 3, 0.62);
+  border: 1px solid rgba(254, 215, 170, 0.35);
+  color: #FFFBEB;
+}
+
+/* 3. PEDESTAL REAL NA BASE (LIMPO, SEM NÚMEROS 1º/2º/3º) */
 .podium-pedestal {
   position: relative;
   z-index: 2;
   width: 100%;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* Superfície superior 3D em trapézio onde o card apoia */
-.pedestal-top-deck {
-  width: 100%;
-  height: 18px;
-  clip-path: polygon(6% 0%, 94% 0%, 100% 100%, 0% 100%);
-}
-
-/* Frente da pilastra com reflexo metálico cilíndrico/chanfrado */
-.pedestal-front-face {
-  width: 100%;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  border-radius: 0 0 8px 8px;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.14);
+  align-items: flex-end;
+  pointer-events: none;
 }
 
-/* 1º LUGAR — PILASTRA DE OURO METÁLICO */
-.pedestal-1 .pedestal-top-deck {
-  height: 22px;
-  background: linear-gradient(180deg, #F3D98B 0%, #E6BD5A 100%);
-  border-top: 1px solid #FFFBEB;
-}
-.pedestal-1 .pedestal-front-face {
-  height: 46px;
-  background: linear-gradient(
-    90deg,
-    #B47B1E 0%,
-    #E3B64C 18%,
-    #F9E498 50%,
-    #E3B64C 82%,
-    #B47B1E 100%
-  );
-  border-top: 1.5px solid #FFFBEB;
-  border-bottom: 3px solid #925E12;
-  color: #6B4208;
-  font-size: 22px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+.podium-base-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.16));
 }
 
-/* 2º LUGAR — PILASTRA DE PRATA METÁLICA */
-.pedestal-2 .pedestal-top-deck {
-  height: 17px;
-  background: linear-gradient(180deg, #E2E8F0 0%, #CBD5E1 100%);
-  border-top: 1px solid #FFFFFF;
-}
-.pedestal-2 .pedestal-front-face {
-  height: 36px;
-  background: linear-gradient(
-    90deg,
-    #7B8794 0%,
-    #B8C2CC 18%,
-    #EDF2F7 50%,
-    #B8C2CC 82%,
-    #7B8794 100%
-  );
-  border-top: 1.5px solid #FFFFFF;
-  border-bottom: 3px solid #52606D;
-  color: #3E4C59;
-  font-size: 18px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+.pedestal-1 .podium-base-img {
+  max-height: 68px;
 }
 
-/* 3º LUGAR — PILASTRA DE BRONZE METÁLICO */
-.pedestal-3 .pedestal-top-deck {
-  height: 15px;
-  background: linear-gradient(180deg, #E8B896 0%, #D4966A 100%);
-  border-top: 1px solid #FFF7ED;
+.pedestal-2 .podium-base-img {
+  max-height: 58px;
 }
-.pedestal-3 .pedestal-front-face {
-  height: 29px;
-  background: linear-gradient(
-    90deg,
-    #8C4A22 0%,
-    #C47D4E 18%,
-    #EBC0A0 50%,
-    #C47D4E 82%,
-    #8C4A22 100%
-  );
-  border-top: 1.5px solid #FFF7ED;
-  border-bottom: 3px solid #6B3414;
-  color: #54270D;
-  font-size: 16px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+
+.pedestal-3 .podium-base-img {
+  max-height: 52px;
 }
 
 /* TOOLTIPS / POPOVERS DISCRETOS NOS CABEÇALHOS DA TABELA */
