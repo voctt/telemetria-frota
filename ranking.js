@@ -776,12 +776,33 @@ function renderizarPodio(lista) {
   if (splitGrid) splitGrid.classList.remove('no-podium');
 
   const ordemOlimpica = [];
-  if (top3[1]) ordemOlimpica.push({ motorista: top3[1], pos: 2, label: 'VOLANTE DE PRATA' });
-  if (top3[0]) ordemOlimpica.push({ motorista: top3[0], pos: 1, label: 'VOLANTE DE OURO' });
-  if (top3[2]) ordemOlimpica.push({ motorista: top3[2], pos: 3, label: 'VOLANTE DE BRONZE' });
+  if (top3[1]) {
+    ordemOlimpica.push({
+      motorista: top3[1],
+      pos: 2,
+      label: 'VOLANTE DE PRATA',
+      podiumSrc: 'PODIUM PRATA.png'
+    });
+  }
+  if (top3[0]) {
+    ordemOlimpica.push({
+      motorista: top3[0],
+      pos: 1,
+      label: 'VOLANTE DE OURO',
+      podiumSrc: 'PODIUM OURO.png'
+    });
+  }
+  if (top3[2]) {
+    ordemOlimpica.push({
+      motorista: top3[2],
+      pos: 3,
+      label: 'VOLANTE DE BRONZE',
+      podiumSrc: 'PODIUM BRONZE.png'
+    });
+  }
 
   grid.innerHTML = ordemOlimpica
-    .map(({ motorista: m, pos, label }) => {
+    .map(({ motorista: m, pos, label, podiumSrc }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
       const tagPerfil = m.perfil_operacao_label || m.porte_veiculo_predominante || '';
       const subLinha = [metaKmm, tagPerfil].filter(Boolean).join(' • ');
@@ -792,15 +813,9 @@ function renderizarPodio(lista) {
             ${obterSvgTrofeuMedalha(pos)}
           </div>
 
-          <div class="podium-ribbon-wrap ribbon-pos-${pos}">
-            <span class="ribbon-wing left"></span>
-            <div class="podium-ribbon ribbon-tag-${pos}">
-              <span>${label}</span>
-            </div>
-            <span class="ribbon-wing right"></span>
-          </div>
+          <div class="podium-body-panel plaque-pos-${pos}">
+            <div class="podium-plate-title">${label}</div>
 
-          <div class="podium-body-panel">
             <div class="podium-nota-wrap">
               <span class="podium-nota-label">NOTA FINAL</span>
               <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
@@ -817,10 +832,7 @@ function renderizarPodio(lista) {
           </div>
 
           <div class="podium-pedestal pedestal-${pos}">
-            <div class="pedestal-top-deck"></div>
-            <div class="pedestal-front-face">
-              <span>${pos}º</span>
-            </div>
+            <img src="${encodeURI(podiumSrc)}" alt="${label}" class="podium-base-img" />
           </div>
         </article>
       `;
