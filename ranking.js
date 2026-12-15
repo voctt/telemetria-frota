@@ -205,7 +205,7 @@ function renderizarCelulaBarraMeta(valorPct, metaPct, tipo = 'maior', tituloTool
 }
 
 // ============================================================================
-// RESUMO DA OPERAÇÃO — OPÇÃO A (HERO METRIC + BARRA RASTREABILIDADE + 3 COLUNAS)
+// RESUMO DA OPERAÇÃO — PISTA DE DUAS FAIXAS (DIA/NOITE) + GRADE 2x2
 // ============================================================================
 function renderizarResumoOperacaoLimpo(dados) {
   const kpiAnchor = document.getElementById('kpiKmIdentificado');
@@ -256,49 +256,52 @@ function renderizarResumoOperacaoLimpo(dados) {
         </div>
         <div style="text-align:right;">
           <span style="display:block; font-size:11px; font-weight:600; color:#64748B;">Rastreabilidade</span>
-          <strong style="font-size:16px; font-weight:800; color:#15803D;">${fmtNum(pctRastreado, 1)}%</strong>
+          <strong style="font-size:17px; font-weight:800; color:#15803D;">${fmtNum(pctRastreado, 1)}%</strong>
         </div>
       </div>
 
-      <div class="kpi-rastreabilidade-bar" title="Identificado: ${fmtNum(pctRastreado, 1)}% | Sem login: ${fmtNum(pctSemLogin, 1)}%">
-        <div class="bar-identificado" style="width:${pctRastreado.toFixed(1)}%;"></div>
-        <div class="bar-sem-login" style="width:${pctSemLogin.toFixed(1)}%;"></div>
+      <div class="kpi-road-track" title="Trecho Diurno (Identificado): ${fmtNum(pctRastreado, 1)}% | Trecho Noturno (Sem login): ${fmtNum(pctSemLogin, 1)}%">
+        <div class="road-seg-day" style="width:${pctRastreado.toFixed(1)}%;"></div>
+        <div class="road-seg-night" style="width:${pctSemLogin.toFixed(1)}%;"></div>
       </div>
 
-      <div id="kpiPctIdentificado" style="display:flex; justify-content:space-between; font-size:11.5px; color:#64748B; margin-top:6px;">
+      <div id="kpiPctIdentificado" style="display:flex; justify-content:space-between; font-size:11.5px; color:#64748B; margin-top:7px;">
         <span>${fmtNum(pctRastreado, 1)}% da rodagem com condutor logado</span>
         <span>${fmtNum(pctSemLogin, 1)}% sem identificação</span>
       </div>
     </div>
 
-    <div class="kpi-secondary-row">
-      <div class="kpi-sec-col">
+    <div class="kpi-secondary-grid">
+      <div class="kpi-sec-box">
         <span class="kpi-label">Nota Média (Elegíveis)</span>
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
           <strong class="kpi-value-sec" id="kpiNotaMedia">${fmtNum(mediaNotaElegiveis, 1)}</strong>
           <span class="nota-badge ${classeNotaResumo}" style="font-size:10.5px; padding:2px 7px;">
             ${mediaNotaElegiveis >= notaMinima + 15 ? 'Meta' : mediaNotaElegiveis >= notaMinima ? 'Corte' : 'Atenção'}
           </span>
         </div>
-        <span class="kpi-foot" id="kpiNomeRegra" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Régua: ${nomeRegra}">
-          Régua: ${nomeRegra}
-        </span>
+        <span class="kpi-foot">Corte mínimo: ${fmtNum(notaMinima, 1)} pts</span>
       </div>
 
-      <div class="kpi-sec-col">
-        <span class="kpi-label">Motoristas Ativos</span>
-        <strong class="kpi-value-sec" id="kpiTotalMot" style="margin-bottom:4px;">${fmtInt(totalMot)}</strong>
-        <span class="kpi-foot" id="kpiElegiveis">${fmtInt(totalElegiveis)} elegíveis (${textoElegiveisMinimo})</span>
+      <div class="kpi-sec-box">
+        <span class="kpi-label">Motoristas Elegíveis</span>
+        <strong class="kpi-value-sec" id="kpiTotalMot">${fmtInt(totalElegiveis)} <small style="font-size:13px; font-weight:600; color:#64748B;">/ ${fmtInt(totalMot)}</small></strong>
+        <span class="kpi-foot" id="kpiElegiveis">${textoElegiveisMinimo}</span>
       </div>
 
       <div
-        class="kpi-sec-col"
-        style="${kmSemMot > 0 ? 'cursor:pointer;' : ''}"
+        class="kpi-sec-box ${kmSemMot > 0 ? 'clickable-box' : ''}"
         ${kmSemMot > 0 ? 'onclick="document.getElementById(\'cardAuditoriaSemMotorista\')?.scrollIntoView({ behavior: \'smooth\' })" title="Clique para ver o detalhamento por filial na Auditoria Operacional"' : ''}
       >
         <span class="kpi-label">KM Sem Login</span>
-        <strong class="kpi-value-sec" id="kpiKmSemMotorista" style="color:${corTextoSemLogin}; margin-bottom:4px;">${fmtNum(kmSemMot, 1)} km</strong>
+        <strong class="kpi-value-sec" id="kpiKmSemMotorista" style="color:${corTextoSemLogin};">${fmtNum(kmSemMot, 1)} km</strong>
         <span class="kpi-foot" id="kpiPlacasSemMot">${qtdPlacasSemMot > 0 ? `${qtdPlacasSemMot} placa(s) sem login` : '100% com condutor'}</span>
+      </div>
+
+      <div class="kpi-sec-box">
+        <span class="kpi-label">Régua Vigente</span>
+        <strong class="kpi-rule-title" id="kpiNomeRegra" title="${nomeRegra}">${nomeRegra}</strong>
+        <span class="kpi-foot">Perfil dual ativo (Dist. / Transf.)</span>
       </div>
     </div>
   `;
@@ -644,66 +647,8 @@ function renderizarConteudoModalMetodologia(regra, perfis = null) {
 }
 
 // ============================================================================
-// RAMOS DE LOURO METÁLICOS (LAUREL WREATH) + TROFÉU MONOCROMÁTICO DA COROA
+// COROA DO VOLANTE + TROFÉU MONOCROMÁTICO (LIMPO, SEM LOUROS DUPLICADOS)
 // ============================================================================
-function obterSvgRamosLouroMetalico(posicao) {
-  const paletas = {
-    1: { c1: '#FDE68A', c2: '#D97706', c3: '#92400E', stem: '#B45309' },
-    2: { c1: '#F8FAFC', c2: '#94A3B8', c3: '#475569', stem: '#64748B' },
-    3: { c1: '#FED7AA', c2: '#C26D2D', c3: '#7C2D12', stem: '#9A3412' }
-  };
-  const p = paletas[posicao] || paletas[3];
-  const gradId = `laurelGradPos${posicao}`;
-
-  return `
-    <svg class="podium-laurel-svg" viewBox="0 0 260 150" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${p.c1}"/>
-          <stop offset="50%" stop-color="${p.c2}"/>
-          <stop offset="100%" stop-color="${p.c3}"/>
-        </linearGradient>
-      </defs>
-
-      <!-- Hastes curvas abraçando o volante -->
-      <path d="M84 128 C46 110, 34 62, 62 20" stroke="${p.stem}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M176 128 C214 110, 226 62, 198 20" stroke="${p.stem}" stroke-width="2.4" stroke-linecap="round"/>
-
-      <!-- Ramo Esquerdo (folhas pontiagudas duplas) -->
-      <g fill="url(#${gradId})" stroke="${p.c3}" stroke-width="0.6">
-        <path d="M74 122 C60 120, 50 112, 48 102 C58 105, 68 112, 74 122 Z"/>
-        <path d="M61 106 C45 101, 36 90, 37 78 C48 84, 57 94, 61 106 Z"/>
-        <path d="M53 87 C36 80, 29 66, 33 53 C43 61, 50 73, 53 87 Z"/>
-        <path d="M50 67 C34 57, 30 42, 37 29 C46 39, 50 53, 50 67 Z"/>
-        <path d="M54 47 C41 35, 41 21, 50 11 C56 22, 57 35, 54 47 Z"/>
-        <path d="M62 29 C54 18, 57 8, 66 3 C68 12, 67 21, 62 29 Z"/>
-
-        <!-- Folhas internas esquerdas -->
-        <path d="M78 113 C74 102, 76 91, 84 84 C86 95, 84 105, 78 113 Z"/>
-        <path d="M66 95 C63 83, 67 71, 76 65 C77 77, 73 87, 66 95 Z"/>
-        <path d="M59 75 C58 62, 64 51, 74 47 C73 58, 67 68, 59 75 Z"/>
-        <path d="M57 54 C59 42, 66 33, 76 31 C73 41, 66 49, 57 54 Z"/>
-      </g>
-
-      <!-- Ramo Direito (espelhado) -->
-      <g fill="url(#${gradId})" stroke="${p.c3}" stroke-width="0.6">
-        <path d="M186 122 C200 120, 210 112, 212 102 C202 105, 192 112, 186 122 Z"/>
-        <path d="M199 106 C215 101, 224 90, 223 78 C212 84, 203 94, 199 106 Z"/>
-        <path d="M207 87 C224 80, 231 66, 227 53 C217 61, 210 73, 207 87 Z"/>
-        <path d="M210 67 C226 57, 230 42, 223 29 C214 39, 210 53, 210 67 Z"/>
-        <path d="M206 47 C219 35, 219 21, 210 11 C204 22, 203 35, 206 47 Z"/>
-        <path d="M198 29 C206 18, 203 8, 194 3 C192 12, 193 21, 198 29 Z"/>
-
-        <!-- Folhas internas direitas -->
-        <path d="M182 113 C186 102, 184 91, 176 84 C174 95, 176 105, 182 113 Z"/>
-        <path d="M194 95 C197 83, 193 71, 184 65 C183 77, 187 87, 194 95 Z"/>
-        <path d="M201 75 C202 62, 196 51, 186 47 C187 58, 193 68, 201 75 Z"/>
-        <path d="M203 54 C201 42, 194 33, 184 31 C187 41, 194 49, 203 54 Z"/>
-      </g>
-    </svg>
-  `;
-}
-
 function obterSvgTrofeuMedalha(posicao) {
   const configs = {
     1: {
@@ -711,24 +656,21 @@ function obterSvgTrofeuMedalha(posicao) {
       wheelSrc: 'VOLANTE GOLD.png',
       cupLight: '#FDE68A',
       cupDark: '#B45309',
-      cupStroke: '#78350F',
-      num: '1º'
+      cupStroke: '#78350F'
     },
     2: {
       titulo: '2º Lugar • Volante de Prata',
       wheelSrc: 'VOLANTE PRATA.png',
       cupLight: '#F1F5F9',
       cupDark: '#64748B',
-      cupStroke: '#334155',
-      num: '2º'
+      cupStroke: '#334155'
     },
     3: {
       titulo: '3º Lugar • Volante de Bronze',
       wheelSrc: 'VOLANTE BRONZE.png',
       cupLight: '#FED7AA',
       cupDark: '#9A3412',
-      cupStroke: '#431407',
-      num: '3º'
+      cupStroke: '#431407'
     }
   };
 
@@ -737,7 +679,6 @@ function obterSvgTrofeuMedalha(posicao) {
 
   return `
     <div class="podium-emblem-stage pos-${posicao}" title="${c.titulo}">
-      ${obterSvgRamosLouroMetalico(posicao)}
       <img src="${encodeURI(c.wheelSrc)}" alt="${c.titulo}" class="podium-wheel-bg" onerror="this.style.display='none'" />
       <div class="podium-trophy-badge pos-${posicao}">
         <svg class="podium-trophy-front" viewBox="0 0 48 48" fill="none">
@@ -780,29 +721,26 @@ function renderizarPodio(lista) {
     ordemOlimpica.push({
       motorista: top3[1],
       pos: 2,
-      label: 'VOLANTE DE PRATA',
-      podiumSrc: 'PODIUM PRATA.png'
+      label: 'VOLANTE DE PRATA'
     });
   }
   if (top3[0]) {
     ordemOlimpica.push({
       motorista: top3[0],
       pos: 1,
-      label: 'VOLANTE DE OURO',
-      podiumSrc: 'PODIUM OURO.png'
+      label: 'VOLANTE DE OURO'
     });
   }
   if (top3[2]) {
     ordemOlimpica.push({
       motorista: top3[2],
       pos: 3,
-      label: 'VOLANTE DE BRONZE',
-      podiumSrc: 'PODIUM BRONZE.png'
+      label: 'VOLANTE DE BRONZE'
     });
   }
 
   grid.innerHTML = ordemOlimpica
-    .map(({ motorista: m, pos, label, podiumSrc }) => {
+    .map(({ motorista: m, pos, label }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
       const tagPerfil = m.perfil_operacao_label || m.porte_veiculo_predominante || '';
       const subLinha = [metaKmm, tagPerfil].filter(Boolean).join(' • ');
@@ -829,10 +767,6 @@ function renderizarPodio(lista) {
               <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
               <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
             </div>
-          </div>
-
-          <div class="podium-pedestal pedestal-${pos}">
-            <img src="${encodeURI(podiumSrc)}" alt="${label}" class="podium-base-img" />
           </div>
         </article>
       `;
