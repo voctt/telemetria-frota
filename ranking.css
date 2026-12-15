@@ -29,7 +29,7 @@
 }
 
 .podium-section .section-header {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .kpi-panel-card {
@@ -74,11 +74,13 @@
   gap: 4px;
 }
 
-/* RESUMO DA OPERAÇÃO — ESTRUTURA UNIFICADA MINIMALISTA (OPÇÃO A) */
+/* ============================================================================
+   RESUMO DA OPERAÇÃO — PISTA DE DUAS FAIXAS (DIA / NOITE) + GRADE 2x2
+   ============================================================================ */
 .kpi-hero-block {
-  padding-bottom: 16px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .kpi-hero-top {
@@ -87,7 +89,7 @@
   align-items: flex-end;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .kpi-label {
@@ -109,68 +111,108 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kpi-rastreabilidade-bar {
+/* PISTA RODOVIÁRIA DE DUAS FAIXAS: TRECHO DIURNO (IDENTIFICADO) VS NOTURNO (SEM LOGIN) */
+.kpi-road-track {
+  position: relative;
   width: 100%;
-  height: 7px;
-  background: #E2E8F0;
+  height: 18px;
   border-radius: 999px;
   overflow: hidden;
   display: flex;
+  background: #0F172A;
+  border-top: 2px solid #CBD5E1;
+  border-bottom: 2px solid #CBD5E1;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.35);
 }
 
-.kpi-rastreabilidade-bar .bar-identificado {
-  background: #16A34A;
-  height: 100%;
-  transition: width 0.3s ease;
+/* Linha central tracejada de duas vias percorrendo toda a pista */
+.kpi-road-track::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.92) 0px,
+    rgba(255, 255, 255, 0.92) 10px,
+    transparent 10px,
+    transparent 18px
+  );
+  pointer-events: none;
+  z-index: 2;
 }
 
-.kpi-rastreabilidade-bar .bar-sem-login {
-  background: #F59E0B;
+/* Trecho Diurno: Asfalto iluminado com toque verde operacional */
+.kpi-road-track .road-seg-day {
   height: 100%;
-  transition: width 0.3s ease;
+  background: linear-gradient(180deg, #334155 0%, #1E293B 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: width 0.35s ease;
+  position: relative;
+  z-index: 1;
+}
+
+/* Trecho Noturno: Escuro sem iluminação (rodagem sem condutor logado) */
+.kpi-road-track .road-seg-night {
+  height: 100%;
+  background: linear-gradient(180deg, #090D16 0%, #020617 100%);
+  border-left: 2px solid #F59E0B;
+  transition: width 0.35s ease;
+  position: relative;
+  z-index: 1;
 }
 
 .kpi-foot {
-  font-size: 11.5px;
+  display: block;
+  font-size: 11px;
   color: var(--text-muted);
+  margin-top: 3px;
 }
 
-.kpi-secondary-row {
+/* GRADE 2x2 LIMPA PARA OS INDICADORES SECUNDÁRIOS */
+.kpi-secondary-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.kpi-sec-col {
+.kpi-sec-box {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.kpi-sec-col:nth-child(1) {
-  padding-right: 12px;
-  border-right: 1px solid var(--border);
+.kpi-sec-box.clickable-box {
+  cursor: pointer;
 }
 
-.kpi-sec-col:nth-child(2) {
-  padding: 0 12px;
-  border-right: 1px solid var(--border);
-}
-
-.kpi-sec-col:nth-child(3) {
-  padding-left: 12px;
+.kpi-sec-box.clickable-box:hover {
+  border-color: #F59E0B;
+  background: #FFFBEB;
 }
 
 .kpi-value-sec {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--text-main);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-.kpi-value-sec.kpi-warn {
-  color: var(--warn);
+.kpi-rule-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.25;
+  margin-top: 2px;
 }
 
 /* FILTROS RÁPIDOS POR FAIXA DE DESEMPENHO (ABA 1) */
@@ -278,14 +320,14 @@
 .kpi-pill-meter.danger .kpi-pill-bar > i { background: #DC2626; }
 
 /* ============================================================================
-   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE + PLACA METÁLICA PNG + PEDESTAL PROPORCIONAL
+   PÓDIO OLÍMPICO EXECUTIVO — VOLANTE LIMPO + PLACA METÁLICA SUSPENSA (SEM BASE)
    ============================================================================ */
 .podium-grid {
   display: grid;
   grid-template-columns: 1fr 1.16fr 1fr;
   align-items: end;
-  gap: 16px;
-  padding: 6px 8px 0;
+  gap: 18px;
+  padding: 4px 10px 8px;
   overflow: visible;
 }
 
@@ -301,11 +343,24 @@
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.podium-card:hover {
-  transform: translateY(-4px);
+/* Hierarquia olímpica por elevação sem precisar de pedestal embaixo */
+.podium-step-1 {
+  margin-bottom: 22px;
 }
 
-/* 1. COROA SUPERIOR: VOLANTE + RAMOS DE LOURO + TROFÉU SOBREPOSTO À BORDA SUPERIOR */
+.podium-step-2 {
+  margin-bottom: 4px;
+}
+
+.podium-step-3 {
+  margin-bottom: 0;
+}
+
+.podium-card:hover {
+  transform: translateY(-5px);
+}
+
+/* 1. COROA SUPERIOR: VOLANTE LIMPO + SELO DO TROFÉU */
 .podium-top-crown {
   position: relative;
   z-index: 4;
@@ -324,30 +379,18 @@
 }
 
 .podium-emblem-stage.pos-1 {
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
 }
 
 .podium-emblem-stage.pos-2 {
-  width: 82px;
-  height: 82px;
-}
-
-.podium-emblem-stage.pos-3 {
   width: 78px;
   height: 78px;
 }
 
-.podium-laurel-svg {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -48%);
-  width: 196%;
-  height: 128%;
-  pointer-events: none;
-  z-index: 1;
-  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.16));
+.podium-emblem-stage.pos-3 {
+  width: 74px;
+  height: 74px;
 }
 
 .podium-wheel-bg {
@@ -367,10 +410,10 @@
 .podium-trophy-badge {
   position: absolute;
   right: -2px;
-  bottom: 4px;
+  bottom: 2px;
   z-index: 3;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   padding: 4px;
   display: flex;
@@ -380,8 +423,8 @@
 }
 
 .podium-trophy-badge.pos-1 {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   background: radial-gradient(circle at 30% 30%, #FFFBEB, #FDE68A);
   border: 2px solid #D97706;
 }
@@ -405,7 +448,7 @@
 .podium-body-panel {
   position: relative;
   z-index: 3;
-  width: 86%;
+  width: 92%;
   aspect-ratio: 4 / 3;
   background-color: transparent;
   background-repeat: no-repeat;
@@ -414,8 +457,7 @@
   border: none;
   border-radius: 0;
   box-shadow: none;
-  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.22));
-  margin-bottom: -14px;
+  filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.20));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -425,19 +467,19 @@
 /* 1º LUGAR — PLACA OURO */
 .podium-body-panel.plaque-pos-1 {
   background-image: url('PLACA%20OURO.png');
-  padding: 13% 11% 10%;
+  padding: 13.5% 11.5% 11%;
 }
 
 /* 2º LUGAR — PLACA PRATA */
 .podium-body-panel.plaque-pos-2 {
   background-image: url('PLACA%20PRATA.png');
-  padding: 13% 10.5% 10%;
+  padding: 13% 11% 10.5%;
 }
 
 /* 3º LUGAR — PLACA BRONZE */
 .podium-body-panel.plaque-pos-3 {
   background-image: url('PLACA%20BRONZE.png');
-  padding: 13% 10.5% 10%;
+  padding: 13% 11% 10.5%;
 }
 
 /* TÍTULO GRAVADO DENTRO DA PLACA */
@@ -604,37 +646,6 @@
   background: rgba(28, 12, 3, 0.65);
   border: 1px solid rgba(254, 215, 170, 0.38);
   color: #FFFBEB;
-}
-
-/* 3. PEDESTAL REAL NA BASE EM LARGURA PROPORCIONAL À PLACA (SEM NÚMEROS) */
-.podium-pedestal {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  background: transparent;
-  pointer-events: none;
-}
-
-.podium-base-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
-}
-
-.pedestal-1 .podium-base-img {
-  width: 100%;
-}
-
-.pedestal-2 .podium-base-img {
-  width: 96%;
-}
-
-.pedestal-3 .podium-base-img {
-  width: 94%;
 }
 
 /* TOOLTIPS / POPOVERS DISCRETOS NOS CABEÇALHOS DA TABELA */
@@ -910,21 +921,15 @@
   }
   .podium-step-1 {
     order: -1;
+    margin-bottom: 0;
+  }
+  .podium-step-2 {
+    margin-bottom: 0;
   }
   .podium-body-panel {
     width: 88%;
   }
-  .kpi-secondary-row {
+  .kpi-secondary-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .kpi-sec-col:nth-child(1),
-  .kpi-sec-col:nth-child(2) {
-    padding: 0 0 12px 0;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .kpi-sec-col:nth-child(3) {
-    padding-left: 0;
   }
 }
