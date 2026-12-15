@@ -145,7 +145,7 @@
   z-index: 2;
 }
 
-/* Trecho Diurno: Asfalto iluminado com toque verde operacional */
+/* Trecho Diurno: Asfalto iluminado */
 .kpi-road-track .road-seg-day {
   height: 100%;
   background: linear-gradient(180deg, #334155 0%, #1E293B 100%);
@@ -320,14 +320,14 @@
 .kpi-pill-meter.danger .kpi-pill-bar > i { background: #DC2626; }
 
 /* ============================================================================
-   PÓDIO OLÍMPICO EXECUTIVO — PLACA METÁLICA + VOLANTE EM MARCA D'ÁGUA CENTRAL
+   PÓDIO OLÍMPICO — VOLANTE GRANDE AO FUNDO + ESCRITOS + PEDESTAL NA BASE
    ============================================================================ */
 .podium-grid {
   display: grid;
   grid-template-columns: 1fr 1.16fr 1fr;
   align-items: end;
   gap: 18px;
-  padding: 12px 10px 8px;
+  padding: 12px 10px 0;
   overflow: visible;
 }
 
@@ -343,275 +343,222 @@
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Hierarquia olímpica por elevação */
-.podium-step-1 {
-  margin-bottom: 24px;
-}
-
-.podium-step-2 {
-  margin-bottom: 4px;
-}
-
-.podium-step-3 {
-  margin-bottom: 0;
-}
-
 .podium-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
 }
 
-/* PLACA METÁLICA PNG SOLTA NA TELA EM PROPORÇÃO NATURAL (4:3) */
-.podium-body-panel {
+/* BLOCO CENTRAL DO PALCO (VOLANTE GRANDE AO FUNDO + ESCRITOS NA FRENTE) */
+.podium-stage-body {
   position: relative;
+  width: 100%;
+  padding: 14px 10px 10px;
+  margin-bottom: -10px;
   z-index: 3;
-  width: 92%;
-  aspect-ratio: 4 / 3;
-  background-color: transparent;
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: 100% 100%;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.20));
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
 }
 
-/* 1º LUGAR — PLACA OURO */
-.podium-body-panel.plaque-pos-1 {
-  background-image: url('PLACA%20OURO.png');
-  padding: 13.5% 11.5% 11%;
+.podium-step-1 .podium-stage-body {
+  padding: 18px 12px 12px;
+  min-height: 196px;
 }
 
-/* 2º LUGAR — PLACA PRATA */
-.podium-body-panel.plaque-pos-2 {
-  background-image: url('PLACA%20PRATA.png');
-  padding: 13% 11% 10.5%;
+.podium-step-2 .podium-stage-body {
+  min-height: 168px;
 }
 
-/* 3º LUGAR — PLACA BRONZE */
-.podium-body-panel.plaque-pos-3 {
-  background-image: url('PLACA%20BRONZE.png');
-  padding: 13% 11% 10.5%;
+.podium-step-3 .podium-stage-body {
+  min-height: 160px;
 }
 
-/* VOLANTE EM MARCA D'ÁGUA CENTRAL ("FOG" SUTIL EM BAIXO-RELEVO) */
-.podium-watermark-wheel {
+/* VOLANTE GRANDE CENTRALIZADO AO FUNDO COM SUAVIZAÇÃO PARA LEITURA NÍTIDA */
+.podium-bg-wheel {
   position: absolute;
-  top: 52%;
+  top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 60%;
-  max-width: 195px;
-  height: auto;
+  width: 158px;
+  height: 158px;
   object-fit: contain;
+  opacity: 0.24;
+  filter: blur(0.4px) saturate(1.1);
   pointer-events: none;
   z-index: 1;
-  filter: blur(0.4px);
   transition: transform 0.28s ease, opacity 0.28s ease;
 }
 
-.podium-step-1 .podium-watermark-wheel {
-  width: 62%;
-  max-width: 225px;
-  opacity: 0.15;
-  mix-blend-mode: multiply;
+.podium-step-1 .podium-bg-wheel {
+  width: 192px;
+  height: 192px;
+  opacity: 0.27;
 }
 
-.podium-step-2 .podium-watermark-wheel {
-  opacity: 0.16;
-  mix-blend-mode: multiply;
+.podium-step-3 .podium-bg-wheel {
+  width: 150px;
+  height: 150px;
 }
 
-.podium-step-3 .podium-watermark-wheel {
-  opacity: 0.19;
-  mix-blend-mode: soft-light;
+.podium-card:hover .podium-bg-wheel {
+  transform: translate(-50%, -50%) scale(1.05);
+  opacity: 0.32;
 }
 
-.podium-card:hover .podium-watermark-wheel {
-  transform: translate(-50%, -50%) scale(1.04);
-}
-
-/* CAMADA DE TEXTO E MÉTRICAS SEMPRE ACIMA DA MARCA D'ÁGUA */
-.podium-plate-content {
+/* CAMADA DE ESCRITOS COM HALO SUTIL PARA CONTRASTE SOBRE OS RAIOS DO VOLANTE */
+.podium-text-layer {
   position: relative;
   z-index: 2;
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
 }
 
-/* TÍTULO GRAVADO DENTRO DA PLACA */
-.podium-plate-title {
-  font-size: 9px;
+/* PÍLULA DO TÍTULO DO PRÊMIO */
+.podium-tier-badge {
+  display: inline-block;
+  font-size: 9.5px;
   font-weight: 900;
   letter-spacing: 0.75px;
   text-transform: uppercase;
-  padding: 2.5px 10px;
-  border-radius: 999px;
-  line-height: 1.2;
-}
-
-.podium-step-1 .podium-plate-title {
-  font-size: 10px;
   padding: 3px 12px;
-  background: rgba(120, 53, 15, 0.14);
-  border: 1px solid rgba(120, 53, 15, 0.34);
+  border-radius: 999px;
+  margin-bottom: 6px;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.podium-step-1 .podium-tier-badge {
+  font-size: 10.5px;
+  padding: 4px 15px;
+  background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 100%);
+  border: 1px solid #B45309;
   color: #451A03;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
-.podium-step-2 .podium-plate-title {
-  background: rgba(15, 23, 42, 0.10);
-  border: 1px solid rgba(51, 65, 85, 0.30);
+.podium-step-2 .podium-tier-badge {
+  background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
+  border: 1px solid #64748B;
   color: #1E293B;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-.podium-step-3 .podium-plate-title {
-  background: rgba(24, 10, 2, 0.48);
-  border: 1px solid rgba(254, 215, 170, 0.38);
+.podium-step-3 .podium-tier-badge {
+  background: linear-gradient(180deg, #FED7AA 0%, #C26D2D 100%);
+  border: 1px solid #7C2D12;
   color: #FFFBEB;
-  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.9);
 }
 
 .podium-nota-wrap {
-  margin: 0;
+  margin-bottom: 4px;
 }
 
 .podium-nota-label {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 800;
+  color: #475569;
   letter-spacing: 0.65px;
   text-transform: uppercase;
-  line-height: 1.1;
-  margin-bottom: 1px;
+  text-shadow: 0 0 8px rgba(244, 246, 249, 0.95);
 }
 
 .podium-nota {
   display: block;
-  font-size: 27px;
+  font-size: 28px;
   font-weight: 900;
-  line-height: 1.02;
+  line-height: 1.04;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(244, 246, 249, 0.98), 0 1px 0 #FFFFFF;
 }
 
-/* CONTRASTE POR METAL — OURO (1º) */
-.podium-step-1 .podium-nota-label {
-  color: #5C3409;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-}
 .podium-step-1 .podium-nota {
-  font-size: 33px;
-  color: #14532D;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
-}
-.podium-step-1 .podium-name {
-  font-size: 13.5px;
-  color: #271503;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-.podium-step-1 .podium-sub-kmm {
-  font-size: 10px;
-  color: #4A2A08;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  font-size: 35px;
+  color: #15803D;
 }
 
-/* CONTRASTE POR METAL — PRATA (2º) */
-.podium-step-2 .podium-nota-label {
-  color: #334155;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
-}
 .podium-step-2 .podium-nota {
-  color: #0F172A;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-.podium-step-2 .podium-name {
-  color: #0F172A;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-.podium-step-2 .podium-sub-kmm {
   color: #334155;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-/* CONTRASTE POR METAL — BRONZE (3º — TEXTO CLARO COM SOMBRA ESCURA) */
-.podium-step-3 .podium-nota-label {
-  color: #FDE68A;
-  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.9);
-}
 .podium-step-3 .podium-nota {
-  color: #FFFFFF;
-  text-shadow: 0 2px 4px rgba(24, 10, 2, 0.92);
-}
-.podium-step-3 .podium-name {
-  color: #FFFBEB;
-  text-shadow: 0 1px 3px rgba(24, 10, 2, 0.92);
-}
-.podium-step-3 .podium-sub-kmm {
-  color: #FED7AA;
-  text-shadow: 0 1px 2px rgba(24, 10, 2, 0.88);
+  color: #9A3412;
 }
 
 .podium-name {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
-  line-height: 1.18;
-  max-width: 100%;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  color: #0F172A;
+  margin-bottom: 2px;
+  line-height: 1.2;
+  max-width: 96%;
+  text-shadow: 0 0 10px rgba(244, 246, 249, 0.98), 0 1px 0 #FFFFFF;
+}
+
+.podium-step-1 .podium-name {
+  font-size: 14px;
 }
 
 .podium-sub-kmm {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  line-height: 1.18;
+  color: #475569;
+  margin-bottom: 8px;
+  text-shadow: 0 0 8px rgba(244, 246, 249, 0.98);
 }
 
 .podium-stats-pills {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3px;
-  width: 100%;
+  gap: 4px;
 }
 
 .podium-stats-pills span {
-  border-radius: 5px;
-  padding: 2.5px 6px;
-  font-size: 9.5px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 2.5px 7px;
+  font-size: 10px;
   font-weight: 600;
+  color: #1E293B;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
 }
 
 .podium-step-1 .podium-stats-pills span {
-  background: rgba(255, 251, 235, 0.88);
-  border: 1px solid rgba(146, 64, 14, 0.36);
-  color: #3B1E04;
-  font-size: 10px;
+  border-color: #E5B94C;
+  font-size: 10.5px;
 }
 
-.podium-step-2 .podium-stats-pills span {
-  background: rgba(255, 255, 255, 0.90);
-  border: 1px solid rgba(71, 85, 105, 0.36);
-  color: #0F172A;
+/* PEDESTAL NA BASE (ESCALONADO POR POSIÇÃO: 1º > 2º > 3º) */
+.podium-pedestal {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
 }
 
-.podium-step-3 .podium-stats-pills span {
-  background: rgba(28, 12, 3, 0.65);
-  border: 1px solid rgba(254, 215, 170, 0.38);
-  color: #FFFBEB;
+.podium-base-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
+}
+
+.pedestal-1 .podium-base-img {
+  width: 100%;
+}
+
+.pedestal-2 .podium-base-img {
+  width: 94%;
+}
+
+.pedestal-3 .podium-base-img {
+  width: 90%;
 }
 
 /* TOOLTIPS / POPOVERS DISCRETOS NOS CABEÇALHOS DA TABELA */
@@ -887,13 +834,6 @@
   }
   .podium-step-1 {
     order: -1;
-    margin-bottom: 0;
-  }
-  .podium-step-2 {
-    margin-bottom: 0;
-  }
-  .podium-body-panel {
-    width: 88%;
   }
   .kpi-secondary-grid {
     grid-template-columns: 1fr;
