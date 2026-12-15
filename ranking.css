@@ -382,7 +382,7 @@
   width: 196px;
   height: 196px;
   object-fit: contain;
-  opacity: 0.45;
+  opacity: 0.15;
   filter: contrast(1.06) saturate(1.15) drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12));
   pointer-events: none;
   z-index: 1;
