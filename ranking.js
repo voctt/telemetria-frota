@@ -647,7 +647,7 @@ function renderizarConteudoModalMetodologia(regra, perfis = null) {
 }
 
 // ============================================================================
-// PÓDIO OLÍMPICO — PLACAS METÁLICAS COM VOLANTE EM MARCA D'ÁGUA CENTRAL
+// PÓDIO OLÍMPICO — VOLANTE GRANDE AO FUNDO + ESCRITOS + PEDESTAL NA BASE
 // ============================================================================
 function renderizarPodio(lista) {
   const splitGrid = document.querySelector('.overview-split-grid');
@@ -672,7 +672,8 @@ function renderizarPodio(lista) {
       motorista: top3[1],
       pos: 2,
       label: 'VOLANTE DE PRATA',
-      wheelSrc: 'VOLANTE PRATA.png'
+      wheelSrc: 'VOLANTE PRATA.png',
+      podiumSrc: 'PODIUM PRATA.png'
     });
   }
   if (top3[0]) {
@@ -680,7 +681,8 @@ function renderizarPodio(lista) {
       motorista: top3[0],
       pos: 1,
       label: 'VOLANTE DE OURO',
-      wheelSrc: 'VOLANTE GOLD.png'
+      wheelSrc: 'VOLANTE GOLD.png',
+      podiumSrc: 'PODIUM OURO.png'
     });
   }
   if (top3[2]) {
@@ -688,23 +690,24 @@ function renderizarPodio(lista) {
       motorista: top3[2],
       pos: 3,
       label: 'VOLANTE DE BRONZE',
-      wheelSrc: 'VOLANTE BRONZE.png'
+      wheelSrc: 'VOLANTE BRONZE.png',
+      podiumSrc: 'PODIUM BRONZE.png'
     });
   }
 
   grid.innerHTML = ordemOlimpica
-    .map(({ motorista: m, pos, label, wheelSrc }) => {
+    .map(({ motorista: m, pos, label, wheelSrc, podiumSrc }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
       const tagPerfil = m.perfil_operacao_label || m.porte_veiculo_predominante || '';
       const subLinha = [metaKmm, tagPerfil].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
       return `
         <article class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
-          <div class="podium-body-panel plaque-pos-${pos}">
-            <img src="${encodeURI(wheelSrc)}" alt="" aria-hidden="true" class="podium-watermark-wheel" onerror="this.style.display='none'" />
+          <div class="podium-stage-body">
+            <img src="${encodeURI(wheelSrc)}" alt="" aria-hidden="true" class="podium-bg-wheel" onerror="this.style.display='none'" />
 
-            <div class="podium-plate-content">
-              <div class="podium-plate-title">${label}</div>
+            <div class="podium-text-layer">
+              <div class="podium-tier-badge">${label}</div>
 
               <div class="podium-nota-wrap">
                 <span class="podium-nota-label">NOTA FINAL</span>
@@ -720,6 +723,10 @@ function renderizarPodio(lista) {
                 <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
               </div>
             </div>
+          </div>
+
+          <div class="podium-pedestal pedestal-${pos}">
+            <img src="${encodeURI(podiumSrc)}" alt="${label}" class="podium-base-img" />
           </div>
         </article>
       `;
