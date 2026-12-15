@@ -647,58 +647,8 @@ function renderizarConteudoModalMetodologia(regra, perfis = null) {
 }
 
 // ============================================================================
-// COROA DO VOLANTE + TROFÉU MONOCROMÁTICO (LIMPO, SEM LOUROS DUPLICADOS)
+// PÓDIO OLÍMPICO — PLACAS METÁLICAS COM VOLANTE EM MARCA D'ÁGUA CENTRAL
 // ============================================================================
-function obterSvgTrofeuMedalha(posicao) {
-  const configs = {
-    1: {
-      titulo: '1º Lugar • Volante de Ouro',
-      wheelSrc: 'VOLANTE GOLD.png',
-      cupLight: '#FDE68A',
-      cupDark: '#B45309',
-      cupStroke: '#78350F'
-    },
-    2: {
-      titulo: '2º Lugar • Volante de Prata',
-      wheelSrc: 'VOLANTE PRATA.png',
-      cupLight: '#F1F5F9',
-      cupDark: '#64748B',
-      cupStroke: '#334155'
-    },
-    3: {
-      titulo: '3º Lugar • Volante de Bronze',
-      wheelSrc: 'VOLANTE BRONZE.png',
-      cupLight: '#FED7AA',
-      cupDark: '#9A3412',
-      cupStroke: '#431407'
-    }
-  };
-
-  const c = configs[posicao] || configs[3];
-  const cupGradId = `cupMetalGrad${posicao}`;
-
-  return `
-    <div class="podium-emblem-stage pos-${posicao}" title="${c.titulo}">
-      <img src="${encodeURI(c.wheelSrc)}" alt="${c.titulo}" class="podium-wheel-bg" onerror="this.style.display='none'" />
-      <div class="podium-trophy-badge pos-${posicao}">
-        <svg class="podium-trophy-front" viewBox="0 0 48 48" fill="none">
-          <defs>
-            <linearGradient id="${cupGradId}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="${c.cupLight}"/>
-              <stop offset="100%" stop-color="${c.cupDark}"/>
-            </linearGradient>
-          </defs>
-          <path d="M12 8H36V20C36 26.6274 30.6274 32 24 32C17.3726 32 12 26.6274 12 20V8Z" fill="url(#${cupGradId})" stroke="${c.cupStroke}" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M12 11.5H6.5C6.5 17.5 9 21 12.5 22" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M36 11.5H41.5C41.5 17.5 39 21 35.5 22" stroke="${c.cupStroke}" stroke-width="2.4" stroke-linecap="round"/>
-          <rect x="21" y="32" width="6" height="7" fill="${c.cupStroke}"/>
-          <path d="M14 39H34L36.5 44H11.5L14 39Z" fill="${c.cupStroke}"/>
-        </svg>
-      </div>
-    </div>
-  `;
-}
-
 function renderizarPodio(lista) {
   const splitGrid = document.querySelector('.overview-split-grid');
   const container = document.getElementById('podioContainer');
@@ -721,51 +671,54 @@ function renderizarPodio(lista) {
     ordemOlimpica.push({
       motorista: top3[1],
       pos: 2,
-      label: 'VOLANTE DE PRATA'
+      label: 'VOLANTE DE PRATA',
+      wheelSrc: 'VOLANTE PRATA.png'
     });
   }
   if (top3[0]) {
     ordemOlimpica.push({
       motorista: top3[0],
       pos: 1,
-      label: 'VOLANTE DE OURO'
+      label: 'VOLANTE DE OURO',
+      wheelSrc: 'VOLANTE GOLD.png'
     });
   }
   if (top3[2]) {
     ordemOlimpica.push({
       motorista: top3[2],
       pos: 3,
-      label: 'VOLANTE DE BRONZE'
+      label: 'VOLANTE DE BRONZE',
+      wheelSrc: 'VOLANTE BRONZE.png'
     });
   }
 
   grid.innerHTML = ordemOlimpica
-    .map(({ motorista: m, pos, label }) => {
+    .map(({ motorista: m, pos, label, wheelSrc }) => {
       const metaKmm = formatarMetaMotoristaKmm(m);
       const tagPerfil = m.perfil_operacao_label || m.porte_veiculo_predominante || '';
       const subLinha = [metaKmm, tagPerfil].filter(Boolean).join(' • ');
       const matSegura = String(m.matricula_kmm || '').replace(/'/g, '');
       return `
         <article class="podium-card podium-step-${pos}" onclick="abrirRaioXDoRanking(${m.id_motorista}, '', ${m.posicao}, '${matSegura}')">
-          <div class="podium-top-crown">
-            ${obterSvgTrofeuMedalha(pos)}
-          </div>
-
           <div class="podium-body-panel plaque-pos-${pos}">
-            <div class="podium-plate-title">${label}</div>
+            <img src="${encodeURI(wheelSrc)}" alt="" aria-hidden="true" class="podium-watermark-wheel" onerror="this.style.display='none'" />
 
-            <div class="podium-nota-wrap">
-              <span class="podium-nota-label">NOTA FINAL</span>
-              <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
-            </div>
+            <div class="podium-plate-content">
+              <div class="podium-plate-title">${label}</div>
 
-            <div class="podium-name">${m.nome_motorista}</div>
-            ${subLinha ? `<div class="podium-sub-kmm">${subLinha}</div>` : ''}
+              <div class="podium-nota-wrap">
+                <span class="podium-nota-label">NOTA FINAL</span>
+                <span class="podium-nota">${fmtNum(m.pontuacao.nota_final, 1)}</span>
+              </div>
 
-            <div class="podium-stats-pills">
-              <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
-              <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
-              <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
+              <div class="podium-name">${m.nome_motorista}</div>
+              ${subLinha ? `<div class="podium-sub-kmm">${subLinha}</div>` : ''}
+
+              <div class="podium-stats-pills">
+                <span><strong>${fmtNum(m.km_rodado, 0)}</strong> km</span>
+                <span>Fx. Econ: <strong>${fmtNum(m.indicadores.faixa_economica_pct, 1)}%</strong></span>
+                <span><strong>${fmtInt(m.pontuacao.pontos_premiacao)}</strong> pts</span>
+              </div>
             </div>
           </div>
         </article>
